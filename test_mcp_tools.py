@@ -90,11 +90,21 @@ async def test_generate_cds(table_design):
     
     print("\nGenerating CDS views...")
     
+    # Provide sample associations to enrich output and avoid empty-loop logs
+    sample_associations = [
+        {
+            "name": "Currency",
+            "target": "I_Currency",
+            "foreign_key": "Currency"
+        }
+    ]
+
     result = await generate_cds_views(
         table_design=table_design.get("table_design"),
         view_type="both",
         include_ui_annotations=True,
-        include_value_help=True
+        include_value_help=True,
+        associations=sample_associations
     )
     
     print_result(result)
@@ -126,12 +136,21 @@ async def test_generate_behavior(cds_result):
     
     print(f"\nGenerating behavior definition for: {consumption_view.get('view_name')}")
     
+    # Provide requirements to produce validations/actions for richer artifacts
+    behavior_requirements = {
+        "enable_draft": True,
+        "enable_etag": True,
+        "required_fields": ["CodeValue", "CodeGroupId"],
+        "actions": ["approve", "reject"]
+    }
+
     result = await generate_behavior_definition(
         cds_view=consumption_view,
         scenario="managed",
         include_validations=True,
         include_determinations=True,
-        include_actions=False
+        include_actions=True,
+        requirements=behavior_requirements
     )
     
     print_result(result)
@@ -290,13 +309,15 @@ async def test_full_program():
     
     if result.get("status") == "success":
         program = result.get("rap_program", {})
+        artifacts = program.get("artifacts", {})
         print(f"\nGenerated artifacts:")
-        print(f"  - Tables: {len(program.get('tables', []))}")
-        print(f"  - CDS views: {len(program.get('cds_views', []))}")
-        print(f"  - Behavior definition: {'Yes' if program.get('behavior_definition') else 'No'}")
-        print(f"  - Behavior implementation: {'Yes' if program.get('behavior_implementation') else 'No'}")
-        print(f"  - Service definition: {'Yes' if program.get('service_definition') else 'No'}")
-        print(f"  - Service binding: {'Yes' if program.get('service_binding') else 'No'}")
+        print(f"  - Table: {'Yes' if artifacts.get('table') else 'No'}")
+        cds_count = int(bool(artifacts.get('interface_view'))) + int(bool(artifacts.get('consumption_view')))
+        print(f"  - CDS views: {cds_count}")
+        print(f"  - Behavior definition: {'Yes' if artifacts.get('behavior_definition') else 'No'}")
+        print(f"  - Behavior implementation: {'Yes' if artifacts.get('behavior_implementation') else 'No'}")
+        print(f"  - Service definition: {'Yes' if artifacts.get('service_definition') else 'No'}")
+        print(f"  - Service binding: {'Yes' if artifacts.get('service_binding') else 'No'}")
         
         if program.get('deployment_guide'):
             print(f"  - Deployment guide: Yes")
