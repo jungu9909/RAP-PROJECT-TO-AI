@@ -223,24 +223,36 @@ async def generate_table_design(
         logger.info("parsing_requirements")
 
         # Parse business requirements
-        parsed_reqs = parser.parse_requirements(input_params.requirements)
+        parsed_reqs = parser.parse(input_params.requirements)
 
+        entities = parsed_reqs.get("entities", [])
+        
         logger.info(
             "requirements_parsed",
-            entity_name=parsed_reqs.get("entity_name", "unknown"),
-            field_count=len(parsed_reqs.get("fields", []))
+            entity_count=len(entities),
+            entities=[e.get("name") for e in entities]
         )
 
         logger.info("designing_table")
 
         # Design table structure
-        table_design_result = designer.design_table(
-            requirements=parsed_reqs,
+        table_designs = designer.design_tables(
+            entities=entities,
             naming_prefix=input_params.naming_prefix,
-            include_audit_fields=input_params.include_audit_fields,
-            include_uuid_key=input_params.include_uuid_key,
-            table_name=input_params.table_name
+            include_audit_fields=input_params.include_audit_fields
         )
+        
+        if not table_designs:
+            raise Exception("No table designs generated from requirements")
+        
+        # Get the first table design (or specific one if table_name provided)
+        if input_params.table_name:
+            table_design_result = next(
+                (t for t in table_designs if t.table_name == input_params.table_name),
+                table_designs[0]
+            )
+        else:
+            table_design_result = table_designs[0]
 
         # Extract table design object from result
         if hasattr(table_design_result, '__dict__'):
@@ -250,17 +262,17 @@ async def generate_table_design(
                 "description": table_design_result.description,
                 "fields": [
                     {
-                        "name": f.name,
+                        "name": f.field_name,
                         "data_type": f.data_type,
                         "length": f.length,
                         "decimals": f.decimals,
                         "is_key": f.is_key,
-                        "not_null": f.not_null,
+                        "not_null": f.is_not_null,
                         "description": f.description
                     }
                     for f in table_design_result.fields
                 ],
-                "primary_keys": table_design_result.primary_keys,
+                "primary_keys": table_design_result.keys,
                 "indexes": table_design_result.indexes
             }
         else:
@@ -276,7 +288,7 @@ async def generate_table_design(
         logger.info("generating_ddl_code")
 
         # Generate DDL code
-        ddl_code = designer.generate_ddl(table_design_result)
+        ddl_code = designer.generate_ddl_code(table_design_result)
 
         logger.info(
             "ddl_code_generated",

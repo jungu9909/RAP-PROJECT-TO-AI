@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "sap-rap-analyzer": {
-      "command": "python",
-      "args": ["-m", "src.server"],
+      "command": "py",
+      "args": ["-3", "-m", "src.server"],
       "cwd": "C:/neo/sap_rap_mcp",
       "env": {
         "PYTHONPATH": "C:/neo/sap_rap_mcp",

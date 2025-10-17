@@ -442,7 +442,6 @@
 
 - [x] 32. MCP 도구: validate_generated_code 구현
 
-
   - [x] 32.1 도구 정의 및 매개변수 검증
 
     - src/tools/validate_code.py 파일 생성
@@ -482,7 +481,7 @@
 
 - [ ] 34. 통합 및 최종 검증
 
-  - [-] 34.1 MCP 서버 구성 및 로컬 테스트
+  - [x] 34.1 MCP 서버 구성 및 로컬 테스트
 
 
     - Kiro에서 MCP 서버 구성 (.kiro/settings/mcp.json)
