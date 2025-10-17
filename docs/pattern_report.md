@@ -1,24 +1,24 @@
-# Pattern Report Generator
+# 패턴 보고서 생성기
 
-## Overview
+## 개요
 
-The `PatternReportGenerator` class generates comprehensive markdown reports from SAP RAP pattern analysis results. It formats analysis data from CDS views, behavior definitions, UI annotations, and naming conventions into readable documentation.
+`PatternReportGenerator` 클래스는 SAP RAP 패턴 분석 결과로부터 종합적인 마크다운 보고서를 생성합니다. CDS 뷰, 동작 정의, UI 어노테이션 및 명명 규칙의 분석 데이터를 읽기 쉬운 문서로 포맷합니다.
 
-## Features
+## 주요 기능
 
-- **Comprehensive Reports**: Generates complete markdown reports with all analysis results
-- **Pattern Sections**: Formats different pattern types (CDS, Behavior, UI, Naming) consistently
-- **Code Examples**: Automatically generates code examples based on detected patterns
-- **Summary Statistics**: Includes summary information and metrics
-- **Recommendations**: Incorporates naming convention recommendations
+- **종합 보고서**: 모든 분석 결과를 포함한 완전한 마크다운 보고서 생성
+- **패턴 섹션**: 다양한 패턴 타입(CDS, Behavior, UI, Naming)을 일관되게 포맷
+- **코드 예제**: 감지된 패턴을 기반으로 코드 예제 자동 생성
+- **요약 통계**: 요약 정보 및 메트릭 포함
+- **권장사항**: 명명 규칙 권장사항 통합
 
-## Class: PatternReportGenerator
+## 클래스: PatternReportGenerator
 
-### Methods
+### 메서드
 
 #### `__init__()`
 
-Initialize the Pattern Report Generator.
+패턴 보고서 생성기를 초기화합니다.
 
 ```python
 generator = PatternReportGenerator()
@@ -26,25 +26,25 @@ generator = PatternReportGenerator()
 
 #### `generate_report(analysis_results: Dict) -> str`
 
-Generate a comprehensive markdown report from analysis results.
+분석 결과로부터 종합적인 마크다운 보고서를 생성합니다.
 
-**Parameters:**
+**매개변수:**
 
-- `analysis_results` (Dict): Dictionary containing:
-  - `repository_url`: URL of the analyzed repository
-  - `branch`: Branch name
-  - `analyzed_at`: Timestamp of analysis (optional)
-  - `cds_patterns`: List of CDS view analysis results
-  - `behavior_patterns`: List of behavior definition analysis results
-  - `ui_patterns`: List of UI annotation analysis results
-  - `naming_conventions`: Naming convention analysis results
-  - `summary`: Summary statistics (optional)
+- `analysis_results` (Dict): 다음을 포함하는 딕셔너리:
+  - `repository_url`: 분석된 저장소의 URL
+  - `branch`: 브랜치 이름
+  - `analyzed_at`: 분석 타임스탬프 (선택사항)
+  - `cds_patterns`: CDS 뷰 분석 결과 목록
+  - `behavior_patterns`: 동작 정의 분석 결과 목록
+  - `ui_patterns`: UI 어노테이션 분석 결과 목록
+  - `naming_conventions`: 명명 규칙 분석 결과
+  - `summary`: 요약 통계 (선택사항)
 
-**Returns:**
+**반환값:**
 
-- `str`: Markdown formatted report
+- `str`: 마크다운 형식의 보고서
 
-**Example:**
+**예제:**
 
 ```python
 analysis_results = {
@@ -70,19 +70,19 @@ print(report)
 
 #### `format_pattern_section(title: str, patterns: List[Dict], pattern_type: str) -> str`
 
-Format a pattern section with consistent styling.
+일관된 스타일로 패턴 섹션을 포맷합니다.
 
-**Parameters:**
+**매개변수:**
 
-- `title` (str): Section title
-- `patterns` (List[Dict]): List of pattern dictionaries
-- `pattern_type` (str): Type of pattern ('cds', 'behavior', 'ui', 'naming')
+- `title` (str): 섹션 제목
+- `patterns` (List[Dict]): 패턴 딕셔너리 목록
+- `pattern_type` (str): 패턴 타입 ('cds', 'behavior', 'ui', 'naming')
 
-**Returns:**
+**반환값:**
 
-- `str`: Formatted markdown section
+- `str`: 포맷된 마크다운 섹션
 
-**Example:**
+**예제:**
 
 ```python
 cds_patterns = [
@@ -96,7 +96,7 @@ cds_patterns = [
 ]
 
 section = generator.format_pattern_section(
-    "CDS View Patterns",
+    "CDS 뷰 패턴",
     cds_patterns,
     "cds"
 )
@@ -104,18 +104,18 @@ section = generator.format_pattern_section(
 
 #### `add_code_examples(pattern: Dict, pattern_type: str = "cds") -> str`
 
-Add code examples to a pattern description.
+패턴 설명에 코드 예제를 추가합니다.
 
-**Parameters:**
+**매개변수:**
 
-- `pattern` (Dict): Pattern dictionary containing pattern details
-- `pattern_type` (str): Type of pattern ('cds', 'behavior', 'ui')
+- `pattern` (Dict): 패턴 세부 정보를 포함하는 패턴 딕셔너리
+- `pattern_type` (str): 패턴 타입 ('cds', 'behavior', 'ui')
 
-**Returns:**
+**반환값:**
 
-- `str`: Formatted code example section
+- `str`: 포맷된 코드 예제 섹션
 
-**Example:**
+**예제:**
 
 ```python
 pattern = {
@@ -132,96 +132,96 @@ pattern = {
 code_example = generator.add_code_examples(pattern, "cds")
 ```
 
-## Report Structure
+## 보고서 구조
 
-The generated report includes the following sections:
+생성된 보고서는 다음 섹션을 포함합니다:
 
-### 1. Header
+### 1. 헤더
 
-- Repository information
-- Branch name
-- Analysis timestamp
+- 저장소 정보
+- 브랜치 이름
+- 분석 타임스탬프
 
-### 2. Summary
+### 2. 요약
 
-- Total files analyzed
-- Count by pattern type
-- Pattern categories found
+- 분석된 전체 파일 수
+- 패턴 타입별 개수
+- 발견된 패턴 카테고리
 
-### 3. CDS View Patterns
+### 3. CDS 뷰 패턴
 
-- Entity name and view type
-- Annotations found
-- Associations defined
-- Field information
-- Code examples
+- 엔티티 이름 및 뷰 타입
+- 발견된 어노테이션
+- 정의된 연관관계
+- 필드 정보
+- 코드 예제
 
-### 4. Behavior Definition Patterns
+### 4. 동작 정의 패턴
 
-- Entity name and behavior type
-- Features enabled (draft, etag, lock, etc.)
-- Actions defined
-- Validations and determinations
-- Code examples
+- 엔티티 이름 및 동작 타입
+- 활성화된 기능 (draft, etag, lock 등)
+- 정의된 액션
+- 검증 및 결정
+- 코드 예제
 
-### 5. UI Annotation Patterns
+### 5. UI 어노테이션 패턴
 
-- Detected UI patterns
-- Line items configuration
-- Field groups and facets
-- Header information
-- Code examples
+- 감지된 UI 패턴
+- 라인 아이템 구성
+- 필드 그룹 및 facet
+- 헤더 정보
+- 코드 예제
 
-### 6. Naming Conventions
+### 6. 명명 규칙
 
-- Entity prefix patterns
-- View naming conventions
-- Field naming patterns
-- Consistency score
-- Detailed pattern distribution
-- Recommendations for improvement
+- 엔티티 접두사 패턴
+- 뷰 명명 규칙
+- 필드 명명 패턴
+- 일관성 점수
+- 상세 패턴 분포
+- 개선 권장사항
 
-### 7. Footer
+### 7. 푸터
 
-- Report generation attribution
+- 보고서 생성 출처
 
-## Example Report Output
+## 예제 보고서 출력
 
 ```markdown
-# SAP RAP Pattern Analysis Report
+# SAP RAP 패턴 분석 보고서
 
-## Repository Information
+## 저장소 정보
 
-- **Repository:** https://github.com/SAP-samples/abap-platform-rap-workshops
-- **Branch:** main
-- **Analysis Date:** 2024-01-15T10:30:00
+- **저장소:** https://github.com/SAP-samples/abap-platform-rap-workshops
+- **브랜치:** main
+- **분석 날짜:** 2024-01-15T10:30:00
 
-## Summary
+## 요약
 
-- **Total Files Analyzed:** 25
-- **CDS Views:** 10
-- **Behavior Definitions:** 8
-- **UI Annotations:** 7
-- **Patterns Found:** 45
+- **분석된 전체 파일:** 25
+- **CDS 뷰:** 10
+- **동작 정의:** 8
+- **UI 어노테이션:** 7
+- **발견된 패턴:** 45
 
-## CDS View Patterns
+## CDS 뷰 패턴
 
-Found 10 cds pattern(s).
+10개의 cds 패턴이 발견되었습니다.
 
 ### 1. ZI_TRAVEL_M (basic)
 
-**File:** `src/zi_travel_m.ddls.asddls`
+**파일:** `src/zi_travel_m.ddls.asddls`
 
-**View Type:** basic
-**Naming Pattern:** custom_z
+**뷰 타입:** basic
+**명명 패턴:** custom_z
 
-**Annotations:** 5 found
+**어노테이션:** 5개 발견
 
 - `@EndUserText.label`: 'Travel View'
 - `@AccessControl.authorizationCheck`: #CHECK
   ...
 
-**Code Example:**
+**코드 예제:**
 
 \`\`\`abap
 @EndUserText.label: 'Travel View'
@@ -237,39 +237,39 @@ agency_id as AgencyID
 ...
 ```
 
-## Usage Tips
+## 사용 팁
 
-1. **Complete Analysis Results**: Ensure all analyzer results are included in the analysis_results dictionary for a comprehensive report
+1. **완전한 분석 결과**: 종합 보고서를 위해 모든 분석기 결과가 analysis_results 딕셔너리에 포함되어 있는지 확인
 
-2. **Custom Sections**: Use `format_pattern_section()` to create custom sections with consistent formatting
+2. **커스텀 섹션**: 일관된 포맷으로 커스텀 섹션을 생성하려면 `format_pattern_section()` 사용
 
-3. **Code Examples**: Code examples are automatically generated based on the patterns detected in your analysis
+3. **코드 예제**: 코드 예제는 분석에서 감지된 패턴을 기반으로 자동 생성됩니다
 
-4. **Error Handling**: The generator includes error handling and will return an error report if generation fails
+4. **오류 처리**: 생성기는 오류 처리를 포함하며 생성 실패 시 오류 보고서를 반환합니다
 
-5. **Large Reports**: For large repositories with many patterns, the report may be extensive. Consider filtering patterns before generating the report.
+5. **대용량 보고서**: 많은 패턴이 있는 대규모 저장소의 경우 보고서가 광범위할 수 있습니다. 보고서 생성 전에 패턴 필터링을 고려하세요.
 
-## Integration
+## 통합
 
-The PatternReportGenerator integrates with:
+PatternReportGenerator는 다음과 통합됩니다:
 
-- **CDSViewAnalyzer**: Formats CDS view analysis results
-- **BehaviorDefinitionAnalyzer**: Formats behavior definition results
-- **UIAnnotationAnalyzer**: Formats UI annotation results
-- **NamingConventionDetector**: Formats naming convention analysis
+- **CDSViewAnalyzer**: CDS 뷰 분석 결과 포맷
+- **BehaviorDefinitionAnalyzer**: 동작 정의 결과 포맷
+- **UIAnnotationAnalyzer**: UI 어노테이션 결과 포맷
+- **NamingConventionDetector**: 명명 규칙 분석 포맷
 
-## Error Handling
+## 오류 처리
 
-The generator includes comprehensive error handling:
+생성기는 종합적인 오류 처리를 포함합니다:
 
-- Logs errors using the logging module
-- Returns error report if generation fails
-- Handles missing or incomplete data gracefully
-- Provides default values for optional fields
+- 로깅 모듈을 사용한 오류 로깅
+- 생성 실패 시 오류 보고서 반환
+- 누락되거나 불완전한 데이터를 우아하게 처리
+- 선택적 필드에 대한 기본값 제공
 
-## Performance Considerations
+## 성능 고려사항
 
-- Report generation is synchronous
-- Large analysis results may take time to format
-- Consider limiting the number of examples shown per pattern
-- The generator limits examples to 5 items per section by default
+- 보고서 생성은 동기식
+- 대규모 분석 결과는 포맷하는 데 시간이 걸릴 수 있음
+- 패턴당 표시되는 예제 수 제한 고려
+- 생성기는 기본적으로 섹션당 최대 5개 항목으로 예제를 제한합니다

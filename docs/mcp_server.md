@@ -1,38 +1,38 @@
-# MCP Server Implementation
+# MCP 서버 구현
 
-## Overview
+## 개요
 
-The SAP RAP Pattern Analyzer MCP Server is implemented in `src/server.py` and provides a Model Context Protocol (MCP) interface for analyzing SAP RAP patterns from GitHub repositories.
+SAP RAP 패턴 분석기 MCP 서버는 `src/server.py`에 구현되어 있으며, GitHub 저장소에서 SAP RAP 패턴을 분석하기 위한 Model Context Protocol(MCP) 인터페이스를 제공합니다.
 
-## Architecture
+## 아키텍처
 
-### Server Components
+### 서버 컴포넌트
 
-1. **Server Initialization** (`initialize_server`)
+1. **서버 초기화** (`initialize_server`)
 
-   - Loads configuration from environment variables and `.env` file
-   - Configures structured logging with configurable log levels
-   - Creates MCP Server instance with name "sap-rap-pattern-analyzer"
-   - Ensures cache directory exists if caching is enabled
+   - 환경 변수와 `.env` 파일에서 구성 로드
+   - 구성 가능한 로그 레벨로 구조화된 로깅 구성
+   - "sap-rap-pattern-analyzer" 이름으로 MCP 서버 인스턴스 생성
+   - 캐싱이 활성화된 경우 캐시 디렉토리 존재 확인
 
-2. **Tool Registration** (`register_tools`)
+2. **도구 등록** (`register_tools`)
 
-   - Registers 4 MCP tools with the server
-   - Defines tool schemas with input parameters and descriptions
-   - Sets up tool call handlers for routing requests
+   - 서버에 4개의 MCP 도구 등록
+   - 입력 매개변수와 설명이 포함된 도구 스키마 정의
+   - 요청 라우팅을 위한 도구 호출 핸들러 설정
 
-3. **Server Runtime** (`run_server`)
-   - Runs the server with stdio transport
-   - Handles graceful shutdown on KeyboardInterrupt
-   - Logs all server lifecycle events
+3. **서버 런타임** (`run_server`)
+   - stdio transport로 서버 실행
+   - KeyboardInterrupt 시 우아한 종료 처리
+   - 모든 서버 라이프사이클 이벤트 로깅
 
-## Registered Tools
+## 등록된 도구
 
 ### 1. analyze_official_guide
 
-Analyzes official SAP RAP guide repositories to extract standard patterns.
+공식 SAP RAP 가이드 저장소를 분석하여 표준 패턴을 추출합니다.
 
-**Input Schema:**
+**입력 스키마:**
 
 ```json
 {
@@ -41,19 +41,19 @@ Analyzes official SAP RAP guide repositories to extract standard patterns.
 }
 ```
 
-**Implementation:**
+**구현:**
 
-- Validates input parameters
-- Fetches RAP files from GitHub repository
-- Analyzes CDS views, behavior definitions, and UI annotations
-- Returns structured patterns with summary statistics
-- Caches results for use by generate_standards_guide
+- 입력 매개변수 검증
+- GitHub 저장소에서 RAP 파일 가져오기
+- CDS 뷰, 동작 정의, UI 어노테이션 분석
+- 요약 통계와 함께 구조화된 패턴 반환
+- generate_standards_guide에서 사용하기 위해 결과 캐싱
 
 ### 2. analyze_custom_project
 
-Analyzes custom SAP RAP projects and compares with official patterns.
+커스텀 SAP RAP 프로젝트를 분석하고 공식 패턴과 비교합니다.
 
-**Input Schema:**
+**입력 스키마:**
 
 ```json
 {
@@ -63,19 +63,19 @@ Analyzes custom SAP RAP projects and compares with official patterns.
 }
 ```
 
-**Implementation:**
+**구현:**
 
-- Fetches and analyzes custom project files
-- Detects naming conventions and patterns
-- Compares with official patterns if requested
-- Provides recommendations for improvements
-- Caches results for standards guide generation
+- 커스텀 프로젝트 파일 가져오기 및 분석
+- 명명 규칙 및 패턴 감지
+- 요청 시 공식 패턴과 비교
+- 개선을 위한 권장사항 제공
+- 표준 가이드 생성을 위해 결과 캐싱
 
 ### 3. analyze_fiori_patterns
 
-Analyzes SAP Fiori Elements feature showcase for UI annotation patterns.
+SAP Fiori Elements 기능 쇼케이스에서 UI 어노테이션 패턴을 분석합니다.
 
-**Input Schema:**
+**입력 스키마:**
 
 ```json
 {
@@ -85,19 +85,19 @@ Analyzes SAP Fiori Elements feature showcase for UI annotation patterns.
 }
 ```
 
-**Implementation:**
+**구현:**
 
-- Fetches Fiori showcase documentation and examples
-- Extracts UI annotation patterns
-- Categorizes by feature type (list report, object page, etc.)
-- Generates UI annotation reference guide
-- Caches results for standards guide
+- Fiori 쇼케이스 문서 및 예제 가져오기
+- UI 어노테이션 패턴 추출
+- 기능 타입별로 분류 (list report, object page 등)
+- UI 어노테이션 참조 가이드 생성
+- 표준 가이드를 위한 결과 캐싱
 
 ### 4. generate_standards_guide
 
-Generates comprehensive standards guide from analyzed patterns.
+분석된 패턴으로부터 종합 표준 가이드를 생성합니다.
 
-**Input Schema:**
+**입력 스키마:**
 
 ```json
 {
@@ -108,117 +108,117 @@ Generates comprehensive standards guide from analyzed patterns.
 }
 ```
 
-**Implementation:**
+**구현:**
 
-- Retrieves cached analysis results
-- Compiles patterns from multiple sources
-- Generates comprehensive guide with:
-  - Naming conventions
-  - CDS view patterns
-  - Behavior definition patterns
-  - UI annotation patterns
-  - Best practices and anti-patterns
-- Outputs in markdown or JSON format
+- 캐시된 분석 결과 검색
+- 여러 소스의 패턴 컴파일
+- 다음을 포함한 종합 가이드 생성:
+  - 명명 규칙
+  - CDS 뷰 패턴
+  - 동작 정의 패턴
+  - UI 어노테이션 패턴
+  - 모범 사례 및 안티 패턴
+- 마크다운 또는 JSON 형식으로 출력
 
-## Error Handling
+## 오류 처리
 
-The server implements comprehensive error handling:
+서버는 종합적인 오류 처리를 구현합니다:
 
-### Validation Errors
+### 검증 오류
 
-- Input parameter validation using Pydantic models
-- Returns structured error response with helpful messages
-- Logs validation failures with details
+- Pydantic 모델을 사용한 입력 매개변수 검증
+- 도움이 되는 메시지와 함께 구조화된 오류 응답 반환
+- 세부 정보와 함께 검증 실패 로깅
 
-### GitHub API Errors
+### GitHub API 오류
 
-- Handles rate limiting with retry logic
-- Provides clear error messages for authentication failures
-- Suggests solutions (e.g., configure GitHub token)
+- 재시도 로직으로 레이트 제한 처리
+- 인증 실패에 대한 명확한 오류 메시지 제공
+- 솔루션 제안 (예: GitHub 토큰 구성)
 
-### Analysis Errors
+### 분석 오류
 
-- Catches and logs parsing errors for individual files
-- Continues analysis even if some files fail
-- Includes warnings in analysis results
+- 개별 파일의 파싱 오류 포착 및 로깅
+- 일부 파일이 실패해도 분석 계속
+- 분석 결과에 경고 포함
 
-### Server Errors
+### 서버 오류
 
-- Graceful shutdown on KeyboardInterrupt
-- Logs all errors with context
-- Returns structured error responses to clients
+- KeyboardInterrupt 시 우아한 종료
+- 컨텍스트와 함께 모든 오류 로깅
+- 클라이언트에 구조화된 오류 응답 반환
 
-## Logging
+## 로깅
 
-The server uses structured logging (structlog) with the following features:
+서버는 다음 기능을 가진 구조화된 로깅(structlog)을 사용합니다:
 
-### Log Levels
+### 로그 레벨
 
-- DEBUG: Detailed diagnostic information
-- INFO: General informational messages (default)
-- WARNING: Warning messages (e.g., missing GitHub token)
-- ERROR: Error messages with context
-- CRITICAL: Critical errors requiring immediate attention
+- DEBUG: 상세한 진단 정보
+- INFO: 일반 정보 메시지 (기본값)
+- WARNING: 경고 메시지 (예: GitHub 토큰 누락)
+- ERROR: 컨텍스트가 있는 오류 메시지
+- CRITICAL: 즉각적인 주의가 필요한 치명적 오류
 
-### Log Events
+### 로그 이벤트
 
-- `server_initializing`: Server startup with configuration
-- `server_initialized`: Server ready
-- `registering_tools`: Tool registration started
-- `tools_registered`: All tools registered successfully
-- `tool_called`: Tool invocation with arguments
-- `tool_completed`: Tool execution finished
-- `tool_execution_failed`: Tool execution error
-- `server_starting`: Server runtime starting
-- `server_ready`: Server listening for requests
-- `server_shutdown_requested`: Graceful shutdown initiated
-- `server_stopped`: Server stopped
+- `server_initializing`: 구성과 함께 서버 시작
+- `server_initialized`: 서버 준비 완료
+- `registering_tools`: 도구 등록 시작
+- `tools_registered`: 모든 도구 등록 성공
+- `tool_called`: 인수와 함께 도구 호출
+- `tool_completed`: 도구 실행 완료
+- `tool_execution_failed`: 도구 실행 오류
+- `server_starting`: 서버 런타임 시작
+- `server_ready`: 서버가 요청 대기 중
+- `server_shutdown_requested`: 우아한 종료 시작
+- `server_stopped`: 서버 중지됨
 
-### Log Format
+### 로그 형식
 
-- Console format: Human-readable with colors (for development)
-- JSON format: Machine-readable (for production)
+- 콘솔 형식: 색상이 있는 사람이 읽을 수 있는 형식 (개발용)
+- JSON 형식: 기계가 읽을 수 있는 형식 (프로덕션용)
 
-## Configuration
+## 구성
 
-The server loads configuration from:
+서버는 다음에서 구성을 로드합니다:
 
-1. Environment variables
-2. `.env` file in project root
-3. Default values
+1. 환경 변수
+2. 프로젝트 루트의 `.env` 파일
+3. 기본값
 
-See `src/config.py` for all configuration options.
+모든 구성 옵션은 `src/config.py`를 참조하세요.
 
-## Running the Server
+## 서버 실행
 
-### Development Mode
+### 개발 모드
 
 ```bash
-# Test initialization
+# 초기화 테스트
 python test_server.py
 
-# Run server
+# 서버 실행
 python -m src.server
 
-# Or
+# 또는
 python -m src
 ```
 
-### Production Mode
+### 프로덕션 모드
 
 ```bash
-# Set production environment variables
+# 프로덕션 환경 변수 설정
 export LOG_LEVEL=WARNING
 export CACHE_ENABLED=true
 export GITHUB_TOKEN=your_token_here
 
-# Run server
+# 서버 실행
 python -m src.server
 ```
 
-### With Kiro
+### Kiro와 함께
 
-Configure in `.kiro/settings/mcp.json`:
+`.kiro/settings/mcp.json`에서 구성:
 
 ```json
 {
@@ -244,129 +244,129 @@ Configure in `.kiro/settings/mcp.json`:
 }
 ```
 
-## Testing
+## 테스트
 
-### Unit Tests
+### 단위 테스트
 
-Test individual components:
+개별 컴포넌트 테스트:
 
 ```bash
 pytest tests/test_server.py
 ```
 
-### Integration Tests
+### 통합 테스트
 
-Test server initialization:
+서버 초기화 테스트:
 
 ```bash
 python test_server.py
 ```
 
-### Manual Testing
+### 수동 테스트
 
-1. Start the server in one terminal:
+1. 한 터미널에서 서버 시작:
 
    ```bash
    python -m src.server
    ```
 
-2. Use an MCP client (like Kiro) to call tools
+2. MCP 클라이언트(Kiro 등)를 사용하여 도구 호출
 
-3. Check logs for proper execution
+3. 적절한 실행을 위해 로그 확인
 
-## Troubleshooting
+## 문제 해결
 
-### Server Won't Start
+### 서버가 시작되지 않음
 
-**Problem:** Server fails to initialize
+**문제:** 서버 초기화 실패
 
-**Solutions:**
+**해결 방법:**
 
-- Check `.env` file exists and is valid
-- Verify Python version (3.10+ required)
-- Install all dependencies: `pip install -r requirements.txt`
-- Check logs for specific error messages
+- `.env` 파일이 존재하고 유효한지 확인
+- Python 버전 확인 (3.10+ 필요)
+- 모든 의존성 설치: `pip install -r requirements.txt`
+- 특정 오류 메시지는 로그 확인
 
-### GitHub API Rate Limiting
+### GitHub API 레이트 제한
 
-**Problem:** "Rate limit exceeded" errors
+**문제:** "Rate limit exceeded" 오류
 
-**Solutions:**
+**해결 방법:**
 
-- Configure `GITHUB_TOKEN` in `.env` file
-- Authenticated requests have higher rate limits (5000/hour vs 60/hour)
-- Enable caching to reduce API calls
+- `.env` 파일에 `GITHUB_TOKEN` 구성
+- 인증된 요청은 더 높은 레이트 제한 (시간당 5000회 vs 60회)
+- API 호출을 줄이기 위해 캐싱 활성화
 
-### Tool Execution Fails
+### 도구 실행 실패
 
-**Problem:** Tool returns error status
+**문제:** 도구가 오류 상태 반환
 
-**Solutions:**
+**해결 방법:**
 
-- Check repository URL is valid and accessible
-- Verify branch name exists
-- Check GitHub token has required permissions
-- Review logs for detailed error messages
+- 저장소 URL이 유효하고 액세스 가능한지 확인
+- 브랜치 이름이 존재하는지 확인
+- GitHub 토큰에 필요한 권한이 있는지 확인
+- 상세한 오류 메시지는 로그 검토
 
-### Cache Issues
+### 캐시 문제
 
-**Problem:** Stale or corrupted cache data
+**문제:** 오래되거나 손상된 캐시 데이터
 
-**Solutions:**
+**해결 방법:**
 
-- Clear cache directory: `rm -rf .cache`
-- Disable caching temporarily: `CACHE_ENABLED=false`
-- Reduce cache TTL: `CACHE_TTL=300` (5 minutes)
+- 캐시 디렉토리 삭제: `rm -rf .cache`
+- 일시적으로 캐싱 비활성화: `CACHE_ENABLED=false`
+- 캐시 TTL 줄이기: `CACHE_TTL=300` (5분)
 
-## Performance Considerations
+## 성능 고려사항
 
-### Caching Strategy
+### 캐싱 전략
 
-- GitHub API responses cached for 1 hour (default)
-- Analysis results cached for standards guide generation
-- Cache keys based on repository URL and file path
+- GitHub API 응답은 1시간 동안 캐싱됨 (기본값)
+- 표준 가이드 생성을 위해 분석 결과 캐싱
+- 저장소 URL과 파일 경로 기반 캐시 키
 
-### Async Processing
+### 비동기 처리
 
-- All GitHub API calls are asynchronous
-- Multiple files fetched concurrently
-- Parallel pattern analysis
+- 모든 GitHub API 호출은 비동기
+- 여러 파일 동시 가져오기
+- 병렬 패턴 분석
 
-### Memory Management
+### 메모리 관리
 
-- File size limits enforced (default: 1MB)
-- Large files skipped with warning
-- Streaming for large repositories
+- 파일 크기 제한 적용 (기본값: 1MB)
+- 큰 파일은 경고와 함께 건너뜀
+- 대용량 저장소를 위한 스트리밍
 
-## Security
+## 보안
 
-### GitHub Token
+### GitHub 토큰
 
-- Stored in `.env` file (not committed to git)
-- Can be provided via environment variable
-- Used for authentication with GitHub API
+- `.env` 파일에 저장 (git에 커밋하지 않음)
+- 환경 변수를 통해 제공 가능
+- GitHub API 인증에 사용
 
-### Input Validation
+### 입력 검증
 
-- All tool inputs validated with Pydantic
-- Repository URLs sanitized
-- File paths validated to prevent directory traversal
+- Pydantic으로 모든 도구 입력 검증
+- 저장소 URL 정제
+- 디렉토리 순회 방지를 위한 파일 경로 검증
 
-### API Rate Limiting
+### API 레이트 제한
 
-- Respects GitHub API rate limits
-- Implements retry logic with backoff
-- Provides clear error messages
+- GitHub API 레이트 제한 준수
+- 백오프와 함께 재시도 로직 구현
+- 명확한 오류 메시지 제공
 
-## Future Enhancements
+## 향후 개선사항
 
-Potential improvements for the server:
+서버에 대한 잠재적 개선사항:
 
-1. **WebSocket Transport**: Support for WebSocket in addition to stdio
-2. **Batch Processing**: Analyze multiple repositories in one call
-3. **Incremental Analysis**: Only analyze changed files
-4. **Pattern Comparison**: Compare patterns across multiple projects
-5. **Custom Analyzers**: Plugin system for custom pattern analyzers
-6. **Real-time Updates**: Watch repositories for changes
-7. **Metrics**: Expose server metrics (requests, errors, latency)
-8. **Health Checks**: HTTP endpoint for health monitoring
+1. **WebSocket Transport**: stdio 외에 WebSocket 지원
+2. **배치 처리**: 한 번의 호출로 여러 저장소 분석
+3. **증분 분석**: 변경된 파일만 분석
+4. **패턴 비교**: 여러 프로젝트에 걸쳐 패턴 비교
+5. **커스텀 분석기**: 커스텀 패턴 분석기를 위한 플러그인 시스템
+6. **실시간 업데이트**: 저장소 변경사항 감시
+7. **메트릭**: 서버 메트릭 노출 (요청, 오류, 지연시간)
+8. **헬스 체크**: 헬스 모니터링을 위한 HTTP 엔드포인트

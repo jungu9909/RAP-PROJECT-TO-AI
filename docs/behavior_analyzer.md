@@ -1,86 +1,86 @@
-# Behavior Definition Analyzer
+# Behavior Definition 분석기
 
-## Overview
+## 개요
 
-The `BehaviorDefinitionAnalyzer` is a component of the SAP RAP Pattern Analyzer that analyzes behavior definition files (`.bdef`) and extracts patterns including behavior types, actions, validations, determinations, and features.
+`BehaviorDefinitionAnalyzer`는 SAP RAP Pattern Analyzer의 구성 요소로, behavior definition 파일(`.bdef`)을 분석하고 behavior 타입, 액션, 검증, 결정 및 기능을 포함한 패턴을 추출합니다.
 
-## Features
+## 기능
 
-- **Behavior Type Detection**: Identifies managed, unmanaged, projection, and abstract behavior definitions
-- **Action Extraction**: Extracts all actions including factory and internal actions with parameters and results
-- **Validation Extraction**: Identifies validations with their triggers, fields, and operations
-- **Determination Extraction**: Extracts determinations with their triggers and affected fields
-- **Feature Detection**: Detects enabled features like draft, etag, lock, authorization, numbering, etc.
+- **Behavior 타입 감지**: Managed, Unmanaged, Projection, Abstract behavior definition 식별
+- **액션 추출**: 파라미터 및 결과가 있는 factory 및 internal 액션을 포함한 모든 액션 추출
+- **검증 추출**: 트리거, 필드 및 작업이 포함된 검증 식별
+- **결정 추출**: 트리거 및 영향을 받는 필드가 포함된 결정 추출
+- **기능 감지**: Draft, ETag, Lock, Authorization, Numbering 등 활성화된 기능 감지
 
-## Usage
+## 사용법
 
-### Basic Usage
+### 기본 사용법
 
 ```python
 from src.analyzers.behavior_analyzer import BehaviorDefinitionAnalyzer
 
-# Create analyzer instance
+# 분석기 인스턴스 생성
 analyzer = BehaviorDefinitionAnalyzer()
 
-# Analyze a behavior definition file
+# Behavior definition 파일 분석
 with open('path/to/behavior.bdef', 'r') as f:
     content = f.read()
 
 result = analyzer.analyze(content, 'behavior.bdef')
 
-# Access the results
-print(f"Entity: {result['entity_name']}")
-print(f"Type: {result['behavior_type']}")
-print(f"Features: {result['features']}")
-print(f"Actions: {len(result['actions'])}")
-print(f"Validations: {len(result['validations'])}")
-print(f"Determinations: {len(result['determinations'])}")
+# 결과 접근
+print(f"엔티티: {result['entity_name']}")
+print(f"타입: {result['behavior_type']}")
+print(f"기능: {result['features']}")
+print(f"액션 수: {len(result['actions'])}")
+print(f"검증 수: {len(result['validations'])}")
+print(f"결정 수: {len(result['determinations'])}")
 ```
 
-### Result Structure
+### 결과 구조
 
-The `analyze()` method returns a dictionary with the following structure:
+`analyze()` 메서드는 다음 구조의 딕셔너리를 반환합니다:
 
 ```python
 {
-    "file_path": str,              # Path to the analyzed file
-    "entity_name": str,            # Name of the entity (e.g., "ZI_TRAVEL_M")
-    "behavior_type": str,          # Type: "managed", "unmanaged", "projection", "abstract", "unknown"
-    "actions": [                   # List of actions
+    "file_path": str,              # 분석된 파일 경로
+    "entity_name": str,            # 엔티티 이름 (예: "ZI_TRAVEL_M")
+    "behavior_type": str,          # 타입: "managed", "unmanaged", "projection", "abstract", "unknown"
+    "actions": [                   # 액션 목록
         {
-            "name": str,           # Action name
-            "is_internal": bool,   # Whether it's an internal action
-            "is_factory": bool,    # Whether it's a factory action
-            "parameters": str,     # Parameter type (optional)
-            "result": str          # Result cardinality (optional)
+            "name": str,           # 액션 이름
+            "is_internal": bool,   # Internal 액션 여부
+            "is_factory": bool,    # Factory 액션 여부
+            "parameters": str,     # 파라미터 타입 (선택사항)
+            "result": str          # 결과 카디널리티 (선택사항)
         }
     ],
-    "validations": [               # List of validations
+    "validations": [               # 검증 목록
         {
-            "name": str,           # Validation name
-            "trigger": str,        # Trigger: "save" or "modify"
-            "fields": [str],       # List of field names
-            "operations": [str]    # List of operations: "create", "update", "delete"
+            "name": str,           # 검증 이름
+            "trigger": str,        # 트리거: "save" 또는 "modify"
+            "fields": [str],       # 필드 이름 목록
+            "operations": [str]    # 작업 목록: "create", "update", "delete"
         }
     ],
-    "determinations": [            # List of determinations
+    "determinations": [            # 결정 목록
         {
-            "name": str,           # Determination name
-            "trigger": str,        # Trigger: "save" or "modify"
-            "fields": [str],       # List of field names
-            "operations": [str]    # List of operations
+            "name": str,           # 결정 이름
+            "trigger": str,        # 트리거: "save" 또는 "modify"
+            "fields": [str],       # 필드 이름 목록
+            "operations": [str]    # 작업 목록
         }
     ],
-    "features": [str],             # List of enabled features
-    "error": str                   # Error message (optional, only if analysis failed)
+    "features": [str],             # 활성화된 기능 목록
+    "error": str                   # 오류 메시지 (선택사항, 분석 실패 시에만)
 }
 ```
 
-## Behavior Types
+## Behavior 타입
 
 ### Managed Behavior
 
-Managed behaviors provide automatic CRUD operations with framework-managed persistence.
+Managed behavior는 프레임워크 관리 영속성과 함께 자동 CRUD 작업을 제공합니다.
 
 ```abap
 managed implementation in class zbp_i_travel_m unique;
@@ -98,11 +98,11 @@ etag master LocalLastChangedAt
 }
 ```
 
-**Detected as**: `"managed"`
+**감지됨**: `"managed"`
 
 ### Unmanaged Behavior
 
-Unmanaged behaviors require custom implementation for all operations.
+Unmanaged behavior는 모든 작업에 대한 사용자 정의 구현이 필요합니다.
 
 ```abap
 unmanaged implementation in class zbp_i_custom unique;
@@ -115,11 +115,11 @@ define behavior for ZI_CUSTOM_ENTITY alias CustomEntity
 }
 ```
 
-**Detected as**: `"unmanaged"`
+**감지됨**: `"unmanaged"`
 
 ### Projection Behavior
 
-Projection behaviors are used for consumption views and delegate to underlying behaviors.
+Projection behavior는 소비 뷰에 사용되며 기본 behavior에 위임합니다.
 
 ```abap
 projection;
@@ -133,19 +133,19 @@ use etag
 }
 ```
 
-**Detected as**: `"projection"`
+**감지됨**: `"projection"`
 
-## Actions
+## 액션
 
-Actions define operations that can be performed on entities.
+액션은 엔티티에서 수행할 수 있는 작업을 정의합니다.
 
-### Standard Action
+### 표준 액션
 
 ```abap
 action acceptTravel;
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -157,13 +157,13 @@ action acceptTravel;
 }
 ```
 
-### Action with Result
+### 결과가 있는 액션
 
 ```abap
 action acceptTravel result [1] $self;
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -175,13 +175,13 @@ action acceptTravel result [1] $self;
 }
 ```
 
-### Action with Parameters and Result
+### 파라미터 및 결과가 있는 액션
 
 ```abap
 action processData parameter ZI_PROCESS_PARAM result [0..*] ZI_RESULT;
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -193,13 +193,13 @@ action processData parameter ZI_PROCESS_PARAM result [0..*] ZI_RESULT;
 }
 ```
 
-### Internal Action
+### Internal 액션
 
 ```abap
 internal action recalculateTotalPrice;
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -211,13 +211,13 @@ internal action recalculateTotalPrice;
 }
 ```
 
-### Factory Action
+### Factory 액션
 
 ```abap
 factory action createFromTemplate parameter ZI_TEMPLATE;
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -229,17 +229,17 @@ factory action createFromTemplate parameter ZI_TEMPLATE;
 }
 ```
 
-## Validations
+## 검증
 
-Validations define checks that are executed at specific points in the lifecycle.
+검증은 라이프사이클의 특정 시점에서 실행되는 검사를 정의합니다.
 
-### Validation on Save
+### Save 시 검증
 
 ```abap
 validation validateAgency on save { field AgencyID; create; }
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -250,7 +250,7 @@ validation validateAgency on save { field AgencyID; create; }
 }
 ```
 
-### Validation with Multiple Fields
+### 여러 필드가 있는 검증
 
 ```abap
 validation validateDates on save {
@@ -260,7 +260,7 @@ validation validateDates on save {
 }
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -271,17 +271,17 @@ validation validateDates on save {
 }
 ```
 
-## Determinations
+## 결정
 
-Determinations define automatic field calculations or updates.
+결정은 자동 필드 계산 또는 업데이트를 정의합니다.
 
-### Determination on Modify
+### Modify 시 결정
 
 ```abap
 determination calculateTotalPrice on modify { field BookingFee, CurrencyCode; }
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -292,13 +292,13 @@ determination calculateTotalPrice on modify { field BookingFee, CurrencyCode; }
 }
 ```
 
-### Determination on Save
+### Save 시 결정
 
 ```abap
 determination setInitialStatus on save { create; }
 ```
 
-**Extracted as**:
+**추출 결과**:
 
 ```python
 {
@@ -309,24 +309,24 @@ determination setInitialStatus on save { create; }
 }
 ```
 
-## Features
+## 기능
 
-The analyzer detects the following features:
+분석기는 다음 기능을 감지합니다:
 
-| Feature            | Detection Pattern           | Description                  |
+| 기능               | 감지 패턴                   | 설명                         |
 | ------------------ | --------------------------- | ---------------------------- |
-| `draft`            | `use draft` or `with draft` | Draft handling enabled       |
-| `etag`             | `etag master` or `use etag` | Optimistic locking with ETag |
-| `lock`             | `lock master`               | Pessimistic locking          |
-| `authorization`    | `authorization master`      | Authorization checks         |
-| `numbering`        | `numbering managed`         | Managed numbering            |
-| `strict`           | `strict (`                  | Strict mode enabled          |
-| `persistent_table` | `persistent table`          | Persistent table specified   |
-| `early_numbering`  | `early numbering`           | Early numbering strategy     |
-| `late_numbering`   | `late numbering`            | Late numbering strategy      |
-| `side_effects`     | `side effects`              | Side effects defined         |
+| `draft`            | `use draft` 또는 `with draft` | Draft 처리 활성화            |
+| `etag`             | `etag master` 또는 `use etag` | ETag를 사용한 낙관적 잠금     |
+| `lock`             | `lock master`               | 비관적 잠금                   |
+| `authorization`    | `authorization master`      | 권한 검사                     |
+| `numbering`        | `numbering managed`         | 관리되는 넘버링               |
+| `strict`           | `strict (`                  | Strict 모드 활성화            |
+| `persistent_table` | `persistent table`          | 영속 테이블 지정              |
+| `early_numbering`  | `early numbering`           | Early 넘버링 전략             |
+| `late_numbering`   | `late numbering`            | Late 넘버링 전략              |
+| `side_effects`     | `side effects`              | Side Effect 정의              |
 
-### Example with Multiple Features
+### 여러 기능이 있는 예제
 
 ```abap
 managed implementation in class zbp_i_booking unique;
@@ -349,7 +349,7 @@ early numbering
 }
 ```
 
-**Detected features**:
+**감지된 기능**:
 
 ```python
 [
@@ -364,28 +364,28 @@ early numbering
 ]
 ```
 
-## Error Handling
+## 오류 처리
 
-The analyzer includes comprehensive error handling:
+분석기는 포괄적인 오류 처리를 포함합니다:
 
 ```python
 result = analyzer.analyze(invalid_content, "test.bdef")
 
 if "error" in result and result["error"]:
-    print(f"Analysis failed: {result['error']}")
+    print(f"분석 실패: {result['error']}")
 else:
-    print("Analysis successful")
+    print("분석 성공")
 ```
 
-Common error scenarios:
+일반적인 오류 시나리오:
 
-- Empty or invalid content
-- Missing entity name
-- Malformed behavior definition syntax
+- 빈 콘텐츠 또는 잘못된 콘텐츠
+- 엔티티 이름 누락
+- 잘못된 behavior definition 구문
 
-## Integration with Other Components
+## 다른 구성 요소와의 통합
 
-The `BehaviorDefinitionAnalyzer` is designed to work alongside other analyzers:
+`BehaviorDefinitionAnalyzer`는 다른 분석기와 함께 작동하도록 설계되었습니다:
 
 ```python
 from src.analyzers import CDSViewAnalyzer, BehaviorDefinitionAnalyzer
@@ -393,25 +393,25 @@ from src.analyzers import CDSViewAnalyzer, BehaviorDefinitionAnalyzer
 cds_analyzer = CDSViewAnalyzer()
 behavior_analyzer = BehaviorDefinitionAnalyzer()
 
-# Analyze CDS view
+# CDS 뷰 분석
 cds_result = cds_analyzer.analyze(cds_content, "view.cds")
 
-# Analyze corresponding behavior definition
+# 해당 behavior definition 분석
 behavior_result = behavior_analyzer.analyze(behavior_content, "behavior.bdef")
 
-# Compare entity names
+# 엔티티 이름 비교
 if cds_result["entity_name"] == behavior_result["entity_name"]:
-    print("CDS view and behavior definition match")
+    print("CDS 뷰와 behavior definition이 일치합니다")
 ```
 
-## Best Practices
+## 모범 사례
 
-1. **Always check for errors**: Verify the `error` field in the result before processing
-2. **Use file paths**: Provide meaningful file paths for better traceability
-3. **Handle missing data**: Check if lists are empty before iterating
-4. **Log analysis results**: Use the built-in logger for debugging
+1. **항상 오류 확인**: 처리하기 전에 결과의 `error` 필드를 확인하세요
+2. **파일 경로 사용**: 더 나은 추적을 위해 의미 있는 파일 경로를 제공하세요
+3. **누락된 데이터 처리**: 반복하기 전에 목록이 비어 있는지 확인하세요
+4. **분석 결과 로깅**: 디버깅을 위해 내장 로거를 사용하세요
 
-## Example: Complete Analysis
+## 예제: 전체 분석
 
 ```python
 from src.analyzers.behavior_analyzer import BehaviorDefinitionAnalyzer
@@ -442,25 +442,25 @@ etag master LocalLastChangedAt
 
 result = analyzer.analyze(behavior_content, "zi_travel_m.bdef")
 
-# Print summary
-print(f"Behavior Definition Analysis for {result['entity_name']}")
-print(f"Type: {result['behavior_type']}")
-print(f"\nFeatures: {', '.join(result['features'])}")
-print(f"\nActions: {len(result['actions'])}")
+# 요약 출력
+print(f"{result['entity_name']}의 Behavior Definition 분석")
+print(f"타입: {result['behavior_type']}")
+print(f"\n기능: {', '.join(result['features'])}")
+print(f"\n액션: {len(result['actions'])}개")
 for action in result['actions']:
     print(f"  - {action['name']}")
 
-print(f"\nValidations: {len(result['validations'])}")
+print(f"\n검증: {len(result['validations'])}개")
 for validation in result['validations']:
-    print(f"  - {validation['name']} (on {validation['trigger']})")
+    print(f"  - {validation['name']} ({validation['trigger']} 시)")
 
-print(f"\nDeterminations: {len(result['determinations'])}")
+print(f"\n결정: {len(result['determinations'])}개")
 for determination in result['determinations']:
-    print(f"  - {determination['name']} (on {determination['trigger']})")
+    print(f"  - {determination['name']} ({determination['trigger']} 시)")
 ```
 
-## See Also
+## 참고 자료
 
-- [CDS View Analyzer](cds_analyzer.md)
-- [GitHub Client](github_client.md)
-- [File Fetcher](file_fetcher.md)
+- [CDS View 분석기](cds_analyzer.md)
+- [GitHub 클라이언트](github_client.md)
+- [파일 가져오기](file_fetcher.md)
