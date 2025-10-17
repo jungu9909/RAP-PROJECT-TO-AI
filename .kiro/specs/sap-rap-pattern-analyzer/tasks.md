@@ -231,26 +231,28 @@
   - 모의 GitHub API 응답
   - _요구사항: 모든 요구사항_
 
-- [ ] 18. 통합 및 최종 검증
+-
 
-  - [ ] 18.1 MCP 서버 구성 및 로컬 테스트
+- [x] 18. 통합 및 최종 검증1
+
+  - [x] 18.1 MCP 서버 구성 및 로컬 테스트
 
     - Kiro에서 MCP 서버 구성 (.kiro/settings/mcp.json)
     - 서버 시작 및 연결 확인
     - 각 MCP 도구 수동 테스트
     - _요구사항: 4.1, 4.2, 4.3, 4.4_
 
-  - [ ] 18.2 실제 저장소 분석 테스트
+  - [x] 18.2 실제 저장소 분석 테스트
 
-    - 공식 SAP RAP 저장소로 analyze_official_guide 테스트
-    - 커스텀 프로젝트로 analyze_custom_project 테스트
-    - Fiori 쇼케이스로 analyze_fiori_patterns 테스트
-    - generate_standards_guide로 종합 가이드 생성 테스트
-    - _요구사항: 1.1, 2.1, 3.1, 6.1_
+  - 공식 SAP RAP 저장소로 analyze_official_guide 테스트
+  - 커스텀 프로젝트로 analyze_custom_project 테스트
+  - Fiori 쇼케이스로 analyze_fiori_patterns 테스트
+  - generate_standards_guide로 종합 가이드 생성 테스트
+  - _요구사항: 1.1, 2.1, 3.1, 6.1_
 
-  - [ ] 18.3 성능 및 품질 검증
-    - 캐싱 동작 확인 (중복 요청 시 캐시 사용)
-    - 대용량 저장소 처리 성능 확인
-    - 생성된 보고서 및 가이드 품질 검토
-    - 오류 처리 시나리오 테스트
-    - _요구사항: 7.3, 8.3_
+  - [x] 18.3 성능 및 품질 검증
+  - 캐싱 동작 확인 (중복 요청 시 캐시 사용)
+  - 대용량 저장소 처리 성능 확인
+  - 생성된 보고서 및 가이드 품질 검토
+  - 오류 처리 시나리오 테스트
+  - _요구사항: 7.3, 8.3_
