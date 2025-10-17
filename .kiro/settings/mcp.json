@@ -1,0 +1,28 @@
+{
+  "mcpServers": {
+    "sap-rap-analyzer": {
+      "command": "python",
+      "args": ["-m", "src.server"],
+      "cwd": "C:/neo/sap_rap_mcp",
+      "env": {
+        "PYTHONPATH": "C:/neo/sap_rap_mcp",
+        "PYTHONUNBUFFERED": "1"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "analyze_official_guide",
+        "analyze_custom_project",
+        "analyze_fiori_patterns",
+        "generate_standards_guide",
+        "generate_table_design",
+        "generate_cds_views",
+        "generate_behavior_definition",
+        "generate_behavior_implementation",
+        "generate_service_definition",
+        "generate_service_binding",
+        "generate_full_rap_program",
+        "validate_generated_code"
+      ]
+    }
+  }
+}

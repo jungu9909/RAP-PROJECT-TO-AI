@@ -389,29 +389,31 @@
     - 구조화된 JSON 응답 반환
     - _요구사항: 11-1.2, 11-1.3, 11-1.4, 11-1.5, 11-1.6, 11-1.7, 11-1.8, 11-1.9, 11-1.10_
 
-- [ ] 29. MCP 도구: generate_service_definition 구현
+- [x] 29. MCP 도구: generate_service_definition 구현
 
-  - [ ] 29.1 도구 정의 및 매개변수 검증
+  - [x] 29.1 도구 정의 및 매개변수 검증
 
     - src/tools/generate_service.py 파일 생성
     - FastMCP 도구 데코레이터 및 함수 정의
     - 입력 매개변수 검증 (cds_views, service_name, expose_associations)
     - _요구사항: 12.1_
 
-  - [ ] 29.2 Service Definition 생성 로직 구현
+  - [x] 29.2 Service Definition 생성 로직 구현
+
     - ServiceGenerator로 Service Definition 생성
     - 엔티티 노출 및 alias 설정
     - Association 처리
     - 구조화된 JSON 응답 반환
     - _요구사항: 12.2, 12.3, 12.4, 12.5, 12.6_
 
-- [ ] 30. MCP 도구: generate_service_binding 구현
+- [x] 30. MCP 도구: generate_service_binding 구현
 
-  - [ ] 30.1 도구 정의 및 매개변수 검증
+  - [x] 30.1 도구 정의 및 매개변수 검증
 
     - src/tools/generate_service.py에 추가 또는 별도 파일 생성
     - FastMCP 도구 데코레이터 및 함수 정의
     - 입력 매개변수 검증 (service_definition, binding_type, app_type)
+
     - _요구사항: 13.1_
 
   - [ ] 30.2 Service Binding 생성 로직 구현
@@ -421,16 +423,16 @@
     - 구조화된 JSON 응답 반환
     - _요구사항: 13.2, 13.3, 13.4, 13.5, 13.6_
 
-- [ ] 31. MCP 도구: generate_full_rap_program 구현
+- [x] 31. MCP 도구: generate_full_rap_program 구현
 
-  - [ ] 31.1 도구 정의 및 매개변수 검증
+  - [x] 31.1 도구 정의 및 매개변수 검증
 
     - src/tools/generate_full_program.py 파일 생성
     - FastMCP 도구 데코레이터 및 함수 정의
     - 입력 매개변수 검증 (requirements, naming_prefix, scenario, binding_type, include_validations, include_actions)
     - _요구사항: 14.1_
 
-  - [ ] 31.2 전체 RAP 프로그램 생성 로직 구현
+  - [x] 31.2 전체 RAP 프로그램 생성 로직 구현
     - 요구사항 파싱 → 테이블 설계 → CDS 뷰 → Behavior → Service → Binding 순차 생성
     - 각 단계 검증 및 오류 처리
     - 프로젝트 구조 및 파일 목록 생성
@@ -438,17 +440,20 @@
     - 구조화된 JSON 응답 반환
     - _요구사항: 14.2, 14.3, 14.4, 14.5, 14.6, 14.7_
 
-- [ ] 32. MCP 도구: validate_generated_code 구현
+- [x] 32. MCP 도구: validate_generated_code 구현
 
-  - [ ] 32.1 도구 정의 및 매개변수 검증
+
+  - [x] 32.1 도구 정의 및 매개변수 검증
 
     - src/tools/validate_code.py 파일 생성
     - FastMCP 도구 데코레이터 및 함수 정의
     - 입력 매개변수 검증 (code, code_type, check_best_practices)
     - _요구사항: 15.1_
 
-  - [ ] 32.2 코드 검증 로직 구현
+  - [x] 32.2 코드 검증 로직 구현
+
     - CodeValidator로 코드 검증
+
     - 명명 규칙, 어노테이션, 구조 패턴 검증
     - 품질 점수 계산
     - 개선 제안 생성
@@ -477,10 +482,12 @@
 
 - [ ] 34. 통합 및 최종 검증
 
-  - [ ] 34.1 MCP 서버 구성 및 로컬 테스트
+  - [-] 34.1 MCP 서버 구성 및 로컬 테스트
+
 
     - Kiro에서 MCP 서버 구성 (.kiro/settings/mcp.json)
     - 서버 시작 및 연결 확인
+
     - 모든 MCP 도구 수동 테스트 (분석 + 생성)
     - _요구사항: 4.1, 4.2, 4.3, 4.4_
 

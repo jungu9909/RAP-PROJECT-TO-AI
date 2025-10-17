@@ -32,6 +32,9 @@ from .tools.generate_guide import generate_standards_guide
 from .tools.generate_table import generate_table_design
 from .tools.generate_cds import generate_cds_views
 from .tools.generate_behavior import generate_behavior_definition, generate_behavior_implementation
+from .tools.generate_service import generate_service_definition, generate_service_binding
+from .tools.generate_full_program import generate_full_rap_program
+from .tools.validate_code import validate_generated_code
 
 # Initialize logger (will be configured later)
 logger = structlog.get_logger(__name__)
@@ -344,6 +347,176 @@ def register_tools(server: Server) -> None:
                     },
                     "required": ["behavior_definition"]
                 }
+            ),
+            Tool(
+                name="generate_service_definition",
+                description=(
+                    "Generate SAP RAP Service Definition from CDS views. "
+                    "Exposes CDS views as OData entities with automatic alias generation, "
+                    "association handling, and SAP naming conventions."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "cds_views": {
+                            "type": "array",
+                            "items": {"type": "object"},
+                            "description": "List of CDS view dictionaries from generate_cds_views tool"
+                        },
+                        "service_name": {
+                            "type": "string",
+                            "description": "Optional service name (auto-generated if not provided)"
+                        },
+                        "expose_associations": {
+                            "type": "boolean",
+                            "description": "Whether to expose associated entities",
+                            "default": True
+                        },
+                        "description": {
+                            "type": "string",
+                            "description": "Optional service description"
+                        }
+                    },
+                    "required": ["cds_views"]
+                }
+            ),
+            Tool(
+                name="generate_service_binding",
+                description=(
+                    "Generate SAP RAP Service Binding from Service Definition. "
+                    "Creates bindings for OData V2/V4 UI or Web API with support for "
+                    "Fiori Elements app types (List Report, Object Page, Freestyle)."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "service_definition": {
+                            "type": "object",
+                            "description": "Service definition from generate_service_definition tool"
+                        },
+                        "binding_type": {
+                            "type": "string",
+                            "enum": ["odata_v2_ui", "odata_v4_ui", "odata_v2_web_api", "odata_v4_web_api"],
+                            "description": "Type of binding",
+                            "default": "odata_v4_ui"
+                        },
+                        "app_type": {
+                            "type": "string",
+                            "enum": ["list_report", "object_page", "freestyle"],
+                            "description": "Fiori app type (only for UI bindings)",
+                            "default": "list_report"
+                        },
+                        "binding_name": {
+                            "type": "string",
+                            "description": "Optional binding name (auto-generated if not provided)"
+                        },
+                        "description": {
+                            "type": "string",
+                            "description": "Optional binding description"
+                        }
+                    },
+                    "required": ["service_definition"]
+                }
+            ),
+            Tool(
+                name="generate_full_rap_program",
+                description=(
+                    "Generate a complete SAP RAP program from business requirements. "
+                    "Orchestrates the entire generation process from table design through service binding, "
+                    "creating all necessary artifacts (tables, CDS views, behavior definitions, "
+                    "behavior implementations, service definitions, and service bindings) in the correct sequence. "
+                    "Includes deployment and testing guides."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "requirements": {
+                            "type": "string",
+                            "description": "Business requirements describing the complete system"
+                        },
+                        "naming_prefix": {
+                            "type": "string",
+                            "description": "Prefix for all generated artifacts (default: Z_ for customer namespace)",
+                            "default": "Z_"
+                        },
+                        "scenario": {
+                            "type": "string",
+                            "enum": ["managed", "unmanaged"],
+                            "description": "Behavior scenario (managed or unmanaged)",
+                            "default": "managed"
+                        },
+                        "binding_type": {
+                            "type": "string",
+                            "enum": ["odata_v2_ui", "odata_v4_ui", "odata_v2_web_api", "odata_v4_web_api"],
+                            "description": "Service binding type",
+                            "default": "odata_v4_ui"
+                        },
+                        "include_validations": {
+                            "type": "boolean",
+                            "description": "Include validation definitions in behavior",
+                            "default": True
+                        },
+                        "include_actions": {
+                            "type": "array",
+                            "items": {"type": "string"},
+                            "description": "List of custom actions to include (e.g., ['approve', 'reject'])",
+                            "default": []
+                        },
+                        "app_type": {
+                            "type": "string",
+                            "enum": ["list_report", "object_page", "freestyle"],
+                            "description": "Fiori app type for UI bindings",
+                            "default": "list_report"
+                        },
+                        "include_audit_fields": {
+                            "type": "boolean",
+                            "description": "Include standard audit fields in tables",
+                            "default": True
+                        },
+                        "include_uuid_key": {
+                            "type": "boolean",
+                            "description": "Include UUID as primary key for managed scenarios",
+                            "default": False
+                        }
+                    },
+                    "required": ["requirements"]
+                }
+            ),
+            Tool(
+                name="validate_generated_code",
+                description=(
+                    "Validate generated SAP RAP code against best practices, naming conventions, "
+                    "and quality standards. Analyzes code to ensure it follows SAP standards, "
+                    "includes required annotations, and provides a quality score (0-100) with "
+                    "detailed issues and improvement suggestions."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "code": {
+                            "type": "string",
+                            "description": "The generated code to validate"
+                        },
+                        "code_type": {
+                            "type": "string",
+                            "enum": [
+                                "cds_view",
+                                "behavior_definition",
+                                "behavior_implementation",
+                                "service_definition",
+                                "service_binding",
+                                "table_definition"
+                            ],
+                            "description": "Type of code being validated"
+                        },
+                        "check_best_practices": {
+                            "type": "boolean",
+                            "description": "Whether to check for SAP RAP best practices compliance",
+                            "default": True
+                        }
+                    },
+                    "required": ["code", "code_type"]
+                }
             )
         ]
     
@@ -426,6 +599,43 @@ def register_tools(server: Server) -> None:
                     include_method_implementations=arguments.get("include_method_implementations", True)
                 )
 
+            elif name == "generate_service_definition":
+                result = await generate_service_definition(
+                    cds_views=arguments.get("cds_views"),
+                    service_name=arguments.get("service_name"),
+                    expose_associations=arguments.get("expose_associations", True),
+                    description=arguments.get("description")
+                )
+
+            elif name == "generate_service_binding":
+                result = await generate_service_binding(
+                    service_definition=arguments.get("service_definition"),
+                    binding_type=arguments.get("binding_type", "odata_v4_ui"),
+                    app_type=arguments.get("app_type", "list_report"),
+                    binding_name=arguments.get("binding_name"),
+                    description=arguments.get("description")
+                )
+
+            elif name == "generate_full_rap_program":
+                result = await generate_full_rap_program(
+                    requirements=arguments.get("requirements"),
+                    naming_prefix=arguments.get("naming_prefix", "Z_"),
+                    scenario=arguments.get("scenario", "managed"),
+                    binding_type=arguments.get("binding_type", "odata_v4_ui"),
+                    include_validations=arguments.get("include_validations", True),
+                    include_actions=arguments.get("include_actions", []),
+                    app_type=arguments.get("app_type", "list_report"),
+                    include_audit_fields=arguments.get("include_audit_fields", True),
+                    include_uuid_key=arguments.get("include_uuid_key", False)
+                )
+
+            elif name == "validate_generated_code":
+                result = await validate_generated_code(
+                    code=arguments.get("code"),
+                    code_type=arguments.get("code_type"),
+                    check_best_practices=arguments.get("check_best_practices", True)
+                )
+
             else:
                 error_msg = f"Unknown tool: {name}"
                 logger.error("unknown_tool", tool_name=name)
@@ -464,7 +674,7 @@ def register_tools(server: Server) -> None:
                 text=json.dumps(error_result, ensure_ascii=False, indent=2)
             )]
     
-    logger.info("tools_registered", tool_count=8)
+    logger.info("tools_registered", tool_count=12)
 
 
 async def run_server() -> None:
