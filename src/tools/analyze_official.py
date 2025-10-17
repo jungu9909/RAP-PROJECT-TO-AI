@@ -309,7 +309,12 @@ async def analyze_official_guide(
                 summary=summary
             )
             
-            return output.model_dump()
+            output_dict = output.model_dump()
+            
+            # Cache the analysis results for later use by generate_standards_guide
+            _cache_analysis_results(config, output_dict, "official_patterns")
+            
+            return output_dict
     
     except ValueError as e:
         # Validation error
@@ -341,3 +346,46 @@ async def analyze_official_guide(
             "summary": {},
             "error": f"Analysis failed: {str(e)}"
         }
+
+
+def _cache_analysis_results(config, analysis_results: dict, analysis_type: str) -> None:
+    """
+    Cache analysis results for later retrieval by generate_standards_guide.
+    
+    Args:
+        config: Configuration object
+        analysis_results: Analysis results to cache
+        analysis_type: Type of analysis ('official_patterns', 'custom_patterns', 'fiori_patterns')
+    """
+    import json
+    from ..github.cache import CacheManager
+    
+    try:
+        cache_manager = CacheManager(
+            cache_dir=config.cache_dir,
+            default_ttl=config.cache_ttl
+        )
+        
+        # Generate cache key for analysis results
+        cache_key = cache_manager.generate_cache_key(
+            repo_url=f"analysis_results:{analysis_type}",
+            file_path=""
+        )
+        
+        # Serialize analysis results to JSON
+        content = json.dumps(analysis_results, ensure_ascii=False, indent=2)
+        
+        # Cache the results
+        cache_manager.set_cached_content(cache_key, content)
+        
+        logger.info(
+            "analysis_results_cached",
+            analysis_type=analysis_type,
+            cache_key=cache_key
+        )
+    except Exception as e:
+        logger.warning(
+            "failed_to_cache_analysis_results",
+            analysis_type=analysis_type,
+            error=str(e)
+        )

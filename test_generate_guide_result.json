@@ -1,0 +1,100 @@
+{
+  "metadata": {
+    "generated_at": "2025-10-17T16:29:12.708702",
+    "version": "1.0",
+    "sources": {
+      "official": true,
+      "custom": false,
+      "fiori": false
+    }
+  },
+  "naming_conventions": {
+    "entity_naming": {
+      "official": {
+        "prefix": "unknown",
+        "patterns": {}
+      }
+    },
+    "view_naming": {},
+    "field_naming": {
+      "official": {
+        "pattern": "unknown",
+        "details": {}
+      }
+    },
+    "consistency": {}
+  },
+  "pattern_catalog": {
+    "cds_patterns": {
+      "view_types": {},
+      "common_annotations": {},
+      "association_patterns": [],
+      "examples": []
+    },
+    "behavior_patterns": {
+      "behavior_types": {},
+      "common_features": {},
+      "action_patterns": [],
+      "validation_patterns": [],
+      "examples": []
+    },
+    "ui_patterns": {
+      "annotation_types": {},
+      "line_item_patterns": [],
+      "field_group_patterns": [],
+      "facet_patterns": [],
+      "examples": []
+    }
+  },
+  "best_practices": {
+    "cds_development": [
+      "Use appropriate view types (I_* for interface, C_* for consumption)",
+      "Organize annotations logically",
+      "Define associations with explicit cardinality",
+      "Only expose needed fields"
+    ],
+    "behavior_development": [
+      "Choose appropriate behavior type (managed vs unmanaged)",
+      "Use descriptive action names",
+      "Implement validations for business rules",
+      "Use determinations for automatic calculations"
+    ],
+    "ui_development": [
+      "Use @UI.lineItem for list reports",
+      "Organize fields with @UI.fieldGroup",
+      "Configure @UI.headerInfo for object pages",
+      "Separate UI annotations into metadata extensions"
+    ],
+    "general": [
+      "Follow consistent naming conventions",
+      "Document code with meaningful labels",
+      "Implement proper authorization checks",
+      "Test with realistic data volumes"
+    ]
+  },
+  "anti_patterns": {
+    "naming": [
+      "Inconsistent prefixes",
+      "Unclear abbreviations",
+      "Mismatched view type and prefix"
+    ],
+    "cds": [
+      "UI annotations in interface views",
+      "Exposing all fields unnecessarily",
+      "Missing access control",
+      "Undefined association cardinality"
+    ],
+    "behavior": [
+      "Overusing unmanaged behavior",
+      "Complex validation logic",
+      "Missing error messages",
+      "Action overload"
+    ],
+    "ui": [
+      "Hardcoded position values without gaps",
+      "Missing labels",
+      "Overusing high importance",
+      "Inconsistent grouping"
+    ]
+  }
+}

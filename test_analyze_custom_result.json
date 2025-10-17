@@ -1,0 +1,1090 @@
+{
+  "status": "success",
+  "repository_url": "SAP-samples/abap-platform-rap-workshops",
+  "branch": "main",
+  "patterns": {
+    "cds_views": [
+      {
+        "file_path": "src/z_online_shop_mcrsft1/zabs_purchaserequisition.ddls.asddls",
+        "entity_name": null,
+        "view_type": "unknown",
+        "annotations": [
+          {
+            "name": "EndUserText.label",
+            "value": "'Event Structure'",
+            "parameters": {}
+          }
+        ],
+        "associations": [],
+        "fields": [
+          {
+            "name": "email",
+            "source": "email",
+            "alias": "email",
+            "is_key": false,
+            "is_association": false
+          }
+        ],
+        "naming_pattern": "unknown",
+        "error": "Could not extract entity name from CDS view"
+      },
+      {
+        "file_path": "src/z_online_shop_mcrsft1/zc_onlineshop_ms1.ddls.asddls",
+        "entity_name": "ZC_ONLINESHOP_MS1",
+        "view_type": "consumption",
+        "annotations": [
+          {
+            "name": "AccessControl.authorizationCheck",
+            "value": "#CHECK",
+            "parameters": {}
+          },
+          {
+            "name": "Metadata.allowExtensions",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "EndUserText.label",
+            "value": "'Projection View for ZR_ONLINESHOP_MS1'",
+            "parameters": {}
+          }
+        ],
+        "associations": [],
+        "fields": [
+          {
+            "name": "OrderUUID",
+            "source": "OrderUUID",
+            "alias": "OrderUUID",
+            "is_key": true,
+            "is_association": false
+          },
+          {
+            "name": "OrderID",
+            "source": "OrderID",
+            "alias": "OrderID",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Ordereditem",
+            "source": "Ordereditem",
+            "alias": "Ordereditem",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Purchasereqn",
+            "source": "Purchasereqn",
+            "alias": "Purchasereqn",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Prstatus",
+            "source": "Prstatus",
+            "alias": "Prstatus",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "DeliveryDate",
+            "source": "DeliveryDate",
+            "alias": "DeliveryDate",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "LocalLastChangedAt",
+            "source": "LocalLastChangedAt",
+            "alias": "LocalLastChangedAt",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "quantity",
+            "source": "quantity",
+            "alias": "quantity",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "DescriptionText",
+            "source": "DescriptionText",
+            "alias": "DescriptionText",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "URL",
+            "source": "URL",
+            "alias": "URL",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "CreatedAt",
+            "source": "CreatedAt",
+            "alias": "CreatedAt",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "CreatedBy",
+            "source": "CreatedBy",
+            "alias": "CreatedBy",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "LastChangedAt",
+            "source": "LastChangedAt",
+            "alias": "LastChangedAt",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "LastChangedBy",
+            "source": "LastChangedBy",
+            "alias": "LastChangedBy",
+            "is_key": false,
+            "is_association": false
+          }
+        ],
+        "naming_pattern": "custom_z"
+      },
+      {
+        "file_path": "src/z_online_shop_mcrsft1/zi_items.ddls.asddls",
+        "entity_name": "zi_items",
+        "view_type": "basic",
+        "annotations": [
+          {
+            "name": "AbapCatalog.viewEnhancementCategory",
+            "value": "[#NONE]",
+            "parameters": {}
+          },
+          {
+            "name": "AccessControl.authorizationCheck",
+            "value": "#NOT_REQUIRED",
+            "parameters": {}
+          },
+          {
+            "name": "EndUserText.label",
+            "value": "'items valuehelp'",
+            "parameters": {}
+          },
+          {
+            "name": "Metadata.ignorePropagatedAnnotations",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "ObjectModel.usageType",
+            "value": "{",
+            "parameters": {}
+          },
+          {
+            "name": "UI.lineItem",
+            "value": "[{ position: 10, importance: #HIGH }]",
+            "parameters": {
+              "position": "10",
+              "importance": "#HIGH"
+            }
+          },
+          {
+            "name": "UI.lineItem",
+            "value": "[{ position: 20, importance: #HIGH }]",
+            "parameters": {
+              "position": "20",
+              "importance": "#HIGH"
+            }
+          },
+          {
+            "name": "UI.lineItem",
+            "value": "[{ position: 30, importance: #HIGH }]",
+            "parameters": {
+              "position": "30",
+              "importance": "#HIGH"
+            }
+          },
+          {
+            "name": "UI.lineItem",
+            "value": "[{ position: 40, importance: #HIGH }]",
+            "parameters": {
+              "position": "40",
+              "importance": "#HIGH"
+            }
+          },
+          {
+            "name": "Semantics.amount.currencyCode",
+            "value": "'Currency'",
+            "parameters": {}
+          },
+          {
+            "name": "UI.lineItem",
+            "value": "[{ position: 50, importance: #HIGH }]",
+            "parameters": {
+              "position": "50",
+              "importance": "#HIGH"
+            }
+          }
+        ],
+        "associations": [],
+        "fields": [
+          {
+            "name": "importance",
+            "source": "importance",
+            "alias": "importance",
+            "is_key": false,
+            "is_association": false
+          }
+        ],
+        "naming_pattern": "custom_z"
+      },
+      {
+        "file_path": "src/z_online_shop_mcrsft1/zr_onlineshop_ms1.ddls.asddls",
+        "entity_name": "ZR_ONLINESHOP_MS1",
+        "view_type": "basic",
+        "annotations": [
+          {
+            "name": "AccessControl.authorizationCheck",
+            "value": "#CHECK",
+            "parameters": {}
+          },
+          {
+            "name": "EndUserText.label",
+            "value": "'##GENERATED test feature control'",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.createdAt",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.user.createdBy",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.user.lastChangedBy",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.lastChangedAt",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.localInstanceLastChangedAt",
+            "value": "true",
+            "parameters": {}
+          }
+        ],
+        "associations": [],
+        "fields": [
+          {
+            "name": "OrderUUID",
+            "source": "orderuuid",
+            "alias": "OrderUUID",
+            "is_key": true,
+            "is_association": false
+          },
+          {
+            "name": "OrderID",
+            "source": "orderid",
+            "alias": "OrderID",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Ordereditem",
+            "source": "ordereditem",
+            "alias": "Ordereditem",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Purchasereqn",
+            "source": "purchasereqn",
+            "alias": "Purchasereqn",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Prstatus",
+            "source": "prstatus",
+            "alias": "Prstatus",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "DeliveryDate",
+            "source": "delivery_date",
+            "alias": "DeliveryDate",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "quantity",
+            "source": "quantity",
+            "alias": "quantity",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "DescriptionText",
+            "source": "descriptiontext",
+            "alias": "DescriptionText",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "URL",
+            "source": "url",
+            "alias": "URL",
+            "is_key": false,
+            "is_association": false
+          }
+        ],
+        "naming_pattern": "custom"
+      },
+      {
+        "file_path": "src/z_onlineshop_000/zc_onlineshop_000.ddls.asddls",
+        "entity_name": "ZC_ONLINESHOP_000",
+        "view_type": "consumption",
+        "annotations": [
+          {
+            "name": "AccessControl.authorizationCheck",
+            "value": "#CHECK",
+            "parameters": {}
+          },
+          {
+            "name": "Metadata.allowExtensions",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "EndUserText.label",
+            "value": "'Projection View for ZR_ONLINESHOP_000'",
+            "parameters": {}
+          },
+          {
+            "name": "Consumption.valueHelpDefinition",
+            "value": "[{ entity: { name: 'ZI_PRODUCT_VH_REUSE', element: 'Product' }",
+            "parameters": {
+              "entity": "{ name: 'ZI_PRODUCT_VH_REUSE",
+              "element": "Product"
+            }
+          }
+        ],
+        "associations": [],
+        "fields": [
+          {
+            "name": "OrderUUID",
+            "source": "OrderUUID",
+            "alias": "OrderUUID",
+            "is_key": true,
+            "is_association": false
+          },
+          {
+            "name": "OrderID",
+            "source": "OrderID",
+            "alias": "OrderID",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "element",
+            "source": "element",
+            "alias": "element",
+            "is_key": false,
+            "is_association": false
+          }
+        ],
+        "naming_pattern": "custom_z"
+      },
+      {
+        "file_path": "src/z_onlineshop_000/zr_onlineshop_000.ddls.asddls",
+        "entity_name": "ZR_ONLINESHOP_000",
+        "view_type": "basic",
+        "annotations": [
+          {
+            "name": "AccessControl.authorizationCheck",
+            "value": "#CHECK",
+            "parameters": {}
+          },
+          {
+            "name": "EndUserText.label",
+            "value": "'##GENERATED Onlineshop App 000'",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.amount.currencyCode",
+            "value": "'Currency'",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.amount.currencyCode",
+            "value": "'Currency'",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.user.createdBy",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.createdAt",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.user.lastChangedBy",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.lastChangedAt",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.localInstanceLastChangedAt",
+            "value": "true",
+            "parameters": {}
+          }
+        ],
+        "associations": [
+          {
+            "cardinality": "1..1",
+            "target_entity": "ZI_PRODUCT_VH_REUSE",
+            "alias": "_Product",
+            "on_condition": "$projection.OrderItemID = _Product.Product"
+          }
+        ],
+        "fields": [
+          {
+            "name": "OrderUUID",
+            "source": "order_uuid",
+            "alias": "OrderUUID",
+            "is_key": true,
+            "is_association": false
+          },
+          {
+            "name": "OrderID",
+            "source": "order_id",
+            "alias": "OrderID",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "OrderItemID",
+            "source": "order_item_id",
+            "alias": "OrderItemID",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "OrderItemQuantity",
+            "source": "order_item_quantity",
+            "alias": "OrderItemQuantity",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Currency",
+            "source": "currency",
+            "alias": "Currency",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "OverallStatus",
+            "source": "overall_status",
+            "alias": "OverallStatus",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "OverallStatusIndicator",
+            "source": "overall_status_indicator",
+            "alias": "OverallStatusIndicator",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "DeliveryDate",
+            "source": "delivery_date",
+            "alias": "DeliveryDate",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Notes",
+            "source": "notes",
+            "alias": "Notes",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "PurchaseRequisition",
+            "source": "purchase_requisition",
+            "alias": "PurchaseRequisition",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "PurchRqnCreationDate",
+            "source": "purch_rqn_creation_date",
+            "alias": "PurchRqnCreationDate",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "_Product.ProductGroup",
+            "source": null,
+            "alias": "_Product.ProductGroup",
+            "is_key": false,
+            "is_association": true
+          },
+          {
+            "name": "_Product.ProductText",
+            "source": null,
+            "alias": "_Product.ProductText",
+            "is_key": false,
+            "is_association": true
+          },
+          {
+            "name": "_Product.BaseUnit",
+            "source": null,
+            "alias": "_Product.BaseUnit",
+            "is_key": false,
+            "is_association": true
+          },
+          {
+            "name": "_Product",
+            "source": null,
+            "alias": "_Product",
+            "is_key": false,
+            "is_association": true
+          }
+        ],
+        "naming_pattern": "custom"
+      },
+      {
+        "file_path": "src/zrap100_000/zrap100_c_traveltp_000.ddls.asddls",
+        "entity_name": "ZRAP100_C_TRAVELTP_000",
+        "view_type": "basic",
+        "annotations": [
+          {
+            "name": "AccessControl.authorizationCheck",
+            "value": "#CHECK",
+            "parameters": {}
+          },
+          {
+            "name": "Metadata.allowExtensions",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "EndUserText.label",
+            "value": "'##GENERATED Travel App (000)'",
+            "parameters": {}
+          },
+          {
+            "name": "ObjectModel.semanticKey",
+            "value": "[ 'TravelID' ]",
+            "parameters": {}
+          },
+          {
+            "name": "Search.searchable",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Search.defaultSearchElement",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Search.fuzzinessThreshold",
+            "value": "0.90",
+            "parameters": {}
+          },
+          {
+            "name": "Search.defaultSearchElement",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "ObjectModel.text.element",
+            "value": "['AgencyName']",
+            "parameters": {}
+          },
+          {
+            "name": "Consumption.valueHelpDefinition",
+            "value": "[{ entity : {name: '/DMO/I_Agency_StdVH', element: 'AgencyID' } }]",
+            "parameters": {
+              "entity": "{name: '/DMO/I_Agency_StdVH",
+              "element": "AgencyID"
+            }
+          },
+          {
+            "name": "Search.defaultSearchElement",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "ObjectModel.text.element",
+            "value": "['CustomerName']",
+            "parameters": {}
+          },
+          {
+            "name": "Consumption.valueHelpDefinition",
+            "value": "[{ entity : {name: '/DMO/I_Customer_StdVH', element: 'CustomerID'  } }]",
+            "parameters": {
+              "entity": "{name: '/DMO/I_Customer_StdVH",
+              "element": "CustomerID"
+            }
+          },
+          {
+            "name": "Consumption.valueHelpDefinition",
+            "value": "[{ entity: {name: 'I_Currency', element: 'Currency' } }]",
+            "parameters": {
+              "entity": "{name: 'I_Currency",
+              "element": "Currency"
+            }
+          },
+          {
+            "name": "ObjectModel.text.element",
+            "value": "['OverallStatusText']",
+            "parameters": {}
+          },
+          {
+            "name": "Consumption.valueHelpDefinition",
+            "value": "[{ entity: {name: '/DMO/I_Overall_Status_VH', element: 'OverallStatus' } }]",
+            "parameters": {
+              "entity": "{name: '/DMO/I_Overall_Status_VH",
+              "element": "OverallStatus"
+            }
+          }
+        ],
+        "associations": [],
+        "fields": [
+          {
+            "name": "element",
+            "source": "element",
+            "alias": "element",
+            "is_key": false,
+            "is_association": false
+          }
+        ],
+        "naming_pattern": "custom"
+      },
+      {
+        "file_path": "src/zrap100_000/zrap100_r_traveltp_000.ddls.asddls",
+        "entity_name": "ZRAP100_R_TRAVELTP_000",
+        "view_type": "basic",
+        "annotations": [
+          {
+            "name": "AccessControl.authorizationCheck",
+            "value": "#CHECK",
+            "parameters": {}
+          },
+          {
+            "name": "EndUserText.label",
+            "value": "'##GENERATED Travel App 000'",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.amount.currencyCode",
+            "value": "'CurrencyCode'",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.amount.currencyCode",
+            "value": "'CurrencyCode'",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.largeObject",
+            "value": "{ mimeType: 'MimeType',   //case-sensitive",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.mimeType",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.user.createdBy",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.createdAt",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.user.localInstanceLastChangedBy",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.localInstanceLastChangedAt",
+            "value": "true",
+            "parameters": {}
+          },
+          {
+            "name": "Semantics.systemDateTime.lastChangedAt",
+            "value": "true",
+            "parameters": {}
+          }
+        ],
+        "associations": [
+          {
+            "cardinality": "0..1",
+            "target_entity": "/DMO/I_Agency",
+            "alias": "_Agency",
+            "on_condition": "$projection.AgencyID = _Agency.AgencyID"
+          },
+          {
+            "cardinality": "0..1",
+            "target_entity": "/DMO/I_Customer",
+            "alias": "_Customer",
+            "on_condition": "$projection.CustomerID = _Customer.CustomerID"
+          },
+          {
+            "cardinality": "1..1",
+            "target_entity": "/DMO/I_Overall_Status_VH",
+            "alias": "_OverallStatus",
+            "on_condition": "$projection.OverallStatus = _OverallStatus.OverallStatus"
+          },
+          {
+            "cardinality": "0..1",
+            "target_entity": "I_Currency",
+            "alias": "_Currency",
+            "on_condition": "$projection.CurrencyCode = _Currency.Currency"
+          }
+        ],
+        "fields": [
+          {
+            "name": "TravelID",
+            "source": "travel_id",
+            "alias": "TravelID",
+            "is_key": true,
+            "is_association": false
+          },
+          {
+            "name": "AgencyID",
+            "source": "agency_id",
+            "alias": "AgencyID",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "CustomerID",
+            "source": "customer_id",
+            "alias": "CustomerID",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "BeginDate",
+            "source": "begin_date",
+            "alias": "BeginDate",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "EndDate",
+            "source": "end_date",
+            "alias": "EndDate",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "CurrencyCode",
+            "source": "currency_code",
+            "alias": "CurrencyCode",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "Description",
+            "source": "description",
+            "alias": "Description",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "OverallStatus",
+            "source": "overall_status",
+            "alias": "OverallStatus",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "fileName",
+            "source": "fileName",
+            "alias": "fileName",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "acceptableMimeTypes",
+            "source": "acceptableMimeTypes",
+            "alias": "acceptableMimeTypes",
+            "is_key": false,
+            "is_association": false
+          },
+          {
+            "name": "contentDispositionPreference",
+            "source": "contentDispositionPreference",
+            "alias": "contentDispositionPreference",
+            "is_key": false,
+            "is_association": false
+          }
+        ],
+        "naming_pattern": "custom"
+      }
+    ],
+    "behavior_definitions": [],
+    "ui_annotations": [
+      {
+        "file_path": "src/z_online_shop_mcrsft1/zi_items.ddls.asddls",
+        "entity_name": "zi_items",
+        "ui_line_items": [
+          {
+            "field": "Item",
+            "position": 10,
+            "importance": "#HIGH",
+            "label": null,
+            "type": null,
+            "criticality": null,
+            "criticalityRepresentation": null,
+            "raw_value": "[{ position: 10, importance: #HIGH }]"
+          },
+          {
+            "field": "Product",
+            "position": 20,
+            "importance": "#HIGH",
+            "label": null,
+            "type": null,
+            "criticality": null,
+            "criticalityRepresentation": null,
+            "raw_value": "[{ position: 20, importance: #HIGH }]"
+          },
+          {
+            "field": "Productgroup",
+            "position": 30,
+            "importance": "#HIGH",
+            "label": null,
+            "type": null,
+            "criticality": null,
+            "criticalityRepresentation": null,
+            "raw_value": "[{ position: 30, importance: #HIGH }]"
+          },
+          {
+            "field": "Price",
+            "position": 40,
+            "importance": "#HIGH",
+            "label": null,
+            "type": null,
+            "criticality": null,
+            "criticalityRepresentation": null,
+            "raw_value": "[{ position: 40, importance: #HIGH }]"
+          },
+          {
+            "field": "Currency",
+            "position": 50,
+            "importance": "#HIGH",
+            "label": null,
+            "type": null,
+            "criticality": null,
+            "criticalityRepresentation": null,
+            "raw_value": "[{ position: 50, importance: #HIGH }]"
+          }
+        ],
+        "ui_field_groups": [],
+        "ui_facets": [],
+        "ui_header_info": null,
+        "patterns": [
+          "list_report"
+        ]
+      }
+    ],
+    "service_definitions": [],
+    "metadata_extensions": []
+  },
+  "naming_conventions": {
+    "entity_prefix": "custom_z_other",
+    "view_naming": "custom",
+    "field_naming": "PascalCase",
+    "consistency_score": 0.58,
+    "entity_patterns": {
+      "dominant_pattern": "custom_z_other",
+      "patterns": {
+        "custom_z_consumption": {
+          "count": 2,
+          "percentage": 28.57,
+          "examples": [
+            "ZC_ONLINESHOP_MS1",
+            "ZC_ONLINESHOP_000"
+          ]
+        },
+        "custom_z_interface": {
+          "count": 1,
+          "percentage": 14.29,
+          "examples": [
+            "zi_items"
+          ]
+        },
+        "custom_z_other": {
+          "count": 4,
+          "percentage": 57.14,
+          "examples": [
+            "ZR_ONLINESHOP_MS1",
+            "ZR_ONLINESHOP_000",
+            "ZRAP100_C_TRAVELTP_000",
+            "ZRAP100_R_TRAVELTP_000"
+          ]
+        }
+      },
+      "total_entities": 7,
+      "common_prefixes": {
+        "ZC_": 2,
+        "ZR_": 2,
+        "ZI_": 1
+      },
+      "consistency": 0.57
+    },
+    "field_patterns": {
+      "dominant_pattern": "PascalCase",
+      "patterns": {
+        "lowercase": {
+          "count": 6,
+          "percentage": 11.76,
+          "examples": [
+            "email",
+            "quantity",
+            "importance",
+            "quantity",
+            "element"
+          ]
+        },
+        "PascalCase": {
+          "count": 40,
+          "percentage": 78.43,
+          "examples": [
+            "OrderUUID",
+            "OrderID",
+            "Ordereditem",
+            "Purchasereqn",
+            "Prstatus"
+          ]
+        },
+        "UPPERCASE": {
+          "count": 2,
+          "percentage": 3.92,
+          "examples": [
+            "URL",
+            "URL"
+          ]
+        },
+        "camelCase": {
+          "count": 3,
+          "percentage": 5.88,
+          "examples": [
+            "fileName",
+            "acceptableMimeTypes",
+            "contentDispositionPreference"
+          ]
+        }
+      },
+      "total_fields": 51,
+      "consistency": 0.78
+    },
+    "recommendations": [
+      "Moderate naming consistency. Consider standardizing naming conventions.",
+      "Entity naming is inconsistent. Consider standardizing on 'custom_z_other' pattern for all entities.",
+      "Multiple entity naming patterns detected (3). Consolidate to 1-2 patterns for better consistency.",
+      "View naming doesn't follow SAP standard conventions (I_* for interface, C_* for consumption). Consider adopting SAP naming standards for better clarity.",
+      "Field naming is inconsistent. Standardize on 'PascalCase' pattern for all fields.",
+      "Mixed PascalCase and camelCase detected. Choose one convention and apply consistently.",
+      "Found 1 high-severity deviation(s). Address these first to align with SAP RAP best practices.",
+      "Review and standardize naming conventions across the project. Refer to SAP RAP naming guidelines for best practices.",
+      "Review architectural patterns. Ensure proper use of behavior definitions, service definitions, and projection views."
+    ],
+    "view_naming_details": {
+      "convention": "custom",
+      "consistency": 0.38,
+      "view_type_distribution": {
+        "consumption": 2,
+        "basic": 5
+      },
+      "naming_matches": {
+        "consumption_correct": 2,
+        "interface_correct": 1,
+        "interface_incorrect": 4
+      },
+      "total_views": 8
+    }
+  },
+  "deviations": [
+    {
+      "category": "naming_convention",
+      "severity": "medium",
+      "description": "Entity prefix pattern 'custom_z_other' does not follow SAP standard conventions",
+      "recommendation": "Use I_* for interface views, C_* for consumption views, or Z-prefixed variants (ZI_*, ZC_*) for custom objects",
+      "affected_count": 7
+    },
+    {
+      "category": "naming_convention",
+      "severity": "medium",
+      "description": "View naming convention 'custom' is inconsistent with SAP standards",
+      "recommendation": "Align view names with view types: I_* for interface/basic views, C_* for consumption views",
+      "affected_count": 8
+    },
+    {
+      "category": "architecture",
+      "severity": "high",
+      "description": "No behavior definitions found despite having CDS views",
+      "recommendation": "Implement behavior definitions for transactional scenarios using managed or unmanaged approach",
+      "affected_count": 8
+    }
+  ],
+  "recommendations": [
+    "Moderate naming consistency. Consider standardizing naming conventions.",
+    "Entity naming is inconsistent. Consider standardizing on 'custom_z_other' pattern for all entities.",
+    "Multiple entity naming patterns detected (3). Consolidate to 1-2 patterns for better consistency.",
+    "View naming doesn't follow SAP standard conventions (I_* for interface, C_* for consumption). Consider adopting SAP naming standards for better clarity.",
+    "Field naming is inconsistent. Standardize on 'PascalCase' pattern for all fields.",
+    "Mixed PascalCase and camelCase detected. Choose one convention and apply consistently.",
+    "Found 1 high-severity deviation(s). Address these first to align with SAP RAP best practices.",
+    "Review and standardize naming conventions across the project. Refer to SAP RAP naming guidelines for best practices.",
+    "Review architectural patterns. Ensure proper use of behavior definitions, service definitions, and projection views."
+  ],
+  "summary": {
+    "total_files": 112,
+    "patterns_found": 9,
+    "categories": [
+      "CDS Views",
+      "UI Annotations"
+    ],
+    "cds_view_count": 8,
+    "behavior_definition_count": 0,
+    "ui_annotation_count": 1,
+    "view_types": {
+      "unknown": 1,
+      "consumption": 2,
+      "basic": 5
+    },
+    "behavior_types": {},
+    "naming_consistency_score": 0.58,
+    "deviation_count": 3
+  },
+  "error": null
+}

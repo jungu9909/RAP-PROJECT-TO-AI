@@ -138,16 +138,17 @@
     - 구조화된 JSON 응답 반환
     - _요구사항: 1.2, 1.3, 1.4, 5.3_
 
-- [ ] 14. MCP 도구: analyze_custom_project 구현
+- [x] 14. MCP 도구: analyze_custom_project 구현
 
-  - [ ] 14.1 도구 정의 및 매개변수 검증
+  - [x] 14.1 도구 정의 및 매개변수 검증
 
     - src/tools/analyze_custom.py 파일 생성
     - FastMCP 도구 데코레이터 및 함수 정의
     - 입력 매개변수 검증 (repository_url, branch, compare_with_official)
     - _요구사항: 2.1, 5.1, 5.2_
 
-  - [ ] 14.2 커스텀 프로젝트 분석 로직 구현
+  - [x] 14.2 커스텀 프로젝트 분석 로직 구현
+
     - 커스텀 프로젝트 파일 가져오기 및 분석
     - NamingConventionDetector를 사용하여 명명 규칙 감지
     - 공식 패턴과 비교 (compare_with_official=True인 경우)
@@ -155,16 +156,17 @@
     - 구조화된 JSON 응답 반환
     - _요구사항: 2.2, 2.3, 2.4, 2.5, 5.3_
 
-- [ ] 15. MCP 도구: analyze_fiori_patterns 구현
+- [x] 15. MCP 도구: analyze_fiori_patterns 구현
 
-  - [ ] 15.1 도구 정의 및 매개변수 검증
+  - [x] 15.1 도구 정의 및 매개변수 검증
 
     - src/tools/analyze_fiori.py 파일 생성
     - FastMCP 도구 데코레이터 및 함수 정의
     - 입력 매개변수 검증 (repository_url, feature_docs)
     - _요구사항: 3.1, 5.1, 5.2_
 
-  - [ ] 15.2 Fiori 패턴 분석 로직 구현
+  - [x] 15.2 Fiori 패턴 분석 로직 구현
+
     - Fiori 쇼케이스 저장소에서 마크다운 문서 가져오기
     - UIAnnotationAnalyzer를 사용하여 UI 어노테이션 패턴 추출
     - 기능 유형별 분류 (list report, object page 등)
@@ -172,24 +174,25 @@
     - 구조화된 JSON 응답 반환
     - _요구사항: 3.2, 3.3, 3.4, 3.5, 5.3_
 
-- [ ] 16. MCP 도구: generate_standards_guide 구현
+- [x] 16. MCP 도구: generate_standards_guide 구현
 
-  - [ ] 16.1 도구 정의 및 매개변수 검증
+  - [x] 16.1 도구 정의 및 매개변수 검증
 
     - src/tools/generate_guide.py 파일 생성
     - FastMCP 도구 데코레이터 및 함수 정의
     - 입력 매개변수 검증 (include_official, include_custom, include_fiori, output_format)
     - _요구사항: 5.1, 5.2, 6.1_
 
-  - [ ] 16.2 표준 가이드 생성 로직 구현
+  - [x] 16.2 표준 가이드 생성 로직 구현
+
     - 이전 분석 결과 수집 (세션 또는 캐시에서)
     - StandardsGuideCompiler를 사용하여 종합 가이드 생성
     - 마크다운 또는 JSON 형식으로 출력
     - _요구사항: 5.3, 5.4, 6.2, 6.3, 6.4, 6.5_
 
-- [ ] 17. MCP 서버 진입점 구현
+- [x] 17. MCP 서버 진입점 구현
 
-  - [ ] 17.1 서버 파일 생성 및 기본 설정
+  - [x] 17.1 서버 파일 생성 및 기본 설정
 
     - src/server.py 파일 생성
     - FastMCP 앱 초기화
@@ -197,7 +200,8 @@
     - 구성 로드 (config 사용)
     - _요구사항: 4.1, 4.3, 8.1_
 
-  - [ ] 17.2 MCP 도구 등록 및 서버 시작
+  - [x] 17.2 MCP 도구 등록 및 서버 시작
+
     - 모든 MCP 도구 임포트 및 등록
     - 서버 시작 로직 구현
     - 오류 처리 및 정상 종료 처리
