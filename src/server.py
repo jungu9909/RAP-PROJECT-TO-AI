@@ -29,6 +29,9 @@ from .tools.analyze_official import analyze_official_guide
 from .tools.analyze_custom import analyze_custom_project
 from .tools.analyze_fiori import analyze_fiori_patterns
 from .tools.generate_guide import generate_standards_guide
+from .tools.generate_table import generate_table_design
+from .tools.generate_cds import generate_cds_views
+from .tools.generate_behavior import generate_behavior_definition, generate_behavior_implementation
 
 # Initialize logger (will be configured later)
 logger = structlog.get_logger(__name__)
@@ -199,6 +202,148 @@ def register_tools(server: Server) -> None:
                         }
                     }
                 }
+            ),
+            Tool(
+                name="generate_table_design",
+                description=(
+                    "Generate SAP RAP table designs from business requirements. "
+                    "Parses natural language requirements and generates DDL code with proper "
+                    "SAP naming conventions, field types, and audit fields."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "requirements": {
+                            "type": "string",
+                            "description": "Business requirements describing the data structure needed"
+                        },
+                        "naming_prefix": {
+                            "type": "string",
+                            "description": "Prefix for table name (default: Z_ for customer namespace)",
+                            "default": "Z_"
+                        },
+                        "include_audit_fields": {
+                            "type": "boolean",
+                            "description": "Include standard audit fields (Created By/At, Changed By/At)",
+                            "default": True
+                        },
+                        "include_uuid_key": {
+                            "type": "boolean",
+                            "description": "Include UUID as primary key for managed scenarios",
+                            "default": False
+                        },
+                        "table_name": {
+                            "type": "string",
+                            "description": "Optional specific table name to use"
+                        }
+                    },
+                    "required": ["requirements"]
+                }
+            ),
+            Tool(
+                name="generate_cds_views",
+                description=(
+                    "Generate SAP RAP CDS views (Interface and/or Consumption) from table designs. "
+                    "Supports UI annotations, associations, and value help definitions following SAP best practices."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "table_design": {
+                            "type": "object",
+                            "description": "Table design from generate_table_design tool"
+                        },
+                        "view_type": {
+                            "type": "string",
+                            "enum": ["interface", "consumption", "both"],
+                            "description": "Type of views to generate",
+                            "default": "both"
+                        },
+                        "include_ui_annotations": {
+                            "type": "boolean",
+                            "description": "Include UI annotations in consumption view",
+                            "default": True
+                        },
+                        "include_value_help": {
+                            "type": "boolean",
+                            "description": "Include value help definitions",
+                            "default": True
+                        },
+                        "associations": {
+                            "type": "array",
+                            "items": {"type": "object"},
+                            "description": "List of associations to include",
+                            "default": []
+                        }
+                    },
+                    "required": ["table_design"]
+                }
+            ),
+            Tool(
+                name="generate_behavior_definition",
+                description=(
+                    "Generate SAP RAP Behavior Definition from CDS views. "
+                    "Supports managed and unmanaged scenarios with validations, determinations, "
+                    "and actions following SAP best practices."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "cds_view": {
+                            "type": "object",
+                            "description": "CDS view from generate_cds_views tool"
+                        },
+                        "scenario": {
+                            "type": "string",
+                            "enum": ["managed", "unmanaged"],
+                            "description": "Behavior scenario (managed or unmanaged)",
+                            "default": "managed"
+                        },
+                        "include_validations": {
+                            "type": "boolean",
+                            "description": "Include validation definitions",
+                            "default": True
+                        },
+                        "include_determinations": {
+                            "type": "boolean",
+                            "description": "Include determination definitions",
+                            "default": True
+                        },
+                        "include_actions": {
+                            "type": "boolean",
+                            "description": "Include action definitions",
+                            "default": False
+                        },
+                        "requirements": {
+                            "type": "object",
+                            "description": "Optional business requirements for behavior generation"
+                        }
+                    },
+                    "required": ["cds_view"]
+                }
+            ),
+            Tool(
+                name="generate_behavior_implementation",
+                description=(
+                    "Generate SAP RAP Behavior Implementation class from Behavior Definition. "
+                    "Creates ABAP class with method implementations for validations, determinations, "
+                    "actions, early numbering, and lock methods with TODO comments for custom logic."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "behavior_definition": {
+                            "type": "object",
+                            "description": "Behavior definition from generate_behavior_definition tool"
+                        },
+                        "include_method_implementations": {
+                            "type": "boolean",
+                            "description": "Include method body templates with TODO comments",
+                            "default": True
+                        }
+                    },
+                    "required": ["behavior_definition"]
+                }
             )
         ]
     
@@ -246,7 +391,41 @@ def register_tools(server: Server) -> None:
                     include_fiori=arguments.get("include_fiori", True),
                     output_format=arguments.get("output_format", "markdown")
                 )
-            
+
+            elif name == "generate_table_design":
+                result = await generate_table_design(
+                    requirements=arguments.get("requirements"),
+                    naming_prefix=arguments.get("naming_prefix", "Z_"),
+                    include_audit_fields=arguments.get("include_audit_fields", True),
+                    include_uuid_key=arguments.get("include_uuid_key", False),
+                    table_name=arguments.get("table_name")
+                )
+
+            elif name == "generate_cds_views":
+                result = await generate_cds_views(
+                    table_design=arguments.get("table_design"),
+                    view_type=arguments.get("view_type", "both"),
+                    include_ui_annotations=arguments.get("include_ui_annotations", True),
+                    include_value_help=arguments.get("include_value_help", True),
+                    associations=arguments.get("associations", [])
+                )
+
+            elif name == "generate_behavior_definition":
+                result = await generate_behavior_definition(
+                    cds_view=arguments.get("cds_view"),
+                    scenario=arguments.get("scenario", "managed"),
+                    include_validations=arguments.get("include_validations", True),
+                    include_determinations=arguments.get("include_determinations", True),
+                    include_actions=arguments.get("include_actions", False),
+                    requirements=arguments.get("requirements")
+                )
+
+            elif name == "generate_behavior_implementation":
+                result = await generate_behavior_implementation(
+                    behavior_definition=arguments.get("behavior_definition"),
+                    include_method_implementations=arguments.get("include_method_implementations", True)
+                )
+
             else:
                 error_msg = f"Unknown tool: {name}"
                 logger.error("unknown_tool", tool_name=name)
@@ -285,7 +464,7 @@ def register_tools(server: Server) -> None:
                 text=json.dumps(error_result, ensure_ascii=False, indent=2)
             )]
     
-    logger.info("tools_registered", tool_count=4)
+    logger.info("tools_registered", tool_count=8)
 
 
 async def run_server() -> None:

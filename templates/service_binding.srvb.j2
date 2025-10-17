@@ -1,0 +1,8 @@
+@EndUserText.label: '{{ binding.description }}'
+define service binding {{ binding.name }} {
+  service: {{ binding.service_name }};
+  binding type: {% if binding.type == "odata_v2_ui" %}ODATA_V2_UI{% endif %}{% if binding.type == "odata_v4_ui" %}ODATA_V4_UI{% endif %}{% if binding.type == "odata_v2_web_api" %}ODATA_V2_WEB_API{% endif %}{% if binding.type == "odata_v4_web_api" %}ODATA_V4_WEB_API{% endif %};
+{% if binding.app_type %}
+  app type: {% if binding.app_type == "list_report" %}LIST_REPORT{% endif %}{% if binding.app_type == "object_page" %}OBJECT_PAGE{% endif %}{% if binding.app_type == "freestyle" %}FREESTYLE{% endif %};
+{% endif %}
+}

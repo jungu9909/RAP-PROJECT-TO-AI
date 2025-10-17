@@ -1,0 +1,158 @@
+CLASS {{ class.name }} DEFINITION PUBLIC ABSTRACT FINAL FOR BEHAVIOR OF {{ class.entity_name }}.
+ENDCLASS.
+
+CLASS {{ class.name }} IMPLEMENTATION.
+{% if class.validations %}
+
+{% for validation in class.validations %}
+  METHOD {{ validation.method_name }}.
+    " Validation: {{ validation.description }}
+    
+    " Read entities to validate
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        FIELDS ( {{ validation.fields }} ) WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    LOOP AT lt_entities INTO DATA(ls_entity).
+      " TODO: Implement validation logic for {{ validation.field }}
+      " Example validation:
+      " IF ls_entity-{{ validation.field }} IS INITIAL.
+      "   APPEND VALUE #(
+      "     %tky = ls_entity-%tky
+      "     %msg = new_message_with_text(
+      "       severity = if_abap_behv_message=>severity-error
+      "       text     = '{{ validation.error_message }}'
+      "     )
+      "     %element-{{ validation.field }} = if_abap_behv=>mk-on
+      "   ) TO reported-{{ class.alias|lower }}.
+      "   
+      "   APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-{{ class.alias|lower }}.
+      " ENDIF.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% endfor %}
+{% endif %}
+{% if class.determinations %}
+
+{% for determination in class.determinations %}
+  METHOD {{ determination.method_name }}.
+    " Determination: {{ determination.description }}
+    
+    " Read entities
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        FIELDS ( {{ determination.fields }} ) WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    " Modify entities with determined values
+    MODIFY ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        UPDATE FIELDS ( {{ determination.target_fields }} )
+        WITH VALUE #(
+          FOR ls_entity IN lt_entities (
+            %tky = ls_entity-%tky
+            " TODO: Set determined values
+            " {{ determination.target_field }} = {{ determination.logic }}
+          )
+        ).
+    
+  ENDMETHOD.
+{% endfor %}
+{% endif %}
+{% if class.actions %}
+
+{% for action in class.actions %}
+  METHOD {{ action.method_name }}.
+    " Action: {{ action.description }}
+    
+    " Read entities
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    LOOP AT lt_entities INTO DATA(ls_entity).
+      " TODO: Implement action logic for {{ action.name }}
+      " Example:
+      " ls_entity-status = '{{ action.target_status }}'.
+      
+      " Update entity
+      MODIFY ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+        ENTITY {{ class.alias }}
+          UPDATE FIELDS ( {{ action.update_fields }} )
+          WITH VALUE #( (
+            %tky = ls_entity-%tky
+            " Add updated fields here
+          ) ).
+      
+      " Set result
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %param = ls_entity
+      ) TO result.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% endfor %}
+{% endif %}
+{% if class.early_numbering %}
+
+  METHOD {{ class.early_numbering.method_name }}.
+    " Early Numbering: {{ class.early_numbering.description }}
+    
+    " Get numbers from number range
+    DATA(lv_number_range) = '{{ class.early_numbering.number_range }}'.
+    
+    LOOP AT entities INTO DATA(ls_entity).
+      " TODO: Implement number range logic
+      " Example using cl_numberrange_runtime:
+      " TRY.
+      "   cl_numberrange_runtime=>number_get(
+      "     EXPORTING
+      "       nr_range_nr = lv_number_range
+      "       object      = '{{ class.early_numbering.object }}'
+      "       quantity    = 1
+      "     IMPORTING
+      "       number      = DATA(lv_number)
+      "   ).
+      "   
+      "   APPEND VALUE #(
+      "     %cid = ls_entity-%cid
+      "     {{ class.early_numbering.key_field }} = lv_number
+      "   ) TO mapped-{{ class.alias|lower }}.
+      " CATCH cx_number_ranges INTO DATA(lx_number_range).
+      "   APPEND VALUE #(
+      "     %cid = ls_entity-%cid
+      "     %msg = new_message_with_text(
+      "       severity = if_abap_behv_message=>severity-error
+      "       text     = lx_number_range->get_text( )
+      "     )
+      "   ) TO reported-{{ class.alias|lower }}.
+      "   
+      "   APPEND VALUE #( %cid = ls_entity-%cid ) TO failed-{{ class.alias|lower }}.
+      " ENDTRY.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% endif %}
+{% if class.lock_master %}
+
+  METHOD {{ class.lock_master.method_name }}.
+    " Lock Master: {{ class.lock_master.description }}
+    
+    " Read entities to lock
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    " Set failed for entities that cannot be locked
+    " This is typically handled automatically by the framework
+    " based on the etag master field
+    
+  ENDMETHOD.
+{% endif %}
+
+ENDCLASS.

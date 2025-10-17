@@ -1,0 +1,20 @@
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '{{ entity.description }}'
+@Metadata.allowExtensions: true
+{% if entity.search_enabled %}
+@Search.searchable: true
+{% endif %}
+define root view entity {{ entity.view_name }}
+  as projection on {{ entity.interface_view }}
+{
+{% for field in entity.fields %}
+  {% if field.is_key %}key {% endif %}{{ field.cds_name }}{% if field.ui_hidden %} @UI.hidden: true{% endif %}{% if field.search_default_element %} @Search.defaultSearchElement: true{% endif %}{% if field.description %}, // {{ field.description }}{% endif %}
+{% endfor %}
+{% if entity.associations %}
+  
+  // Associations
+{% for assoc in entity.associations %}
+  {{ assoc.alias }}
+{% endfor %}
+{% endif %}
+}

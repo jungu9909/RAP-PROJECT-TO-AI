@@ -1,0 +1,22 @@
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '{{ entity.description }}'
+define root view entity {{ entity.view_name }}
+  as select from {{ entity.table_name }}
+{% if entity.associations %}
+{% for assoc in entity.associations %}
+  association [{{ assoc.cardinality }}] to {{ assoc.target_entity }} as {{ assoc.alias }}
+    on $projection.{{ assoc.source_field }} = {{ assoc.alias }}.{{ assoc.target_field }}
+{% endfor %}
+{% endif %}
+{
+{% for field in entity.fields %}
+  {% if field.is_key %}key {% endif %}{{ field.source_name }} as {{ field.cds_name }}{% if field.description %}, // {{ field.description }}{% endif %}
+{% endfor %}
+{% if entity.associations %}
+  
+  // Associations
+{% for assoc in entity.associations %}
+  {{ assoc.alias }}
+{% endfor %}
+{% endif %}
+}

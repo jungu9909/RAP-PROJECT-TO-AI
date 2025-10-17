@@ -2,7 +2,15 @@
   "permissions": {
     "allow": [
       "Bash(python -m pytest tests/ -v --tb=short)",
-      "Bash(python:*)"
+      "Bash(python:*)",
+      "Bash(where python)",
+      "Bash(echo $PATH)",
+      "Bash(\"/c/Users/pangs/AppData/Local/Microsoft/WindowsApps/python.exe\":*)",
+      "Read(//c/Users/pangs/AppData/Local/Programs/**)",
+      "Bash(\"/c/Users/pangs/AppData/Local/Programs/Python/Python313/python.exe\" --version)",
+      "Bash(where.exe python)",
+      "Bash(py --version)",
+      "Bash(py:*)"
     ],
     "deny": [],
     "ask": []

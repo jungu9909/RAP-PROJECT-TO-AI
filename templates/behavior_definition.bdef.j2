@@ -1,0 +1,60 @@
+{% if behavior.scenario == "managed" %}managed{% else %}unmanaged{% endif %} implementation in class {{ behavior.implementation_class }} unique;
+strict ( 2 );
+{% if behavior.with_draft %}with draft;
+{% endif %}
+
+define behavior for {{ behavior.entity_name }} alias {{ behavior.alias }}
+{% if behavior.persistent_table %}persistent table {{ behavior.persistent_table }}
+{% endif %}{% if behavior.with_draft %}draft table {{ behavior.draft_table }}
+{% endif %}{% if behavior.etag_master %}etag master {{ behavior.etag_master }}
+{% endif %}{% if behavior.lock_master %}lock master {{ behavior.lock_master }}
+{% endif %}{% if behavior.authorization_master %}authorization master ( {{ behavior.authorization_master }} )
+{% endif %}{
+{% if behavior.create_enabled %}  create;
+{% endif %}{% if behavior.update_enabled %}  update;
+{% endif %}{% if behavior.delete_enabled %}  delete;
+{% endif %}
+{% if behavior.associations %}
+  association {{ behavior.associations }};
+{% endif %}
+{% if behavior.mapping %}
+  mapping for {{ behavior.persistent_table }}
+  {
+{% for map in behavior.field_mappings %}
+    {{ map.cds_field }} = {{ map.db_field }};
+{% endfor %}
+  }
+{% endif %}
+{% if behavior.fields %}
+  
+  field ( readonly{% if behavior.readonly_except %} : update{% endif %} )
+{% for field in behavior.readonly_fields %}
+   {{ field }}{% if not loop.last %},{% endif %}
+{% endfor %};
+{% endif %}
+{% if behavior.mandatory_fields %}
+  
+  field ( mandatory )
+{% for field in behavior.mandatory_fields %}
+   {{ field }}{% if not loop.last %},{% endif %}
+{% endfor %};
+{% endif %}
+{% if behavior.validations %}
+  
+{% for validation in behavior.validations %}
+  validation {{ validation.name }} on save { {% if validation.create %}create; {% endif %}{% if validation.update %}update; {% endif %}field {{ validation.field }}; }
+{% endfor %}
+{% endif %}
+{% if behavior.determinations %}
+  
+{% for determination in behavior.determinations %}
+  determination {{ determination.name }} on {% if determination.modify %}modify{% endif %}{% if determination.save %}save{% endif %} { {% if determination.create %}create; {% endif %}{% if determination.update %}update; {% endif %}field {{ determination.field }}; }
+{% endfor %}
+{% endif %}
+{% if behavior.actions %}
+  
+{% for action in behavior.actions %}
+  {% if action.internal %}internal {% endif %}action {{ action.name }}{% if action.parameter %} parameter {{ action.parameter }}{% endif %}{% if action.result %} result [1] {{ action.result }}{% endif %};
+{% endfor %}
+{% endif %}
+}

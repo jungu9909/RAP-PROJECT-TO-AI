@@ -1,0 +1,11 @@
+@EndUserText.label: '{{ service.description }}'
+define service {{ service.name }} {
+{% for entity in service.entities %}
+  expose {{ entity.view_name }}{% if entity.alias %} as {{ entity.alias }}{% endif %};
+{% endfor %}
+{% if service.expose_associations %}
+{% for assoc in service.associations %}
+  expose {{ assoc.entity_name }}{% if assoc.alias %} as {{ assoc.alias }}{% endif %};
+{% endfor %}
+{% endif %}
+}
