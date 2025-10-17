@@ -100,7 +100,8 @@ async def test_generate_cds(table_design):
     print_result(result)
     
     if result.get("status") == "success":
-        views = result.get("cds_views", [])
+        views_dict = result.get("views", {})
+        views = list(views_dict.values())
         print(f"\nGenerated views: {len(views)}")
         for view in views:
             print(f"  - {view.get('view_name')} ({view.get('view_type')})")
@@ -116,8 +117,8 @@ async def test_generate_behavior(cds_result):
         print("⚠ Skipping: No valid CDS views from previous test")
         return None
     
-    views = cds_result.get("cds_views", [])
-    consumption_view = next((v for v in views if v.get("view_type") == "consumption"), None)
+    views_dict = cds_result.get("views", {})
+    consumption_view = views_dict.get("consumption_view")
     
     if not consumption_view:
         print("⚠ Skipping: No consumption view found")
@@ -179,8 +180,11 @@ async def test_generate_service(cds_result):
     
     print("\nGenerating service definition...")
     
+    views_dict = cds_result.get("views", {})
+    views = list(views_dict.values())
+    
     result = await generate_service_definition(
-        cds_views=cds_result.get("cds_views", []),
+        cds_views=views,
         expose_associations=True
     )
     
@@ -229,7 +233,8 @@ async def test_validate_code(cds_result):
         print("⚠ Skipping: No valid CDS views from previous test")
         return None
     
-    views = cds_result.get("cds_views", [])
+    views_dict = cds_result.get("views", {})
+    views = list(views_dict.values())
     if not views:
         print("⚠ Skipping: No views to validate")
         return None

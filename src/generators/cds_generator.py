@@ -78,7 +78,9 @@ class CDSViewGenerator:
     def generate_interface_view(
         self,
         table_design: Dict,
-        naming_prefix: str = "ZI"
+        naming_prefix: str = "ZI",
+        include_associations: bool = True,
+        associations: Optional[List[Dict]] = None
     ) -> Dict:
         """
         Generate an Interface view (ZI_*) from a table design.
@@ -89,6 +91,8 @@ class CDSViewGenerator:
         Args:
             table_design: Table design dictionary from TableDesigner
             naming_prefix: Prefix for view name (default: ZI)
+            include_associations: Whether to include associations (default: True)
+            associations: Optional list of association dictionaries to include
             
         Returns:
             Dictionary containing view information
@@ -105,10 +109,18 @@ class CDSViewGenerator:
                 table_design.get("fields", [])
             )
             
-            # Extract associations from relationships
-            associations = self._extract_associations(
-                table_design.get("relationships", [])
-            )
+            # Extract associations from relationships or use provided associations
+            if include_associations:
+                if associations:
+                    # Convert provided associations to CDSAssociation objects
+                    associations_list = [self._dict_to_association(a) for a in associations]
+                else:
+                    # Extract from table design relationships
+                    associations_list = self._extract_associations(
+                        table_design.get("relationships", [])
+                    )
+            else:
+                associations_list = []
             
             # Prepare context for template rendering
             context = {
@@ -117,7 +129,7 @@ class CDSViewGenerator:
                     "table_name": table_name,
                     "description": table_design.get("description", ""),
                     "fields": [self._field_to_dict(f) for f in cds_fields],
-                    "associations": [self._association_to_dict(a) for a in associations]
+                    "associations": [self._association_to_dict(a) for a in associations_list]
                 }
             }
             
@@ -135,8 +147,8 @@ class CDSViewGenerator:
                 "view_type": "interface",
                 "code": code,
                 "annotations": annotations,
-                "associations": [self._association_to_dict(a) for a in associations],
-                "dependencies": [table_name] + [a.target_entity for a in associations]
+                "associations": [self._association_to_dict(a) for a in associations_list],
+                "dependencies": [table_name] + [a.target_entity for a in associations_list]
             }
             
             logger.info(f"Successfully generated interface view: {view_name}")
@@ -150,7 +162,9 @@ class CDSViewGenerator:
         self,
         interface_view: Dict,
         ui_requirements: Optional[Dict] = None,
-        naming_prefix: str = "ZC"
+        naming_prefix: str = "ZC",
+        include_ui_annotations: bool = True,
+        include_value_help: bool = True
     ) -> Dict:
         """
         Generate a Consumption view (ZC_*) with UI annotations.
@@ -162,6 +176,8 @@ class CDSViewGenerator:
             interface_view: Interface view dictionary from generate_interface_view
             ui_requirements: Optional UI requirements and annotations
             naming_prefix: Prefix for view name (default: ZC)
+            include_ui_annotations: Whether to include UI annotations (default: True)
+            include_value_help: Whether to include value help definitions (default: True)
             
         Returns:
             Dictionary containing view information
@@ -417,6 +433,25 @@ class CDSViewGenerator:
             description=relationship.get("description", "")
         )
 
+    def _dict_to_association(self, assoc_dict: Dict) -> CDSAssociation:
+        """Convert an association dictionary to a CDSAssociation object."""
+        # Handle both formats: with 'name' or 'alias'
+        alias = assoc_dict.get("alias") or assoc_dict.get("name", "")
+        target = assoc_dict.get("target") or assoc_dict.get("target_entity", "")
+        
+        # If alias doesn't start with underscore, add it
+        if alias and not alias.startswith("_"):
+            alias = f"_{alias}"
+        
+        return CDSAssociation(
+            alias=alias,
+            target_entity=target,
+            cardinality=assoc_dict.get("cardinality", "0..1"),
+            source_field=assoc_dict.get("source_field", ""),
+            target_field=assoc_dict.get("target_field", ""),
+            description=assoc_dict.get("description", "")
+        )
+
     def _field_to_dict(self, field: CDSField) -> Dict:
         """Convert CDSField to dictionary for template rendering."""
         return {
@@ -444,7 +479,7 @@ class CDSViewGenerator:
         """Render interface view template."""
         if self.template_manager:
             try:
-                return self.template_manager.render_template("interface_view", context)
+                return self.template_manager.render_template("interface_view.cds", context)
             except Exception as e:
                 logger.warning(f"Template rendering failed, using fallback: {e}")
         
@@ -455,7 +490,7 @@ class CDSViewGenerator:
         """Render consumption view template."""
         if self.template_manager:
             try:
-                return self.template_manager.render_template("consumption_view", context)
+                return self.template_manager.render_template("consumption_view.cds", context)
             except Exception as e:
                 logger.warning(f"Template rendering failed, using fallback: {e}")
         

@@ -813,7 +813,7 @@ class BehaviorGenerator:
         """Render behavior definition template."""
         if self.template_manager:
             try:
-                return self.template_manager.render_template("behavior_definition", context)
+                return self.template_manager.render_template("behavior_definition.bdef", context)
             except Exception as e:
                 logger.warning(f"Template rendering failed, using fallback: {e}")
 
@@ -824,7 +824,7 @@ class BehaviorGenerator:
         """Render behavior implementation template."""
         if self.template_manager:
             try:
-                return self.template_manager.render_template("behavior_implementation", context)
+                return self.template_manager.render_template("behavior_implementation.abap", context)
             except Exception as e:
                 logger.warning(f"Template rendering failed, using fallback: {e}")
 

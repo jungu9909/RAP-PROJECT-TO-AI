@@ -370,7 +370,7 @@ class ServiceGenerator:
         """Render service definition template."""
         if self.template_manager:
             try:
-                return self.template_manager.render_template("service_definition", context)
+                return self.template_manager.render_template("service_definition.srvd", context)
             except Exception as e:
                 logger.warning(f"Template rendering failed, using fallback: {e}")
 
@@ -381,7 +381,7 @@ class ServiceGenerator:
         """Render service binding template."""
         if self.template_manager:
             try:
-                return self.template_manager.render_template("service_binding", context)
+                return self.template_manager.render_template("service_binding.srvb", context)
             except Exception as e:
                 logger.warning(f"Template rendering failed, using fallback: {e}")
 
