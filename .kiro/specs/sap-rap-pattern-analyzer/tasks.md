@@ -233,26 +233,259 @@
 
 -
 
-- [x] 18. 통합 및 최종 검증1
+- [ ] 18. 요구사항 파서 구현
 
-  - [x] 18.1 MCP 서버 구성 및 로컬 테스트
+  - [ ] 18.1 RequirementsParser 클래스 작성
+    - src/generators/requirements_parser.py 파일 생성
+    - parse 메서드 구현 (자연어 요구사항을 구조화된 데이터로 변환)
+    - extract_entities 메서드 구현 (엔티티 추출)
+    - extract_attributes 메서드 구현 (속성 추출)
+    - infer_data_types 메서드 구현 (ABAP 데이터 타입 추론)
+    - _요구사항: 9.1, 9.7_
+
+- [ ] 19. 테이블 설계 생성기 구현
+
+  - [ ] 19.1 TableDesigner 클래스 작성
+    - src/generators/table_designer.py 파일 생성
+    - design_tables 메서드 구현 (엔티티를 테이블 설계로 변환)
+    - generate_table_name 메서드 구현 (SAP 명명 규칙 적용)
+    - add_standard_fields 메서드 구현 (client, created_by 등 추가)
+    - generate_ddl_code 메서드 구현 (DDL 코드 생성)
+    - _요구사항: 9.2, 9.3, 9.4, 9.5, 9.6_
+
+- [ ] 20. 코드 생성 템플릿 시스템 구현
+
+  - [ ] 20.1 TemplateManager 클래스 작성
+
+    - src/generators/template_manager.py 파일 생성
+    - get_template 메서드 구현
+    - render_template 메서드 구현 (Jinja2 스타일)
+    - \_load_templates 메서드 구현
+    - _요구사항: 10.8, 11.8, 12.6, 13.6_
+
+  - [ ] 20.2 템플릿 파일 생성
+    - templates/interface_view.cds.j2 작성
+    - templates/consumption_view.cds.j2 작성
+    - templates/behavior_definition.bdef.j2 작성
+    - templates/behavior_implementation.abap.j2 작성
+    - templates/service_definition.srvd.j2 작성
+    - templates/service_binding.srvb.j2 작성
+    - _요구사항: 10.8, 11.8, 12.6, 13.6_
+
+- [ ] 21. CDS 뷰 생성기 구현
+
+  - [ ] 21.1 CDSViewGenerator 클래스 작성
+    - src/generators/cds_generator.py 파일 생성
+    - generate*interface_view 메서드 구현 (ZI*\* 뷰 생성)
+    - generate*consumption_view 메서드 구현 (ZC*\* 뷰 + UI 어노테이션)
+    - add_associations 메서드 구현
+    - add_value_help 메서드 구현
+    - _요구사항: 10.1, 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
+
+- [ ] 22. Behavior 생성기 구현
+
+  - [ ] 22.1 BehaviorGenerator 클래스 작성
+
+    - src/generators/behavior_generator.py 파일 생성
+    - generate_behavior_definition 메서드 구현
+    - generate_behavior_implementation 메서드 구현
+    - _요구사항: 11.1, 11.2, 11.8, 11.9, 11.10, 11-1.1_
+
+  - [ ] 22.2 Behavior 메서드 구현 생성
+    - generate_validation_method 메서드 구현
+    - generate_determination_method 메서드 구현
+    - generate_action_method 메서드 구현
+    - generate_early_numbering 메서드 구현
+    - _요구사항: 11-1.2, 11-1.3, 11-1.4, 11-1.5, 11-1.6, 11-1.7, 11-1.8, 11-1.9, 11-1.10_
+
+- [ ] 23. Service 생성기 구현
+
+  - [ ] 23.1 ServiceGenerator 클래스 작성
+    - src/generators/service_generator.py 파일 생성
+    - generate_service_definition 메서드 구현
+    - generate_service_binding 메서드 구현
+    - _요구사항: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6, 13.1, 13.2, 13.3, 13.4, 13.5, 13.6_
+
+- [ ] 24. 코드 검증기 구현
+
+  - [ ] 24.1 CodeValidator 클래스 작성
+    - src/generators/code_validator.py 파일 생성
+    - validate_code 메서드 구현
+    - check_naming_conventions 메서드 구현
+    - check_required_annotations 메서드 구현
+    - check_best_practices 메서드 구현
+    - calculate_quality_score 메서드 구현
+    - _요구사항: 15.1, 15.2, 15.3, 15.4, 15.5, 15.6_
+
+- [ ] 25. MCP 도구: generate_table_design 구현
+
+  - [ ] 25.1 도구 정의 및 매개변수 검증
+
+    - src/tools/generate_table.py 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (requirements, naming_prefix, include_audit_fields)
+    - _요구사항: 9.1, 9.7_
+
+  - [ ] 25.2 테이블 설계 생성 로직 구현
+    - RequirementsParser로 요구사항 파싱
+    - TableDesigner로 테이블 설계 생성
+    - DDL 코드 생성
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 9.2, 9.3, 9.4, 9.5, 9.6_
+
+- [ ] 26. MCP 도구: generate_cds_views 구현
+
+  - [ ] 26.1 도구 정의 및 매개변수 검증
+
+    - src/tools/generate_cds.py 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (table_design, view_type, include_ui_annotations, include_value_help)
+    - _요구사항: 10.1_
+
+  - [ ] 26.2 CDS 뷰 생성 로직 구현
+    - CDSViewGenerator로 Interface/Consumption 뷰 생성
+    - UI 어노테이션 추가
+    - Association 및 Value Help 추가
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 10.2, 10.3, 10.4, 10.5, 10.6, 10.7, 10.8_
+
+- [ ] 27. MCP 도구: generate_behavior_definition 구현
+
+  - [ ] 27.1 도구 정의 및 매개변수 검증
+
+    - src/tools/generate_behavior.py 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (cds_view, scenario, include_validations, include_determinations, include_actions)
+    - _요구사항: 11.1_
+
+  - [ ] 27.2 Behavior Definition 생성 로직 구현
+    - BehaviorGenerator로 Behavior Definition 생성
+    - Validation, Determination, Action 정의 추가
+    - Mapping, ETag 구문 추가
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 11.2, 11.3, 11.4, 11.5, 11.6, 11.7, 11.8, 11.9, 11.10_
+
+- [ ] 28. MCP 도구: generate_behavior_implementation 구현
+
+  - [ ] 28.1 도구 정의 및 매개변수 검증
+
+    - src/tools/generate_behavior.py에 추가 또는 별도 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (behavior_definition, include_method_implementations)
+    - _요구사항: 11-1.1_
+
+  - [ ] 28.2 Behavior Implementation 생성 로직 구현
+    - BehaviorGenerator로 Implementation 클래스 생성
+    - Validation, Determination, Action 메서드 구현 생성
+    - Early Numbering, Lock 메서드 구현
+    - 주석 및 TODO 가이드 추가
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 11-1.2, 11-1.3, 11-1.4, 11-1.5, 11-1.6, 11-1.7, 11-1.8, 11-1.9, 11-1.10_
+
+- [ ] 29. MCP 도구: generate_service_definition 구현
+
+  - [ ] 29.1 도구 정의 및 매개변수 검증
+
+    - src/tools/generate_service.py 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (cds_views, service_name, expose_associations)
+    - _요구사항: 12.1_
+
+  - [ ] 29.2 Service Definition 생성 로직 구현
+    - ServiceGenerator로 Service Definition 생성
+    - 엔티티 노출 및 alias 설정
+    - Association 처리
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 12.2, 12.3, 12.4, 12.5, 12.6_
+
+- [ ] 30. MCP 도구: generate_service_binding 구현
+
+  - [ ] 30.1 도구 정의 및 매개변수 검증
+
+    - src/tools/generate_service.py에 추가 또는 별도 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (service_definition, binding_type, app_type)
+    - _요구사항: 13.1_
+
+  - [ ] 30.2 Service Binding 생성 로직 구현
+    - ServiceGenerator로 Service Binding 생성
+    - 바인딩 타입 결정 (OData V2/V4)
+    - Fiori Elements 앱 타입 설정
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 13.2, 13.3, 13.4, 13.5, 13.6_
+
+- [ ] 31. MCP 도구: generate_full_rap_program 구현
+
+  - [ ] 31.1 도구 정의 및 매개변수 검증
+
+    - src/tools/generate_full_program.py 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (requirements, naming_prefix, scenario, binding_type, include_validations, include_actions)
+    - _요구사항: 14.1_
+
+  - [ ] 31.2 전체 RAP 프로그램 생성 로직 구현
+    - 요구사항 파싱 → 테이블 설계 → CDS 뷰 → Behavior → Service → Binding 순차 생성
+    - 각 단계 검증 및 오류 처리
+    - 프로젝트 구조 및 파일 목록 생성
+    - 배포 가이드 및 테스트 방법 생성
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 14.2, 14.3, 14.4, 14.5, 14.6, 14.7_
+
+- [ ] 32. MCP 도구: validate_generated_code 구현
+
+  - [ ] 32.1 도구 정의 및 매개변수 검증
+
+    - src/tools/validate_code.py 파일 생성
+    - FastMCP 도구 데코레이터 및 함수 정의
+    - 입력 매개변수 검증 (code, code_type, check_best_practices)
+    - _요구사항: 15.1_
+
+  - [ ] 32.2 코드 검증 로직 구현
+    - CodeValidator로 코드 검증
+    - 명명 규칙, 어노테이션, 구조 패턴 검증
+    - 품질 점수 계산
+    - 개선 제안 생성
+    - 구조화된 JSON 응답 반환
+    - _요구사항: 15.2, 15.3, 15.4, 15.5, 15.6_
+
+- [ ]\* 33. 코드 생성 테스트 작성
+
+  - [ ]\* 33.1 생성기 단위 테스트
+
+    - RequirementsParser 테스트
+    - TableDesigner 테스트
+    - CDSViewGenerator 테스트
+    - BehaviorGenerator 테스트
+    - ServiceGenerator 테스트
+    - CodeValidator 테스트
+    - TemplateManager 테스트
+    - _요구사항: 9-15_
+
+  - [ ]\* 33.2 코드 생성 통합 테스트
+    - 전체 RAP 프로그램 생성 엔드투엔드 테스트
+    - 생성된 코드 검증 테스트
+    - 템플릿 렌더링 테스트
+    - 오류 처리 시나리오 테스트
+    - _요구사항: 14, 15_
+
+- [ ] 34. 통합 및 최종 검증
+
+  - [ ] 34.1 MCP 서버 구성 및 로컬 테스트
 
     - Kiro에서 MCP 서버 구성 (.kiro/settings/mcp.json)
     - 서버 시작 및 연결 확인
-    - 각 MCP 도구 수동 테스트
+    - 모든 MCP 도구 수동 테스트 (분석 + 생성)
     - _요구사항: 4.1, 4.2, 4.3, 4.4_
 
-  - [x] 18.2 실제 저장소 분석 테스트
+  - [ ] 34.2 실제 시나리오 테스트
 
-  - 공식 SAP RAP 저장소로 analyze_official_guide 테스트
-  - 커스텀 프로젝트로 analyze_custom_project 테스트
-  - Fiori 쇼케이스로 analyze_fiori_patterns 테스트
-  - generate_standards_guide로 종합 가이드 생성 테스트
-  - _요구사항: 1.1, 2.1, 3.1, 6.1_
+    - 공통코드 관리 시스템 생성 테스트
+    - 생성된 코드 품질 검증
+    - 배포 가이드 검토
+    - _요구사항: 9-15_
 
-  - [x] 18.3 성능 및 품질 검증
-  - 캐싱 동작 확인 (중복 요청 시 캐시 사용)
-  - 대용량 저장소 처리 성능 확인
-  - 생성된 보고서 및 가이드 품질 검토
-  - 오류 처리 시나리오 테스트
-  - _요구사항: 7.3, 8.3_
+  - [ ] 34.3 성능 및 품질 검증
+    - 코드 생성 성능 측정
+    - 생성된 코드 베스트 프랙티스 준수 확인
+    - 오류 처리 시나리오 테스트
+    - _요구사항: 14.6, 15.5_

@@ -102,3 +102,119 @@
 3. WHEN 구성이 변경되면 THEN 시스템은 서버 재시작 없이 다시 로드해야 한다
 4. WHEN 잘못된 구성이 감지되면 THEN 시스템은 제안과 함께 검증 오류를 제공해야 한다
 5. IF 구성이 제공되지 않으면 THEN 시스템은 합리적인 기본값을 사용해야 한다
+
+### 요구사항 9
+
+**사용자 스토리:** SAP RAP 개발자로서, 비즈니스 요구사항을 입력하면 데이터베이스 테이블 설계를 자동으로 제안받고 싶다
+
+#### 인수 기준
+
+1. WHEN 비즈니스 요구사항이 자연어로 제공되면 THEN 시스템은 요구사항을 파싱하여 엔티티와 속성을 식별해야 한다
+2. WHEN 엔티티가 식별되면 THEN 시스템은 SAP 명명 규칙을 따르는 테이블 이름을 제안해야 한다 (예: Z*, Y* 접두사)
+3. WHEN 속성이 식별되면 THEN 시스템은 적절한 데이터 타입과 길이를 제안해야 한다 (ABAP Dictionary 타입 기반)
+4. WHEN 테이블 설계가 생성되면 THEN 시스템은 키 필드, 클라이언트 필드, 감사 필드를 포함해야 한다
+5. WHEN 엔티티 간 관계가 감지되면 THEN 시스템은 외래 키 관계를 제안해야 한다
+6. WHEN 설계가 완료되면 THEN 시스템은 DDL 스타일의 테이블 정의 코드를 생성해야 한다
+7. IF 요구사항이 불명확하면 THEN 시스템은 명확화 질문을 제시해야 한다
+
+### 요구사항 10
+
+**사용자 스토리:** SAP RAP 개발자로서, 테이블 설계를 기반으로 CDS Data Definition을 자동 생성하고 싶다
+
+#### 인수 기준
+
+1. WHEN 테이블 설계가 제공되면 THEN 시스템은 분석된 패턴을 기반으로 CDS 뷰를 생성해야 한다
+2. WHEN CDS 뷰를 생성할 때 THEN 시스템은 Interface 뷰와 Consumption 뷰를 구분하여 생성해야 한다
+3. WHEN Interface 뷰를 생성할 때 THEN 시스템은 @AccessControl.authorizationCheck 어노테이션을 포함해야 한다
+4. WHEN Consumption 뷰를 생성할 때 THEN 시스템은 @UI 어노테이션을 포함해야 한다 (@UI.headerInfo, @UI.lineItem, @UI.fieldGroup)
+5. WHEN 연관관계가 있을 때 THEN 시스템은 Association을 정의해야 한다
+6. WHEN Value Help가 필요한 필드가 있을 때 THEN 시스템은 @Consumption.valueHelpDefinition 어노테이션을 추가해야 한다
+7. WHEN 생성이 완료되면 THEN 시스템은 표준 명명 규칙을 따르는 CDS 뷰 이름을 사용해야 한다 (예: ZI*\*, ZC*\*)
+8. IF 복합 뷰가 필요하면 THEN 시스템은 계층적 뷰 구조를 제안해야 한다
+
+### 요구사항 11
+
+**사용자 스토리:** SAP RAP 개발자로서, CDS 뷰를 기반으로 Behavior Definition을 자동 생성하고 싶다
+
+#### 인수 기준
+
+1. WHEN CDS 뷰가 제공되면 THEN 시스템은 Managed 또는 Unmanaged 시나리오를 결정해야 한다
+2. WHEN Behavior Definition을 생성할 때 THEN 시스템은 표준 CRUD 작업을 정의해야 한다 (create, update, delete)
+3. WHEN 필드 제어가 필요할 때 THEN 시스템은 field 구문을 생성해야 한다 (readonly, mandatory)
+4. WHEN 검증이 필요할 때 THEN 시스템은 validation 정의를 포함해야 한다
+5. WHEN 결정 로직이 필요할 때 THEN 시스템은 determination 정의를 포함해야 한다
+6. WHEN 액션이 필요할 때 THEN 시스템은 action 정의를 포함해야 한다
+7. WHEN 연관관계가 있을 때 THEN 시스템은 association 구문을 포함해야 한다
+8. WHEN mapping이 필요할 때 THEN 시스템은 persistent table과 CDS 필드 간 mapping을 정의해야 한다
+9. WHEN ETag 필드가 있을 때 THEN 시스템은 etag master 구문과 lock master 구문을 포함해야 한다
+10. WHEN 생성이 완료되면 THEN 시스템은 Behavior Implementation 클래스 정의도 함께 생성해야 한다
+
+### 요구사항 11-1
+
+**사용자 스토리:** SAP RAP 개발자로서, Behavior Definition에 정의된 모든 메소드의 구현 코드를 자동 생성하고 싶다
+
+#### 인수 기준
+
+1. WHEN Behavior Definition이 생성되면 THEN 시스템은 Behavior Implementation 클래스를 생성해야 한다
+2. WHEN validation이 정의되어 있으면 THEN 시스템은 validation 메소드 구현을 생성해야 한다 (예: validateField)
+3. WHEN determination이 정의되어 있으면 THEN 시스템은 determination 메소드 구현을 생성해야 한다 (예: setDefaultValues)
+4. WHEN action이 정의되어 있으면 THEN 시스템은 action 메소드 구현을 생성해야 한다 (예: approve, reject)
+5. WHEN early numbering이 필요하면 THEN 시스템은 earlynumbering_create 메소드를 구현해야 한다
+6. WHEN 메소드를 구현할 때 THEN 시스템은 표준 패턴을 따라야 한다 (READ ENTITIES, MODIFY ENTITIES, reported, failed 처리)
+7. WHEN 메소드를 구현할 때 THEN 시스템은 적절한 메시지 처리를 포함해야 한다 (MESSAGE 클래스 사용)
+8. WHEN ETag가 정의되어 있으면 THEN 시스템은 lock 메소드를 구현해야 한다
+9. WHEN 생성이 완료되면 THEN 시스템은 주석과 함께 이해하기 쉬운 코드를 제공해야 한다
+10. IF 복잡한 비즈니스 로직이 필요하면 THEN 시스템은 TODO 주석과 함께 구현 가이드를 제공해야 한다
+
+### 요구사항 12
+
+**사용자 스토리:** SAP RAP 개발자로서, Behavior Definition을 기반으로 Service Definition을 자동 생성하고 싶다
+
+#### 인수 기준
+
+1. WHEN Behavior Definition이 제공되면 THEN 시스템은 Service Definition을 생성해야 한다
+2. WHEN Service Definition을 생성할 때 THEN 시스템은 노출할 엔티티를 식별해야 한다
+3. WHEN 엔티티를 노출할 때 THEN 시스템은 alias를 사용하여 의미있는 이름을 제공해야 한다
+4. WHEN 연관관계가 있을 때 THEN 시스템은 관련 엔티티도 함께 노출해야 한다
+5. WHEN 생성이 완료되면 THEN 시스템은 표준 명명 규칙을 따르는 서비스 이름을 사용해야 한다 (예: ZUI*\*, ZAPI*\*)
+6. IF 여러 소비 시나리오가 있으면 THEN 시스템은 각 시나리오별 Service Definition을 제안해야 한다
+
+### 요구사항 13
+
+**사용자 스토리:** SAP RAP 개발자로서, Service Definition을 기반으로 Service Binding을 자동 생성하고 싶다
+
+#### 인수 기준
+
+1. WHEN Service Definition이 제공되면 THEN 시스템은 Service Binding을 생성해야 한다
+2. WHEN Service Binding을 생성할 때 THEN 시스템은 바인딩 타입을 결정해야 한다 (OData V2, OData V4, UI)
+3. WHEN OData UI 바인딩을 생성할 때 THEN 시스템은 Fiori Elements 앱 타입을 제안해야 한다 (List Report, Object Page)
+4. WHEN 바인딩이 생성되면 THEN 시스템은 활성화 가능한 상태로 제공해야 한다
+5. WHEN 생성이 완료되면 THEN 시스템은 표준 명명 규칙을 따르는 바인딩 이름을 사용해야 한다
+6. IF 여러 프로토콜이 필요하면 THEN 시스템은 각 프로토콜별 바인딩을 생성해야 한다
+
+### 요구사항 14
+
+**사용자 스토리:** SAP RAP 개발자로서, 전체 RAP 프로그램을 한 번에 생성하는 통합 도구를 사용하고 싶다
+
+#### 인수 기준
+
+1. WHEN 비즈니스 요구사항이 제공되면 THEN 시스템은 전체 RAP 아티팩트를 순차적으로 생성해야 한다
+2. WHEN 생성 프로세스가 시작되면 THEN 시스템은 다음 순서로 생성해야 한다: 테이블 설계 → Data Definition → Behavior Definition → Service Definition → Service Binding
+3. WHEN 각 단계가 완료되면 THEN 시스템은 생성된 코드를 검증하고 다음 단계로 진행해야 한다
+4. WHEN 모든 아티팩트가 생성되면 THEN 시스템은 프로젝트 구조와 파일 목록을 제공해야 한다
+5. WHEN 생성이 완료되면 THEN 시스템은 배포 가이드와 테스트 방법을 제공해야 한다
+6. IF 생성 중 오류가 발생하면 THEN 시스템은 해당 단계를 중단하고 오류 상세 정보를 제공해야 한다
+7. IF 사용자가 중간 단계를 수정하고 싶으면 THEN 시스템은 해당 단계부터 재생성을 지원해야 한다
+
+### 요구사항 15
+
+**사용자 스토리:** SAP RAP 개발자로서, 생성된 코드가 분석된 베스트 프랙티스를 따르는지 확인하고 싶다
+
+#### 인수 기준
+
+1. WHEN 코드가 생성되면 THEN 시스템은 공식 패턴과 비교하여 검증해야 한다
+2. WHEN 검증이 수행되면 THEN 시스템은 명명 규칙 준수 여부를 확인해야 한다
+3. WHEN 검증이 수행되면 THEN 시스템은 필수 어노테이션 포함 여부를 확인해야 한다
+4. WHEN 검증이 수행되면 THEN 시스템은 구조적 패턴 준수 여부를 확인해야 한다
+5. WHEN 검증이 완료되면 THEN 시스템은 품질 점수와 개선 제안을 제공해야 한다
+6. IF 베스트 프랙티스 위반이 발견되면 THEN 시스템은 경고와 함께 수정 방법을 제안해야 한다
