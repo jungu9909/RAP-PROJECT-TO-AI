@@ -287,9 +287,18 @@ class RequirementsParser:
             # Fallback to text-based extraction
             attributes = self.extract_attributes(text)
 
-        # Add default attributes if none found
-        if not attributes:
-            attributes = self._get_default_attributes_for_entity(entity_name or "Data")
+            # If extracted attributes contain only the entity name itself, it's not useful
+            # Use default attributes for the entity type instead
+            if len(attributes) == 1 and attributes[0]['name'] == entity_name:
+                logger.debug(f"Only entity name extracted as attribute, using defaults for: {entity_name}")
+                attributes = []
+
+        # Add default attributes if none found OR if entity is a known type with standard fields
+        if not attributes or self._should_use_default_attributes(entity_name, attributes):
+            default_attrs = self._get_default_attributes_for_entity(entity_name or "Data")
+            if default_attrs:
+                logger.info(f"Using default attributes for entity type: {entity_name}")
+                attributes = default_attrs
 
         # Create entity
         entity = Entity(
@@ -449,6 +458,37 @@ class RequirementsParser:
 
         # Default to generic name
         return "MasterData"
+
+    def _should_use_default_attributes(self, entity_name: str, current_attributes: List[Dict]) -> bool:
+        """
+        Determine if default attributes should be used for this entity type.
+
+        Args:
+            entity_name: Name of the entity
+            current_attributes: Currently extracted attributes
+
+        Returns:
+            True if default attributes should be used
+        """
+        if not entity_name:
+            return False
+
+        entity_lower = entity_name.lower()
+
+        # Known entity types that should always use default attributes
+        known_entity_types = [
+            '공통코드', 'common_code', 'commoncode',
+            '코드그룹', 'code_group', 'codegroup',
+            'product', 'customer', 'order', 'sales',
+            'employee', 'vendor', 'supplier'
+        ]
+
+        # If entity is a known type and has very few attributes, use defaults
+        if any(known_type in entity_lower for known_type in known_entity_types):
+            if len(current_attributes) < 2:
+                return True
+
+        return False
 
     def _extract_business_rules(self, text: str) -> List[str]:
         """Extract business rules from requirements text."""
