@@ -10,7 +10,8 @@
       "Bash(\"/c/Users/pangs/AppData/Local/Programs/Python/Python313/python.exe\" --version)",
       "Bash(where.exe python)",
       "Bash(py --version)",
-      "Bash(py:*)"
+      "Bash(py:*)",
+      "Bash(cmd.exe /c \"echo %APPDATA%\")"
     ],
     "deny": [],
     "ask": []

@@ -198,14 +198,18 @@ class TableDesigner:
         
         # Ensure uppercase and proper length
         english_name = english_name.upper()
-        
+
+        # Ensure prefix ends with underscore
+        if not prefix.endswith('_'):
+            prefix = prefix + '_'
+
         # SAP table names are max 16 characters including prefix
-        max_length = 16 - len(prefix) - 1  # -1 for underscore
+        max_length = 16 - len(prefix)
         if len(english_name) > max_length:
             english_name = english_name[:max_length]
-        
-        table_name = f"{prefix}_{english_name}"
-        
+
+        table_name = f"{prefix}{english_name}"
+
         logger.debug(f"Generated table name: {entity_name} -> {table_name}")
         return table_name
 

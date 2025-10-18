@@ -80,9 +80,9 @@ LOG_LEVEL=INFO
 ### 서버 초기화 사전 점검
 
 서버 실행 전 구성이 올바른지 확인하세요:
-
+-- phthon 3 확장을 설치후 진행
 ```bash
-python test_server.py
+py -3 test_server.py
 ```
 
 검증 항목:
@@ -97,13 +97,13 @@ python test_server.py
 stdio 전송으로 서버 시작:
 
 ```bash
-python -m src.server
+py -3 -m src.server
 ```
 
 또는 모듈 엔트리포인트 사용:
 
 ```bash
-python -m src
+py -3 -m src
 ```
 
 서버는 다음 순서로 동작합니다:
