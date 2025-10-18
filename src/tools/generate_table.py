@@ -239,20 +239,15 @@ async def generate_table_design(
         table_designs = designer.design_tables(
             entities=entities,
             naming_prefix=input_params.naming_prefix,
-            include_audit_fields=input_params.include_audit_fields
+            include_audit_fields=input_params.include_audit_fields,
+            table_name_override=input_params.table_name  # Pass table_name to designer
         )
-        
+
         if not table_designs:
             raise Exception("No table designs generated from requirements")
-        
-        # Get the first table design (or specific one if table_name provided)
-        if input_params.table_name:
-            table_design_result = next(
-                (t for t in table_designs if t.table_name == input_params.table_name),
-                table_designs[0]
-            )
-        else:
-            table_design_result = table_designs[0]
+
+        # Get the first table design
+        table_design_result = table_designs[0]
 
         # Extract table design object from result
         if hasattr(table_design_result, '__dict__'):

@@ -65,62 +65,73 @@ class RequirementsParser:
             'foreign key', 'FK', 'parent', 'child'
         ]
 
-        # ABAP data type mapping
+        # ABAP data type mapping (order matters - more specific patterns first)
         self.data_type_patterns = {
+            # UUID patterns (most specific first)
+            r'(?i:^uuid$|^guid$)': ('RAW', 16),
             # Korean patterns
-            r'코드|ID|번호': ('CHAR', 10),
+            r'코드그룹': ('CHAR', 10),
+            r'코드값|코드': ('CHAR', 10),
+            r'코드명': ('CHAR', 40),
+            r'번호': ('CHAR', 10),
             r'명|이름|제목': ('CHAR', 40),
             r'설명|내용|비고': ('CHAR', 255),
             r'일자|날짜': ('DATS', 8),
             r'시간': ('TIMS', 6),
             r'금액|가격|비용': ('CURR', 15),
             r'수량|개수': ('QUAN', 13),
-            r'순서|순번': ('NUMC', 3),
-            r'플래그|여부': ('CHAR', 1),
+            r'정렬순서|순서|순번': ('NUMC', 3),
+            r'사용여부|활성여부|플래그|여부': ('CHAR', 1),
             r'이메일': ('CHAR', 50),
             r'전화번호': ('CHAR', 20),
             r'주소': ('CHAR', 100),
-            # English patterns
-            r'\b(code|id|number|key)\b': ('CHAR', 10),
-            r'\b(name|title)\b': ('CHAR', 40),
-            r'\b(description|note|comment|remarks)\b': ('CHAR', 255),
-            r'\b(date)\b': ('DATS', 8),
-            r'\b(time)\b': ('TIMS', 6),
-            r'\b(amount|price|cost|value)\b': ('CURR', 15),
-            r'\b(quantity|qty|count)\b': ('QUAN', 13),
-            r'\b(order|sequence)\b': ('NUMC', 3),
-            r'\b(flag|indicator|status)\b': ('CHAR', 1),
-            r'\b(email)\b': ('CHAR', 50),
-            r'\b(phone|telephone)\b': ('CHAR', 20),
-            r'\b(address)\b': ('CHAR', 100),
-            r'\b(currency)\b': ('CHAR', 3)
+            # English patterns (case-insensitive)
+            r'(?i:\bcode_group\b)': ('CHAR', 10),
+            r'(?i:\bcode_value\b)': ('CHAR', 10),
+            r'(?i:\bcode_name\b)': ('CHAR', 40),
+            r'(?i:\bcode\b|\bid\b|\bnumber\b|\bkey\b)': ('CHAR', 10),
+            r'(?i:\bname\b|\btitle\b)': ('CHAR', 40),
+            r'(?i:\bdescription\b|\bnote\b|\bcomment\b|\bremarks\b)': ('CHAR', 255),
+            r'(?i:\bdate\b)': ('DATS', 8),
+            r'(?i:\btime\b)': ('TIMS', 6),
+            r'(?i:\bamount\b|\bprice\b|\bcost\b)': ('CURR', 15),
+            r'(?i:\bquantity\b|\bqty\b|\bcount\b)': ('QUAN', 13),
+            r'(?i:\bsort_order\b|\border\b|\bsequence\b)': ('NUMC', 3),
+            r'(?i:\bactive\b|\bflag\b|\bindicator\b|\bstatus\b|\benabled\b)': ('CHAR', 1),
+            r'(?i:\bemail\b)': ('CHAR', 50),
+            r'(?i:\bphone\b|\btelephone\b)': ('CHAR', 20),
+            r'(?i:\baddress\b)': ('CHAR', 100),
+            r'(?i:\bcurrency\b)': ('CHAR', 3)
         }
 
     def parse(self, requirements: str) -> Dict:
         """
         Parse natural language requirements into structured data.
-        
+
         Args:
             requirements: Natural language business requirements text
-            
+
         Returns:
             Dictionary containing parsed entities, business rules, and UI requirements
         """
         logger.info("Starting requirements parsing")
-        
+
         try:
             # Clean and normalize the input text
             normalized_text = self._normalize_text(requirements)
-            
+
+            # NEW: Extract fields from parentheses first (highest priority)
+            fields_in_parens = self._extract_fields_from_parentheses(normalized_text)
+
             # Extract entities from the text
-            entities = self.extract_entities(normalized_text)
-            
+            entities = self.extract_entities(normalized_text, fields_from_parens=fields_in_parens)
+
             # Extract business rules
             business_rules = self._extract_business_rules(normalized_text)
-            
+
             # Extract UI requirements
             ui_requirements = self._extract_ui_requirements(normalized_text)
-            
+
             result = {
                 "entities": [
                     {
@@ -134,100 +145,162 @@ class RequirementsParser:
                 "business_rules": business_rules,
                 "ui_requirements": ui_requirements
             }
-            
+
             logger.info(f"Successfully parsed {len(entities)} entities")
             return result
-            
+
         except Exception as e:
             logger.error(f"Error parsing requirements: {str(e)}")
             raise
 
-    def extract_entities(self, text: str) -> List[Entity]:
+    def _extract_fields_from_parentheses(self, text: str) -> List[str]:
+        """
+        Extract field names from parentheses or field lists in requirements text.
+
+        Example 1: "테이블 생성 (UUID, 코드그룹, 코드값)" -> ['UUID', '코드그룹', '코드값']
+        Example 2: "table with fields for ID, name, price" -> ['ID', 'name', 'price']
+
+        Args:
+            text: Requirements text
+
+        Returns:
+            List of field names
+        """
+        fields = []
+
+        # Method 1: Find content in parentheses
+        paren_pattern = r'\(([^)]+)\)'
+        matches = re.findall(paren_pattern, text)
+
+        for match in matches:
+            # Split by comma or Korean conjunctions
+            field_list = re.split(r'[,、，]\s*|(?:및|과|와)\s+', match)
+
+            for field_name in field_list:
+                field_name = field_name.strip()
+                if field_name and len(field_name) > 0:
+                    fields.append(field_name)
+
+        # Method 2: Extract from "with fields for ..." or "with ... fields" patterns
+        if not fields:
+            field_patterns = [
+                r'with\s+fields?\s+for\s+([^.]+)',
+                r'with\s+([^.]+)\s+fields?',
+                r'containing\s+fields?\s*:?\s*([^.]+)',
+                r'includes?\s+fields?\s*:?\s*([^.]+)',
+            ]
+
+            for pattern in field_patterns:
+                match = re.search(pattern, text, re.IGNORECASE)
+                if match:
+                    field_text = match.group(1).strip()
+                    # Split by comma and 'and'
+                    field_list = re.split(r',\s*(?:and\s+)?|\s+and\s+', field_text)
+
+                    for field_name in field_list:
+                        field_name = field_name.strip()
+                        # Remove common prefixes
+                        field_name = re.sub(r'^(?:a|an|the)\s+', '', field_name, flags=re.IGNORECASE)
+                        if field_name and len(field_name) > 1 and len(field_name) < 50:
+                            fields.append(field_name)
+                    break
+
+        logger.debug(f"Extracted fields from text: {fields}")
+        return fields
+
+    def extract_entities(self, text: str, fields_from_parens: List[str] = None) -> List[Entity]:
         """
         Extract business entities from the requirements text.
 
         Args:
             text: Normalized requirements text
+            fields_from_parens: Fields extracted from parentheses
 
         Returns:
             List of Entity objects
         """
+        if fields_from_parens is None:
+            fields_from_parens = []
+
         entities = []
 
-        # Split text into sentences for analysis
-        sentences = self._split_into_sentences(text)
+        # Remove parentheses content for entity name extraction
+        text_without_parens = re.sub(r'\([^)]+\)', '', text)
 
-        # Find entity definitions (Korean patterns)
+        # IMPROVED: Better Korean entity patterns
         entity_patterns = [
-            r'(\w+(?:코드|그룹|마스터|정보|데이터|테이블))\s*(?:은|는|을|를)?\s*(.{0,50}?)(?:가집니다|포함합니다|관리합니다)',
-            r'(\w+)\s*(?:테이블|엔티티|객체)\s*(?:은|는)?\s*(.{0,50}?)(?:필요|생성|관리)',
-            r'(\w+)\s*(?:을|를)\s*관리.*?(\w+(?:코드|명|설명|번호).*?)(?:가집니다|포함합니다)'
+            # "공통코드 관리를 위한 테이블" -> "공통코드"
+            r'([가-힣a-zA-Z0-9]+(?:코드|그룹|정보|데이터))\s*(?:관리|테이블|엔티티)',
+            # "테이블 생성" 앞에 나오는 명사
+            r'([가-힣a-zA-Z0-9]+)\s*(?:테이블|엔티티|객체)\s*(?:생성|관리|을|를)',
+            # "~을/를 위한"
+            r'([가-힣a-zA-Z0-9]+)\s*(?:을|를)\s*위한',
         ]
 
-        # English entity patterns
+        # English patterns
         english_entity_patterns = [
-            r'(?:create|design|build|need)\s+(?:a|an)?\s*(\w+)\s+(table|entity|master|data)',
-            r'(\w+)\s+(?:table|entity|master)\s+(?:with|containing|having|for)\s+(.{10,100})',
-            r'(?:table|entity)\s+(?:for|to\s+(?:manage|store|track))\s+(\w+)',
-            r'(\w+)\s+(?:information|data|records?)\s+(?:table|entity)',
+            r'(?:create|design|build|need)\s+(?:a|an)?\s*(\w+)\s+(?:table|entity|master)',
+            r'(\w+)\s+(?:table|entity|master)',
+            r'(?:table|entity)\s+(?:for|to\s+manage)\s+(\w+)',
         ]
+
+        # Try to extract entity name
+        entity_name = None
+        entity_description = text_without_parens.strip()
 
         # Try Korean patterns
-        for sentence in sentences:
-            for pattern in entity_patterns:
-                matches = re.finditer(pattern, sentence, re.IGNORECASE)
-                for match in matches:
+        for pattern in entity_patterns:
+            match = re.search(pattern, text_without_parens, re.IGNORECASE)
+            if match:
+                potential_name = match.group(1).strip()
+                # Avoid common words
+                if potential_name not in ['테이블', '위한', '관리', '생성', 'table', 'for', 'create']:
+                    entity_name = potential_name
+                    break
+
+        # Try English patterns if no Korean match
+        if not entity_name:
+            for pattern in english_entity_patterns:
+                match = re.search(pattern, text_without_parens, re.IGNORECASE)
+                if match:
                     entity_name = match.group(1).strip()
-                    description = match.group(2).strip() if len(match.groups()) > 1 else ""
+                    break
 
-                    # Extract attributes for this entity
-                    attributes = self.extract_attributes(sentence)
+        # Fallback to common entities
+        if not entity_name:
+            entity_name = self._infer_entity_name_from_fields(fields_from_parens)
 
-                    # Check if entity already exists
-                    existing_entity = next((e for e in entities if e.name == entity_name), None)
-                    if existing_entity:
-                        # Merge attributes
-                        existing_entity.attributes.extend(attributes)
-                    else:
-                        entity = Entity(
-                            name=entity_name,
-                            description=description or f"{entity_name} entity",
-                            attributes=attributes,
-                            relationships=[]
-                        )
-                        entities.append(entity)
+        # Create attributes from parentheses fields (highest priority)
+        attributes = []
+        if fields_from_parens:
+            for field_name in fields_from_parens:
+                data_type, length = self.infer_data_types({"name": field_name})
+                attributes.append({
+                    "name": field_name,
+                    "description": f"{field_name} 필드",
+                    "data_type": data_type,
+                    "length": length,
+                    "is_key": self._is_key_field(field_name),
+                    "is_mandatory": self._is_mandatory_field(field_name)
+                })
+        else:
+            # Fallback to text-based extraction
+            attributes = self.extract_attributes(text)
 
-        # Try English patterns if no entities found
-        if not entities:
-            for sentence in sentences:
-                for pattern in english_entity_patterns:
-                    matches = re.finditer(pattern, sentence, re.IGNORECASE)
-                    for match in matches:
-                        entity_name = match.group(1).strip()
-                        description = match.group(2).strip() if len(match.groups()) > 1 else sentence
+        # Add default attributes if none found
+        if not attributes:
+            attributes = self._get_default_attributes_for_entity(entity_name or "Data")
 
-                        # Extract attributes for this entity
-                        attributes = self.extract_attributes(sentence)
+        # Create entity
+        entity = Entity(
+            name=entity_name or "Data",
+            description=entity_description,
+            attributes=attributes,
+            relationships=[]
+        )
+        entities.append(entity)
 
-                        # Check if entity already exists
-                        existing_entity = next((e for e in entities if e.name.lower() == entity_name.lower()), None)
-                        if existing_entity:
-                            # Merge attributes
-                            existing_entity.attributes.extend(attributes)
-                        else:
-                            entity = Entity(
-                                name=entity_name,
-                                description=description or f"{entity_name} entity",
-                                attributes=attributes,
-                                relationships=[]
-                            )
-                            entities.append(entity)
-
-        # If no entities found using patterns, try to infer from context
-        if not entities:
-            entities = self._infer_entities_from_context(text)
-
-        # Extract relationships between entities
+        # Extract relationships
         for entity in entities:
             entity.relationships = self._extract_relationships(text, entity.name)
 
@@ -346,6 +419,36 @@ class RequirementsParser:
         # Split on Korean sentence endings
         sentences = re.split(r'[.!?。]\s*', text)
         return [s.strip() for s in sentences if s.strip()]
+
+    def _infer_entity_name_from_fields(self, fields: List[str]) -> str:
+        """
+        Infer entity name from field names.
+
+        Args:
+            fields: List of field names
+
+        Returns:
+            Inferred entity name
+        """
+        if not fields:
+            return "Data"
+
+        # Check for common patterns in field names
+        for field in fields:
+            field_lower = field.lower()
+            # If we see "코드그룹" or similar, likely a code group table
+            if '코드그룹' in field or 'code_group' in field_lower or 'group_code' in field_lower:
+                return "공통코드" if any('코드' in f for f in fields) else "코드그룹"
+            # If we see "product_id" or similar
+            if 'product' in field_lower:
+                return "Product"
+            if 'customer' in field_lower:
+                return "Customer"
+            if 'order' in field_lower:
+                return "Order"
+
+        # Default to generic name
+        return "MasterData"
 
     def _extract_business_rules(self, text: str) -> List[str]:
         """Extract business rules from requirements text."""
@@ -480,12 +583,24 @@ class RequirementsParser:
 
     def _is_key_field(self, field_name: str) -> bool:
         """Determine if a field should be a key field."""
-        key_indicators = [
-            '코드', '번호', 'key',
-            'id', '_id', 'number', '_number', 'code', '_code'
-        ]
         field_lower = field_name.lower()
-        return any(indicator in field_lower for indicator in key_indicators)
+
+        # Explicit key patterns (highest priority)
+        key_patterns = [
+            r'^uuid$', r'^guid$',  # UUID is always key
+            r'코드그룹', r'code_group', r'group_code',  # Code group
+            r'코드값', r'code_value', r'value_code',  # Code value
+            r'코드$', r'^code$',  # Just "code" or "코드"
+            r'번호$', r'number$',  # Ends with number
+            r'_id$', r'^id$',  # ID fields
+            r'_key$', r'^key$',  # Key fields
+        ]
+
+        for pattern in key_patterns:
+            if re.search(pattern, field_lower):
+                return True
+
+        return False
 
     def _is_mandatory_field(self, field_name: str) -> bool:
         """Determine if a field should be mandatory."""

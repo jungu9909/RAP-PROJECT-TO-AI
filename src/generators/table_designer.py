@@ -118,38 +118,40 @@ class TableDesigner:
         self,
         entities: List[Dict],
         naming_prefix: str = "Z",
-        include_audit_fields: bool = True
+        include_audit_fields: bool = True,
+        table_name_override: str = None
     ) -> List[TableDesign]:
         """
         Convert entities to table designs following SAP conventions.
-        
+
         Args:
             entities: List of entity dictionaries from RequirementsParser
             naming_prefix: Prefix for table names (Z or Y)
             include_audit_fields: Whether to include audit fields
-            
+            table_name_override: Override table name (if provided, use this instead of auto-generation)
+
         Returns:
             List of TableDesign objects
         """
         logger.info(f"Designing tables for {len(entities)} entities")
-        
+
         tables = []
-        
+
         for entity in entities:
             try:
                 table_design = self._design_single_table(
-                    entity, naming_prefix, include_audit_fields
+                    entity, naming_prefix, include_audit_fields, table_name_override
                 )
                 tables.append(table_design)
                 logger.debug(f"Designed table: {table_design.table_name}")
-                
+
             except Exception as e:
                 logger.error(f"Error designing table for entity {entity.get('name', 'unknown')}: {str(e)}")
                 continue
-        
+
         # Add relationships between tables
         self._add_table_relationships(tables, entities)
-        
+
         logger.info(f"Successfully designed {len(tables)} tables")
         return tables
 
@@ -311,14 +313,19 @@ class TableDesigner:
         self,
         entity: Dict,
         naming_prefix: str,
-        include_audit_fields: bool
+        include_audit_fields: bool,
+        table_name_override: str = None
     ) -> TableDesign:
         """Design a single table from an entity."""
         entity_name = entity.get("name", "Unknown")
         entity_description = entity.get("description", f"{entity_name} Table")
-        
-        # Generate table name
-        table_name = self.generate_table_name(entity_name, naming_prefix)
+
+        # Use override table name if provided, otherwise generate
+        if table_name_override:
+            table_name = table_name_override.upper()
+            logger.info(f"Using override table name: {table_name}")
+        else:
+            table_name = self.generate_table_name(entity_name, naming_prefix)
         
         # Convert attributes to table fields
         fields = []
@@ -368,15 +375,23 @@ class TableDesigner:
 
     def _normalize_field_name(self, field_name: str) -> str:
         """Normalize field name to SAP conventions."""
-        # Korean to English mapping for common field names
+        # Korean to English mapping for common field names (order matters - longer matches first)
         field_mapping = {
-            '코드': 'CODE',
+            # UUIDs
+            'UUID': 'UUID',
+            'GUID': 'GUID',
+            # Code-related (longer patterns first)
+            '코드그룹': 'CODE_GROUP',
             '그룹코드': 'GROUP_CODE',
+            '코드값': 'CODE_VALUE',
+            '값코드': 'VALUE_CODE',
             '코드명': 'CODE_NAME',
             '그룹명': 'GROUP_NAME',
+            '코드': 'CODE',
+            # Other common fields
             '설명': 'DESCRIPTION',
-            '순서': 'SORT_ORDER',
             '정렬순서': 'SORT_ORDER',
+            '순서': 'SORT_ORDER',
             '사용여부': 'ACTIVE_FLAG',
             '활성여부': 'ACTIVE_FLAG',
             '시작일': 'VALID_FROM',
@@ -387,15 +402,16 @@ class TableDesigner:
             '수정일시': 'LAST_CHANGED_AT'
         }
         
-        # Try direct mapping first
+        # Try direct mapping first (exact match)
         if field_name in field_mapping:
             return field_mapping[field_name]
-        
+
         # Clean and convert
         clean_name = re.sub(r'[^a-zA-Z0-9가-힣]', '_', field_name)
-        
-        # Convert Korean characters
-        for korean, english in field_mapping.items():
+
+        # Convert Korean characters (longer patterns first to avoid partial matches)
+        sorted_mappings = sorted(field_mapping.items(), key=lambda x: len(x[0]), reverse=True)
+        for korean, english in sorted_mappings:
             clean_name = clean_name.replace(korean, english)
         
         # If still contains Korean, create abbreviation
