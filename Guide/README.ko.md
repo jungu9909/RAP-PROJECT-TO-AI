@@ -44,7 +44,7 @@
 - draft/etag/lock 활성화, 전역 authorization
 
 [명명]
-- 표: Z__COMMON_CODE
+- 표: Z_COMMON_CODE
 - 뷰: ZI_/ZC_ 규칙
 - 구현 클래스: ZBP_I_/ZBP_C_
 
@@ -59,7 +59,7 @@
 요구사항을 다음 설계 산출물로 구조화합니다. 각 항목은 MCP 도구 입력으로 바로 사용됩니다.
 
 - 테이블 설계(Table Design)
-  - 이름/프리픽스: 예) `Z__COMMON_CODE`
+  - 이름/프리픽스: 예) `Z_COMMON_CODE`
   - 키 전략: `uuid` 여부, 자연키 필드
   - 필드 목록: 이름/타입/키/설명/필수 여부
   - 관계/연관: 통화/단위/참조 테이블
@@ -87,7 +87,7 @@
 ```
 {
   "table_design": {
-    "table_name": "Z__COMMON_CODE",
+    "table_name": "Z_COMMON_CODE",
     "fields": [
       {"field_name": "UUID", "data_type": "abap.guid", "is_key": true},
       {"field_name": "CodeGroupId", "data_type": "abap.char(20)", "is_key": true},
