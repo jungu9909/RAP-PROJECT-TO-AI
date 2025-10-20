@@ -840,7 +840,7 @@
   - behavior_definition.bdef.j2 개선
   - _Requirements: 10.5_
 
-- [-] 24.7 Side Effects 패턴 강화
+- [x] 24.7 Side Effects 패턴 강화
 
   - Field affects field 패턴
   - Field affects entity 패턴
