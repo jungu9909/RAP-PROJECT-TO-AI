@@ -1,10 +1,10 @@
-# SAP RAP 애플리케이션 요구사항 수집 가이드
+# SAP RAP Requirements Gathering Guide
 
-## 개요
+## Overview
 
-이 가이드는 비즈니스 요구사항을 체계적으로 수집하여 SAP RAP 애플리케이션을 생성하는 step-by-step 프로세스를 제공합니다.
+This guide provides a systematic, step-by-step approach to gathering business requirements for SAP RAP (RESTFUL ABAP Programming) applications. By following this structured process, you'll collect all necessary information to generate complete, production-ready RAP artifacts using the MCP template system.
 
-**목적**: 사용자와의 대화를 통해 완전한 RAP 애플리케이션 생성에 필요한 모든 정보 수집
+**Purpose**: Transform business needs into structured co
 
 **결과물**:
 
@@ -988,11 +988,701 @@ Validations, Determinations, Actions 등 비즈니스 로직을 정의합니다.
 
 ---
 
-## 다음 단계
+## 다음 단계: Context 데이터 생성 및 템플릿 실행
 
-요구사항 수집이 완료되면:
+### 1. Context 데이터 생성 방법
 
-1. **Context 데이터 생성**: 수집된 정보를 템플릿 Context JSON으로 변환
-2. **템플릿 실행**: MCP 도구를 사용하여 아티팩트 생성
-3. **검증**: 생성된 코드를 Fiori Feature Showcase와 비교
-4. **배포**: ABAP 시스템에 배포 및 테스트
+수집된 요구사항을 템플릿 실행을 위한 Context JSON 데이터로 변환합니다.
+
+#### 1.1 Root Entity Context 생성
+
+**파일**: `context/root_entity_context.json`
+
+```json
+{
+  "entity": {
+    "view_name": "ZR_ROOT",
+    "description": "Root Entity",
+    "table_name": "zroot",
+    "draft_table_name": "ZROOT_D",
+    "vdm_type": "TRANSACTIONAL",
+    "semantic_key": ["StringProperty"],
+    "fields": [
+      {
+        "source_name": "id",
+        "cds_name": "ID",
+        "is_key": true,
+        "data_type": "UUID",
+        "length": 16,
+        "description": "Root ID",
+        "numbering": "managed"
+      },
+      {
+        "source_name": "string_property",
+        "cds_name": "StringProperty",
+        "is_key": false,
+        "data_type": "CHAR",
+        "length": 40,
+        "description": "String Property",
+        "mandatory": true,
+        "readonly_update": true,
+        "semantic_key": true,
+        "search": {
+          "default_element": true,
+          "fuzziness_threshold": 0.9
+        }
+      },
+      {
+        "source_name": "field_with_price",
+        "cds_name": "FieldWithPrice",
+        "data_type": "CURR",
+        "length": 15,
+        "decimals": 2,
+        "description": "Price Field",
+        "semantics": "amount.currencyCode",
+        "currency_field": "IsoCurrency",
+        "search": {
+          "default_element": true
+        }
+      },
+      {
+        "source_name": "contact_id",
+        "cds_name": "ContactID",
+        "data_type": "UUID",
+        "length": 16,
+        "description": "Contact ID",
+        "value_help": {
+          "entity": "/DMO/FSA_I_Contact",
+          "element": "ID",
+          "label": "Contacts",
+          "additional_binding": [
+            {
+              "element": "Country",
+              "local_element": "Country",
+              "usage": "FILTER"
+            }
+          ]
+        }
+      },
+      {
+        "source_name": "email",
+        "cds_name": "Email",
+        "data_type": "CHAR",
+        "length": 241,
+        "description": "Email Address",
+        "semantics": "eMail.address",
+        "mandatory": true
+      },
+      {
+        "source_name": "image_url",
+        "cds_name": "ImageUrl",
+        "data_type": "CHAR",
+        "length": 255,
+        "description": "Image URL",
+        "semantics": "imageUrl"
+      }
+    ],
+    "compositions": [
+      {
+        "alias": "_Child",
+        "target_entity": "ZI_CHILD",
+        "cardinality": "0..*"
+      }
+    ],
+    "associations": [
+      {
+        "alias": "_Contact",
+        "target_entity": "/DMO/FSA_I_Contact",
+        "cardinality": "0..1",
+        "source_field": "ContactID",
+        "target_field": "ID"
+      },
+      {
+        "alias": "_Currency",
+        "target_entity": "I_Currency",
+        "cardinality": "0..1",
+        "source_field": "IsoCurrency",
+        "target_field": "Currency"
+      }
+    ]
+  }
+}
+```
+
+#### 1.2 Behavior Definition Context 생성
+
+**파일**: `context/behavior_context.json`
+
+```json
+{
+  "behavior": {
+    "entity_name": "ZR_ROOT",
+    "alias": "_Root",
+    "scenario": "managed",
+    "implementation_class": "ZBP_R_ROOT",
+    "strict_mode": 2,
+    "with_draft": true,
+    "persistent_table": "zroot",
+    "draft_table": "ZROOT_D",
+    "etag_master": "LocalLastChangedAt",
+    "lock_master": "total etag LastChangedAt",
+    "authorization_master": "instance",
+    "early_numbering": false,
+    "create_enabled": true,
+    "update_enabled": true,
+    "delete_enabled": true,
+    "features_control": {
+      "update": "instance",
+      "delete": "instance"
+    },
+    "mandatory_fields": ["StringProperty", "Email"],
+    "readonly_fields": ["ID", "CreatedBy", "CreatedAt"],
+    "readonly_update_fields": ["StringProperty"],
+    "field_mappings": [
+      { "cds_field": "ID", "db_field": "id" },
+      { "cds_field": "StringProperty", "db_field": "string_property" },
+      { "cds_field": "FieldWithPrice", "db_field": "field_with_price" }
+    ],
+    "validations": [
+      {
+        "name": "validateValidTo",
+        "description": "Validate that ValidTo is after ValidFrom",
+        "trigger": "save",
+        "operations": ["create", "update"],
+        "fields": ["ValidTo"]
+      },
+      {
+        "name": "validateTimezone",
+        "description": "Validate timezone value",
+        "trigger": "save",
+        "operations": ["create", "update"],
+        "fields": ["SAPTimezone"]
+      }
+    ],
+    "determinations": [
+      {
+        "name": "setIntegerValue",
+        "description": "Update progress values when IntegerValue changes",
+        "trigger": "modify",
+        "fields": ["IntegerValue"]
+      },
+      {
+        "name": "setTime",
+        "description": "Set IANA timezone when SAP timezone changes",
+        "trigger": "modify",
+        "fields": ["SAPTimezone", "Timestamp"]
+      }
+    ],
+    "actions": [
+      {
+        "name": "copyInstance",
+        "type": "factory",
+        "features": "instance",
+        "cardinality": "[1]",
+        "description": "Copy existing instance"
+      },
+      {
+        "name": "changeProgress",
+        "type": "instance",
+        "features": "instance",
+        "parameter": "/DMO/FSA_D_ChangeProgressP",
+        "result": "[1] $self",
+        "description": "Change progress value"
+      },
+      {
+        "name": "overwriteTimezone",
+        "type": "instance",
+        "features": "instance",
+        "parameter": "/DMO/FSA_D_OverwriteTimezoneP",
+        "deep": true,
+        "description": "Overwrite timezone with deep parameter"
+      },
+      {
+        "name": "validateDate",
+        "type": "determine",
+        "validations": ["validateValidTo"],
+        "description": "Trigger date validation"
+      }
+    ],
+    "side_effects": [
+      {
+        "source_type": "field",
+        "source": "IntegerValue",
+        "affects_type": "field",
+        "affects": ["ProgressIntegerValue", "RadialIntegerValue"]
+      },
+      {
+        "source_type": "field",
+        "source": "SAPTimezone",
+        "affects_type": "field",
+        "affects": ["IANATimestamp", "IANATimezone"]
+      },
+      {
+        "source_type": "action",
+        "source": "changeCriticality",
+        "affects_type": "field",
+        "affects": ["CriticalityCode"]
+      },
+      {
+        "source_type": "determine_action",
+        "source": "validateDate",
+        "executed_on": "field ValidTo",
+        "affects_type": "messages",
+        "affects": []
+      }
+    ],
+    "draft_actions": {
+      "edit": true,
+      "activate": true,
+      "discard": true,
+      "resume": true,
+      "prepare": {
+        "enabled": true,
+        "validations": ["validateValidTo", "validateTimezone"]
+      }
+    },
+    "associations": [
+      {
+        "alias": "_Child",
+        "create": true,
+        "with_draft": true
+      }
+    ],
+    "child_behaviors": [
+      {
+        "entity_name": "ZI_CHILD",
+        "alias": "_Child",
+        "implementation_class": "ZBP_I_CHILD",
+        "persistent_table": "zchild",
+        "draft_table": "ZCHILD_D",
+        "etag_master": "LocalLastChangedAt",
+        "lock_dependent_by": "_Root",
+        "authorization_dependent_by": "_Root",
+        "late_numbering": true,
+        "update_enabled": true,
+        "delete_enabled": true,
+        "parent_association": "_Root"
+      }
+    ]
+  }
+}
+```
+
+#### 1.3 UI Annotations Context 생성
+
+**파일**: `context/ui_annotations_context.json`
+
+```json
+{
+  "ui": {
+    "entity_name": "ZC_ROOT",
+    "list_report": {
+      "columns": [
+        {
+          "field": "StringProperty",
+          "position": 10,
+          "importance": "HIGH"
+        },
+        {
+          "field": "FieldWithPrice",
+          "position": 20,
+          "importance": "HIGH"
+        },
+        {
+          "field": "ContactID",
+          "position": 30,
+          "importance": "MEDIUM"
+        },
+        {
+          "field": "CriticalityCode",
+          "position": 40,
+          "importance": "HIGH",
+          "criticality": "CriticalityCode"
+        }
+      ],
+      "filters": [
+        {
+          "field": "Country",
+          "position": 10
+        },
+        {
+          "field": "CriticalityCode",
+          "position": 20
+        },
+        {
+          "field": "ValidFrom",
+          "position": 30
+        },
+        {
+          "field": "ValidTo",
+          "position": 40
+        }
+      ]
+    },
+    "object_page": {
+      "header": {
+        "type_name": "Root",
+        "type_name_plural": "Roots",
+        "title": "StringProperty",
+        "description": "Description",
+        "image_url": "ImageUrl"
+      },
+      "facets": [
+        {
+          "id": "GeneralInfo",
+          "purpose": "STANDARD",
+          "type": "FIELDGROUP_REFERENCE",
+          "label": "General Information",
+          "position": 10,
+          "target_qualifier": "GeneralInfo"
+        },
+        {
+          "id": "ContactDetails",
+          "purpose": "STANDARD",
+          "type": "FIELDGROUP_REFERENCE",
+          "label": "Contact Details",
+          "position": 20,
+          "target_qualifier": "ContactDetails"
+        },
+        {
+          "id": "ChildItems",
+          "purpose": "STANDARD",
+          "type": "LINEITEM_REFERENCE",
+          "label": "Child Items",
+          "position": 30,
+          "target_element": "_Child"
+        }
+      ],
+      "field_groups": [
+        {
+          "qualifier": "GeneralInfo",
+          "fields": [
+            {
+              "field": "StringProperty",
+              "position": 10,
+              "importance": "HIGH"
+            },
+            {
+              "field": "FieldWithPrice",
+              "position": 20,
+              "importance": "HIGH"
+            },
+            {
+              "field": "FieldWithQuantity",
+              "position": 30,
+              "importance": "MEDIUM"
+            }
+          ]
+        },
+        {
+          "qualifier": "ContactDetails",
+          "fields": [
+            {
+              "field": "ContactID",
+              "position": 10,
+              "importance": "HIGH"
+            },
+            {
+              "field": "Email",
+              "position": 20,
+              "importance": "HIGH"
+            },
+            {
+              "field": "Telephone",
+              "position": 30,
+              "importance": "MEDIUM"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
+```
+
+### 2. 템플릿 실행 방법
+
+#### 2.1 MCP 도구를 통한 실행
+
+**Option 1: 전체 RAP 프로그램 생성**
+
+```python
+# MCP Tool: generate_full_rap_program
+{
+  "requirements": "수집된 요구사항 전체 텍스트",
+  "naming_prefix": "Z_",
+  "scenario": "managed",
+  "include_uuid_key": true,
+  "include_audit_fields": true,
+  "include_validations": true,
+  "include_actions": ["copyInstance", "changeProgress", "changeCriticality"],
+  "app_type": "list_report",
+  "binding_type": "odata_v4_ui"
+}
+```
+
+**Option 2: 개별 아티팩트 생성**
+
+```python
+# Step 1: Table Definition 생성
+# MCP Tool: generate_table_design
+{
+  "requirements": "Root 엔티티 요구사항",
+  "table_name": "ZROOT",
+  "naming_prefix": "Z_",
+  "include_uuid_key": true,
+  "include_audit_fields": true
+}
+
+# Step 2: CDS Views 생성
+# MCP Tool: generate_cds_views
+{
+  "table_design": {
+    # generate_table_design의 출력 사용
+  },
+  "view_type": "both",  # interface, consumption, both
+  "include_ui_annotations": true,
+  "include_value_help": true,
+  "associations": [
+    {
+      "alias": "_Contact",
+      "target": "/DMO/FSA_I_Contact",
+      "cardinality": "0..1",
+      "on_condition": "$projection.ContactID = _Contact.ID"
+    }
+  ]
+}
+
+# Step 3: Behavior Definition 생성
+# MCP Tool: generate_behavior_definition
+{
+  "cds_view": {
+    # generate_cds_views의 출력 사용
+  },
+  "scenario": "managed",
+  "include_validations": true,
+  "include_determinations": true,
+  "include_actions": true,
+  "requirements": {
+    "validations": [...],
+    "determinations": [...],
+    "actions": [...]
+  }
+}
+
+# Step 4: Behavior Implementation 생성
+# MCP Tool: generate_behavior_implementation
+{
+  "behavior_definition": {
+    # generate_behavior_definition의 출력 사용
+  },
+  "include_method_implementations": true
+}
+
+# Step 5: Service Definition 생성
+# MCP Tool: generate_service_definition
+{
+  "cds_views": [
+    # generate_cds_views의 출력 배열
+  ],
+  "service_name": "Z_ROOT_SERVICE",
+  "description": "Root Service",
+  "expose_associations": true
+}
+
+# Step 6: Service Binding 생성
+# MCP Tool: generate_service_binding
+{
+  "service_definition": {
+    # generate_service_definition의 출력 사용
+  },
+  "binding_type": "odata_v4_ui",
+  "app_type": "list_report",
+  "binding_name": "Z_ROOT_SERVICE_UI"
+}
+```
+
+#### 2.2 Python 스크립트를 통한 실행
+
+**파일**: `generate_rap_app.py`
+
+```python
+import json
+from src.tools.template_manager import TemplateManager
+
+# Context 데이터 로드
+with open('context/root_entity_context.json', 'r') as f:
+    entity_context = json.load(f)
+
+with open('context/behavior_context.json', 'r') as f:
+    behavior_context = json.load(f)
+
+# Template Manager 초기화
+tm = TemplateManager(base_template_dir='templates')
+
+# 1. Root View 생성
+root_view = tm.render_template('cds/root_view.cds.j2', entity_context)
+with open('output/ZR_ROOT.ddls', 'w') as f:
+    f.write(root_view)
+
+# 2. Consumption View 생성
+consumption_view = tm.render_template('cds/consumption_view.cds.j2', entity_context)
+with open('output/ZC_ROOT.ddls', 'w') as f:
+    f.write(consumption_view)
+
+# 3. Behavior Definition 생성
+behavior_def = tm.render_template('behavior/behavior_definition.bdef.j2', behavior_context)
+with open('output/ZR_ROOT.bdef', 'w') as f:
+    f.write(behavior_def)
+
+# 4. Behavior Implementation 생성
+behavior_impl = tm.render_template('behavior/behavior_implementation.abap.j2', behavior_context)
+with open('output/ZBP_R_ROOT.abap', 'w') as f:
+    f.write(behavior_impl)
+
+print("✓ All artifacts generated successfully!")
+```
+
+#### 2.3 CLI를 통한 실행
+
+```bash
+# 전체 RAP 프로그램 생성
+python -m src.tools.generate_full_rap \
+  --requirements "requirements.txt" \
+  --prefix "Z_" \
+  --scenario "managed" \
+  --output-dir "output/"
+
+# 개별 아티팩트 생성
+python -m src.tools.generate_cds_views \
+  --context "context/root_entity_context.json" \
+  --view-type "both" \
+  --output-dir "output/"
+```
+
+### 3. 생성된 코드 검증
+
+#### 3.1 구문 검증
+
+```python
+# MCP Tool: validate_generated_code
+{
+  "code": "생성된 CDS View 코드",
+  "code_type": "cds_view",
+  "check_best_practices": true
+}
+```
+
+**검증 항목**:
+
+- Jinja2 구문 오류
+- SAP RAP 네이밍 컨벤션
+- 필수 어노테이션 존재 여부
+- Association/Composition 구문
+- Field mapping 정확성
+
+#### 3.2 Fiori Feature Showcase와 비교
+
+**비교 체크리스트**:
+
+- [ ] 모든 주요 어노테이션 포함 (`@VDM.viewType`, `@ObjectModel`, `@Semantics` 등)
+- [ ] Value Help 정의 정확성 (additionalBinding, usage)
+- [ ] Side Effects 정의 완전성
+- [ ] Behavior 패턴 일치 (strict mode, features control)
+- [ ] Draft 지원 구문 정확성
+- [ ] Association/Composition 구조 일치
+
+#### 3.3 수동 검증
+
+```bash
+# 1. 생성된 파일 목록 확인
+ls -la output/
+
+# 2. 각 파일 내용 확인
+cat output/ZR_ROOT.ddls
+cat output/ZC_ROOT.ddls
+cat output/ZR_ROOT.bdef
+cat output/ZBP_R_ROOT.abap
+
+# 3. Fiori Feature Showcase 예제와 비교
+diff output/ZR_ROOT.ddls abap-platform-fiori-feature-showcase/src/...
+```
+
+### 4. ABAP 시스템 배포
+
+#### 4.1 abapGit을 통한 배포
+
+```bash
+# 1. abapGit 저장소 생성
+# 2. 생성된 파일을 저장소에 복사
+cp output/* abapgit-repo/src/
+
+# 3. abapGit에서 Pull 실행
+# 4. 활성화 및 테스트
+```
+
+#### 4.2 ADT (ABAP Development Tools)를 통한 배포
+
+1. Eclipse ADT에서 프로젝트 열기
+2. 생성된 파일을 해당 패키지에 복사
+3. 각 아티팩트 활성화
+4. Service Binding 게시
+5. Fiori Elements 앱 미리보기
+
+### 5. 테스트 및 검증
+
+#### 5.1 기능 테스트
+
+- [ ] List Report 화면 로드
+- [ ] 필터 동작 확인
+- [ ] Value Help 동작 확인
+- [ ] Object Page 네비게이션
+- [ ] CRUD 작업 (Create, Read, Update, Delete)
+- [ ] Draft 기능 (Edit, Save, Activate, Discard)
+- [ ] Validations 실행 확인
+- [ ] Determinations 실행 확인
+- [ ] Actions 실행 확인
+- [ ] Side Effects 동작 확인
+
+#### 5.2 성능 테스트
+
+- [ ] 대량 데이터 로드 시간
+- [ ] 검색 응답 시간
+- [ ] Value Help 응답 시간
+- [ ] Draft 저장 시간
+
+#### 5.3 보안 테스트
+
+- [ ] 권한 체크 동작 확인
+- [ ] 필드 레벨 권한 확인
+- [ ] 액션 레벨 권한 확인
+- [ ] 인스턴스 기반 권한 확인
+
+---
+
+## 참고 자료
+
+### SAP 공식 문서
+
+- [SAP RAP100 Workshop](https://github.com/SAP-samples/abap-platform-rap100)
+- [SAP RAP110 Workshop](https://github.com/SAP-samples/abap-platform-rap110)
+- [SAP Fiori Feature Showcase](https://github.com/SAP-samples/abap-platform-fiori-feature-showcase)
+
+### 프로젝트 문서
+
+- [Template README](../README.md)
+- [Pattern Comparison](./pattern_comparison.md)
+- [SAP Official Patterns](./sap_official_patterns.md)
+- [Fiori Feature Showcase Patterns](./fiori_feature_showcase_patterns.md)
+
+### 예제
+
+- [Full Program Example](../../examples/generate_full_program_example.md)
+- [CDS Generator Example](../../examples/cds_generator_example.py)
+- [Behavior Generator Example](../../examples/generate_behavior_example.md)
+
+---
+
+**문서 작성일**: 2025-10-20  
+**작성자**: Kiro AI Assistant  
+**버전**: 1.0

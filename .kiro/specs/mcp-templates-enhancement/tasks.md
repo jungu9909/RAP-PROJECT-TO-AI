@@ -874,13 +874,13 @@
   - Step-by-step 요구사항 수집 프로세스 문서화
   - _Requirements: 10.3, 10.4, 10.7_
 
-- [ ] 25.1 가이드 문서 구조 작성
+- [x] 25.1 가이드 문서 구조 작성
 
   - templates/docs/requirements_gathering_guide.md 생성
   - 5단계 구조 정의 (엔티티 식별 → UI → 비즈니스 로직 → 데이터 모델 → 권한)
   - _Requirements: 10.3_
 
-- [ ] 25.2 Step 1: 비즈니스 엔티티 식별 가이드
+- [x] 25.2 Step 1: 비즈니스 엔티티 식별 가이드
 
   - 주요 엔티티 식별 질문 템플릿
   - 엔티티 타입 구분 (마스터/트랜잭션)
@@ -888,7 +888,7 @@
   - Fiori Feature Showcase 예제 포함
   - _Requirements: 10.3, 10.4_
 
-- [ ] 25.3 Step 2: UI 요구사항 수집 가이드
+- [x] 25.3 Step 2: UI 요구사항 수집 가이드
 
   - List Report 요구사항 질문 템플릿 (컬럼, 필터, 액션)
   - Object Page 요구사항 질문 템플릿 (섹션, 필드 그룹, 헤더)
@@ -896,7 +896,7 @@
   - Context 데이터 매핑
   - _Requirements: 10.3, 10.4_
 
-- [ ] 25.4 Step 3: 비즈니스 로직 요구사항 가이드
+- [x] 25.4 Step 3: 비즈니스 로직 요구사항 가이드
 
   - Validations 질문 템플릿
   - Determinations 질문 템플릿
@@ -905,7 +905,7 @@
   - Fiori Feature Showcase 예제 포함
   - _Requirements: 10.3, 10.4_
 
-- [ ] 25.5 Step 4: 데이터 모델 요구사항 가이드
+- [x] 25.5 Step 4: 데이터 모델 요구사항 가이드
 
   - 필드 정의 질문 템플릿 (Key, Business, ABP)
   - Value Help 요구사항 질문 템플릿
@@ -914,7 +914,7 @@
   - Fiori Feature Showcase 예제 포함
   - _Requirements: 10.3, 10.4_
 
-- [ ] 25.6 Step 5: 권한 및 보안 요구사항 가이드
+- [x] 25.6 Step 5: 권한 및 보안 요구사항 가이드
 
   - 필드 레벨 권한 질문 템플릿
   - 액션 레벨 권한 질문 템플릿
@@ -923,7 +923,7 @@
   - Fiori Feature Showcase 예제 포함
   - _Requirements: 10.3, 10.4_
 
-- [ ] 25.7 가이드 체크리스트 및 다음 단계
+- [x] 25.7 가이드 체크리스트 및 다음 단계
 
   - 전체 체크리스트 작성
   - 생성될 아티팩트 목록
