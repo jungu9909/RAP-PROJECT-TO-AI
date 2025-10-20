@@ -851,7 +851,7 @@
   - behavior_definition.bdef.j2 개선
   - _Requirements: 10.2, 10.5_
 
-- [ ] 24.8 CDS View 고급 패턴 통합
+- [x] 24.8 CDS View 고급 패턴 통합
 
   - @ObjectModel.semanticKey 지원 강화
   - @ObjectModel.foreignKey.association 지원

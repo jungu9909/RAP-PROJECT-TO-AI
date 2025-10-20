@@ -1,5 +1,8 @@
 @AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: '{{ entity.description }}'
+{% if entity.semantic_key %}
+@ObjectModel.semanticKey: [{% for key in entity.semantic_key %}'{{ key }}'{% if not loop.last %}, {% endif %}{% endfor %}]
+{% endif %}
 define root view entity {{ entity.view_name }}
   as select from {{ entity.table_name }}
 {% if entity.associations %}
@@ -11,6 +14,22 @@ define root view entity {{ entity.view_name }}
 {
 {% for field in entity.fields %}
 {% if field.consumption_value_help %}
+{# Support for multiple value helps with qualifiers #}
+{% if field.consumption_value_help is iterable and field.consumption_value_help is not mapping %}
+  @Consumption.valueHelpDefinition: [
+{% for vh in field.consumption_value_help %}
+    { entity: { name: '{{ vh.entity }}', element: '{{ vh.element }}' }{% if vh.label %},
+      label: '{{ vh.label }}'{% endif %}{% if vh.qualifier %},
+      qualifier: '{{ vh.qualifier }}'{% endif %}{% if vh.use_for_validation %},
+      useForValidation: true{% endif %}{% if vh.additional_binding %},
+      additionalBinding: [{% for binding in vh.additional_binding %}{ element: '{{ binding.element }}',
+                                localElement: '{{ binding.local_element }}'{% if binding.usage %},
+                                usage: #{{ binding.usage }}{% endif %} }{% if not loop.last %},
+                          {% endif %}{% endfor %}]{% endif %} }{% if not loop.last %},{% endif %}
+{% endfor %}
+  ]
+{% else %}
+{# Single value help (backward compatibility) #}
   @Consumption.valueHelpDefinition: [{ entity: { name: '{{ field.consumption_value_help.entity }}', element: '{{ field.consumption_value_help.element }}' }{% if field.consumption_value_help.label %},
                                        label: '{{ field.consumption_value_help.label }}'{% endif %}{% if field.consumption_value_help.qualifier %},
                                        qualifier: '{{ field.consumption_value_help.qualifier }}'{% endif %}{% if field.consumption_value_help.use_for_validation %},
@@ -19,6 +38,7 @@ define root view entity {{ entity.view_name }}
                                                                  localElement: '{{ binding.local_element }}'{% if binding.usage %},
                                                                  usage: #{{ binding.usage }}{% endif %} }{% if not loop.last %},
                                                            {% endif %}{% endfor %}]{% endif %} }]
+{% endif %}
 {% endif %}
 {% if field.object_model_foreign_key %}
   @ObjectModel.foreignKey.association: '{{ field.object_model_foreign_key.association }}'
@@ -38,7 +58,11 @@ define root view entity {{ entity.view_name }}
 {% if field.semantics_timezone_reference %}
   @Semantics.timeZoneReference: '{{ field.semantics_timezone_reference.field }}'
 {% endif %}
+{% if field.cast_preserving_type %}
+  cast ( {{ field.cast_preserving_type.source_field }} as {{ field.cast_preserving_type.target_type }} preserving type ) as {{ field.cds_name }}{% if field.description %}, // {{ field.description }}{% endif %}
+{% else %}
   {% if field.is_key %}key {% endif %}{{ field.source_name }} as {{ field.cds_name }}{% if field.description %}, // {{ field.description }}{% endif %}
+{% endif %}
 {% endfor %}
 {% if entity.associations %}
   
