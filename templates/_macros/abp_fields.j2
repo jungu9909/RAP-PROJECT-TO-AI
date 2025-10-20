@@ -1,0 +1,294 @@
+{#
+  ABP (ABAP Programming Model) Standard Fields Macro Library
+  
+  Purpose: Reusable patterns for standard ABP audit fields in SAP RAP CDS views
+  
+  Based on: zsport project pattern analysis and SAP RAP standards
+  
+  Standard ABP Fields:
+    - CREATED_BY: User who created the record (ABP_CREATION_USER)
+    - CREATED_AT: Timestamp when record was created (ABP_CREATION_TSTMPL)
+    - LOCAL_LAST_CHANGED_BY: User who last changed the record locally (ABP_LOCINST_LASTCHANGE_USER)
+    - LOCAL_LAST_CHANGED_AT: Timestamp of last local change (ABP_LOCINST_LASTCHANGE_TSTMPL)
+    - LAST_CHANGED_AT: Timestamp of last change (ABP_LASTCHANGE_TSTMPL)
+  
+  Available Macros:
+    - abp_fields: All 5 standard ABP fields with semantics annotations
+    - abp_created_by: Created by user field
+    - abp_created_at: Created at timestamp field
+    - abp_local_last_changed_by: Local last changed by user field
+    - abp_local_last_changed_at: Local last changed at timestamp field
+    - abp_last_changed_at: Last changed at timestamp field
+    - abp_fields_list: Generate ABP fields from a list configuration
+#}
+
+{#
+  Complete ABP Fields Macro
+  
+  Usage:
+    {{ abp_fields() }}
+  
+  Output:
+    @Semantics.user.createdBy: true
+    created_by as CreatedBy,
+    @Semantics.systemDateTime.createdAt: true
+    created_at as CreatedAt,
+    @Semantics.user.lastChangedBy: true
+    local_last_changed_by as LocalLastChangedBy,
+    @Semantics.systemDateTime.localInstanceLastChangedAt: true
+    local_last_changed_at as LocalLastChangedAt,
+    @Semantics.systemDateTime.lastChangedAt: true
+    last_changed_at as LastChangedAt
+#}
+{%- macro abp_fields(
+  source_prefix='',
+  cds_prefix='',
+  include_comma=false
+) -%}
+@Semantics.user.createdBy: true
+{{ source_prefix }}created_by as {{ cds_prefix }}CreatedBy,
+@Semantics.systemDateTime.createdAt: true
+{{ source_prefix }}created_at as {{ cds_prefix }}CreatedAt,
+@Semantics.user.lastChangedBy: true
+{{ source_prefix }}local_last_changed_by as {{ cds_prefix }}LocalLastChangedBy,
+@Semantics.systemDateTime.localInstanceLastChangedAt: true
+{{ source_prefix }}local_last_changed_at as {{ cds_prefix }}LocalLastChangedAt,
+@Semantics.systemDateTime.lastChangedAt: true
+{{ source_prefix }}last_changed_at as {{ cds_prefix }}LastChangedAt{% if include_comma %},{% endif %}
+{%- endmacro -%}
+
+
+{#
+  Created By Field Macro
+  
+  Usage:
+    {{ abp_created_by() }}
+  
+  Output:
+    @Semantics.user.createdBy: true
+    created_by as CreatedBy
+#}
+{%- macro abp_created_by(
+  source_name='created_by',
+  cds_name='CreatedBy',
+  include_comma=false
+) -%}
+@Semantics.user.createdBy: true
+{{ source_name }} as {{ cds_name }}{% if include_comma %},{% endif %}
+{%- endmacro -%}
+
+{#
+  Created At Field Macro
+  
+  Usage:
+    {{ abp_created_at() }}
+  
+  Output:
+    @Semantics.systemDateTime.createdAt: true
+    created_at as CreatedAt
+#}
+{%- macro abp_created_at(
+  source_name='created_at',
+  cds_name='CreatedAt',
+  include_comma=false
+) -%}
+@Semantics.systemDateTime.createdAt: true
+{{ source_name }} as {{ cds_name }}{% if include_comma %},{% endif %}
+{%- endmacro -%}
+
+{#
+  Local Last Changed By Field Macro
+  
+  Usage:
+    {{ abp_local_last_changed_by() }}
+  
+  Output:
+    @Semantics.user.lastChangedBy: true
+    local_last_changed_by as LocalLastChangedBy
+#}
+{%- macro abp_local_last_changed_by(
+  source_name='local_last_changed_by',
+  cds_name='LocalLastChangedBy',
+  include_comma=false
+) -%}
+@Semantics.user.lastChangedBy: true
+{{ source_name }} as {{ cds_name }}{% if include_comma %},{% endif %}
+{%- endmacro -%}
+
+{#
+  Local Last Changed At Field Macro
+  
+  Usage:
+    {{ abp_local_last_changed_at() }}
+  
+  Output:
+    @Semantics.systemDateTime.localInstanceLastChangedAt: true
+    local_last_changed_at as LocalLastChangedAt
+#}
+{%- macro abp_local_last_changed_at(
+  source_name='local_last_changed_at',
+  cds_name='LocalLastChangedAt',
+  include_comma=false
+) -%}
+@Semantics.systemDateTime.localInstanceLastChangedAt: true
+{{ source_name }} as {{ cds_name }}{% if include_comma %},{% endif %}
+{%- endmacro -%}
+
+{#
+  Last Changed At Field Macro
+  
+  Usage:
+    {{ abp_last_changed_at() }}
+  
+  Output:
+    @Semantics.systemDateTime.lastChangedAt: true
+    last_changed_at as LastChangedAt
+#}
+{%- macro abp_last_changed_at(
+  source_name='last_changed_at',
+  cds_name='LastChangedAt',
+  include_comma=false
+) -%}
+@Semantics.systemDateTime.lastChangedAt: true
+{{ source_name }} as {{ cds_name }}{% if include_comma %},{% endif %}
+{%- endmacro -%}
+
+
+{#
+  ABP Fields with Custom Naming
+  
+  Usage:
+    {{ abp_fields_custom(
+      created_by_source='created_by',
+      created_by_cds='CreatedBy',
+      created_at_source='created_at',
+      created_at_cds='CreatedAt',
+      local_last_changed_by_source='local_last_changed_by',
+      local_last_changed_by_cds='LocalLastChangedBy',
+      local_last_changed_at_source='local_last_changed_at',
+      local_last_changed_at_cds='LocalLastChangedAt',
+      last_changed_at_source='last_changed_at',
+      last_changed_at_cds='LastChangedAt'
+    ) }}
+  
+  This macro allows full customization of field names for special cases
+#}
+{%- macro abp_fields_custom(
+  created_by_source='created_by',
+  created_by_cds='CreatedBy',
+  created_at_source='created_at',
+  created_at_cds='CreatedAt',
+  local_last_changed_by_source='local_last_changed_by',
+  local_last_changed_by_cds='LocalLastChangedBy',
+  local_last_changed_at_source='local_last_changed_at',
+  local_last_changed_at_cds='LocalLastChangedAt',
+  last_changed_at_source='last_changed_at',
+  last_changed_at_cds='LastChangedAt',
+  include_comma=false
+) -%}
+{{ abp_created_by(created_by_source, created_by_cds, include_comma=true) }}
+{{ abp_created_at(created_at_source, created_at_cds, include_comma=true) }}
+{{ abp_local_last_changed_by(local_last_changed_by_source, local_last_changed_by_cds, include_comma=true) }}
+{{ abp_local_last_changed_at(local_last_changed_at_source, local_last_changed_at_cds, include_comma=true) }}
+{{ abp_last_changed_at(last_changed_at_source, last_changed_at_cds, include_comma=include_comma) }}
+{%- endmacro -%}
+
+{#
+  ABP Fields for Draft Tables (No Underscore Naming)
+  
+  Usage:
+    {{ abp_fields_draft() }}
+  
+  Output:
+    @Semantics.user.createdBy: true
+    CreatedBy as CreatedBy,
+    @Semantics.systemDateTime.createdAt: true
+    CreatedAt as CreatedAt,
+    @Semantics.user.lastChangedBy: true
+    LocalLastChangedBy as LocalLastChangedBy,
+    @Semantics.systemDateTime.localInstanceLastChangedAt: true
+    LocalLastChangedAt as LocalLastChangedAt,
+    @Semantics.systemDateTime.lastChangedAt: true
+    LastChangedAt as LastChangedAt
+  
+  Note: Draft tables use PascalCase without underscores for field names
+#}
+{%- macro abp_fields_draft(include_comma=false) -%}
+@Semantics.user.createdBy: true
+CreatedBy as CreatedBy,
+@Semantics.systemDateTime.createdAt: true
+CreatedAt as CreatedAt,
+@Semantics.user.lastChangedBy: true
+LocalLastChangedBy as LocalLastChangedBy,
+@Semantics.systemDateTime.localInstanceLastChangedAt: true
+LocalLastChangedAt as LocalLastChangedAt,
+@Semantics.systemDateTime.lastChangedAt: true
+LastChangedAt as LastChangedAt{% if include_comma %},{% endif %}
+{%- endmacro -%}
+
+{#
+  ABP Fields Comment Block
+  
+  Usage:
+    {{ abp_fields_comment() }}
+  
+  Output:
+    /* ABP Standard Fields */
+#}
+{%- macro abp_fields_comment() -%}
+
+/* ABP Standard Fields */
+{%- endmacro -%}
+
+{#
+  ABP Fields with Comment
+  
+  Usage:
+    {{ abp_fields_with_comment() }}
+  
+  Output:
+    /* ABP Standard Fields */
+    @Semantics.user.createdBy: true
+    created_by as CreatedBy,
+    ...
+#}
+{%- macro abp_fields_with_comment(
+  source_prefix='',
+  cds_prefix='',
+  include_comma=false
+) -%}
+{{ abp_fields_comment() }}
+{{ abp_fields(source_prefix=source_prefix, cds_prefix=cds_prefix, include_comma=include_comma) }}
+{%- endmacro -%}
+
+{#
+  Generate ABP Fields from List Configuration
+  
+  Usage:
+    {{ abp_fields_list([
+      {'type': 'created_by', 'source': 'created_by', 'cds': 'CreatedBy'},
+      {'type': 'created_at', 'source': 'created_at', 'cds': 'CreatedAt'},
+      {'type': 'local_last_changed_by', 'source': 'local_last_changed_by', 'cds': 'LocalLastChangedBy'},
+      {'type': 'local_last_changed_at', 'source': 'local_last_changed_at', 'cds': 'LocalLastChangedAt'},
+      {'type': 'last_changed_at', 'source': 'last_changed_at', 'cds': 'LastChangedAt'}
+    ]) }}
+  
+  This macro allows selective inclusion of ABP fields
+#}
+{%- macro abp_fields_list(fields) -%}
+{%- for field in fields %}
+{%- if field.type == 'created_by' %}
+{{ abp_created_by(field.source, field.cds, include_comma=(not loop.last)) }}
+{%- elif field.type == 'created_at' %}
+{{ abp_created_at(field.source, field.cds, include_comma=(not loop.last)) }}
+{%- elif field.type == 'local_last_changed_by' %}
+{{ abp_local_last_changed_by(field.source, field.cds, include_comma=(not loop.last)) }}
+{%- elif field.type == 'local_last_changed_at' %}
+{{ abp_local_last_changed_at(field.source, field.cds, include_comma=(not loop.last)) }}
+{%- elif field.type == 'last_changed_at' %}
+{{ abp_last_changed_at(field.source, field.cds, include_comma=(not loop.last)) }}
+{%- endif %}
+{%- if not loop.last %}
+{% endif %}
+{%- endfor %}
+{%- endmacro -%}

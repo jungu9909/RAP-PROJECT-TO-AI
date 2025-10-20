@@ -1,0 +1,212 @@
+{
+  "entity": {
+    "view_name": "ZR_SAMPLE_ENTITY",
+    "description": "Sample Entity with Advanced Value Help Patterns",
+    "table_name": "zsample_entity",
+    "vdm_type": "TRANSACTIONAL",
+    "access_control": "#CHECK",
+    "semantic_key": ["EntityID"],
+    "fields": [
+      {
+        "source_name": "entity_id",
+        "cds_name": "EntityID",
+        "is_key": true,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 10,
+        "description": "Entity ID"
+      },
+      {
+        "source_name": "contact_id",
+        "cds_name": "ContactID",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 10,
+        "description": "Contact ID with Dependent Filter",
+        "consumption_value_help": {
+          "entity": "/DMO/FSA_I_Contact",
+          "element": "ID",
+          "label": "Contacts",
+          "additional_binding": [
+            {
+              "element": "Country",
+              "local_element": "Country",
+              "usage": "FILTER"
+            }
+          ]
+        }
+      },
+      {
+        "source_name": "country",
+        "cds_name": "Country",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 3,
+        "description": "Country with Collective Value Help",
+        "consumption_value_help": {
+          "entity": "/DMO/FSA_D_CountryCVH",
+          "element": "Country",
+          "additional_binding": [
+            {
+              "element": "Region",
+              "local_element": "Region"
+            }
+          ]
+        }
+      },
+      {
+        "source_name": "region",
+        "cds_name": "Region",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 3,
+        "description": "Region with useForValidation",
+        "consumption_value_help": {
+          "entity": "I_RegionVH",
+          "element": "Region",
+          "qualifier": "RegionValueHelp",
+          "use_for_validation": true,
+          "additional_binding": [
+            {
+              "element": "Country",
+              "local_element": "Country"
+            }
+          ]
+        }
+      },
+      {
+        "source_name": "criticality_code",
+        "cds_name": "CriticalityCode",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 1,
+        "description": "Criticality Code with Result Binding",
+        "consumption_value_help": {
+          "entity": "/DMO/FSA_I_Criticality",
+          "element": "Code",
+          "additional_binding": [
+            {
+              "element": "Name",
+              "local_element": "FieldWithCriticality",
+              "usage": "RESULT"
+            }
+          ]
+        }
+      },
+      {
+        "source_name": "field_with_criticality",
+        "cds_name": "FieldWithCriticality",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 40,
+        "description": "Field populated by collective value help"
+      },
+      {
+        "source_name": "currency",
+        "cds_name": "Currency",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CUKY",
+        "length": 5,
+        "description": "Currency with simple value help",
+        "consumption_value_help": {
+          "entity": "I_CurrencyStdVH",
+          "element": "Currency"
+        }
+      },
+      {
+        "source_name": "uom",
+        "cds_name": "Uom",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "UNIT",
+        "length": 3,
+        "description": "Unit of Measure",
+        "consumption_value_help": {
+          "entity": "I_UnitOfMeasureStdVH",
+          "element": "UnitOfMeasure"
+        }
+      },
+      {
+        "source_name": "navigation_id",
+        "cds_name": "NavigationID",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 10,
+        "description": "Navigation ID with foreign key",
+        "consumption_value_help": {
+          "entity": "/DMO/FSA_I_Navigation",
+          "element": "ID"
+        },
+        "object_model_foreign_key": {
+          "association": "_Navigation"
+        }
+      }
+    ],
+    "associations": [
+      {
+        "cardinality": "0..1",
+        "target": "/DMO/FSA_I_Contact",
+        "alias": "_Contact",
+        "source_field": "ContactID",
+        "target_field": "ID",
+        "conditions": []
+      },
+      {
+        "cardinality": "0..1",
+        "target": "I_Country",
+        "alias": "_Country",
+        "source_field": "Country",
+        "target_field": "Country",
+        "conditions": []
+      },
+      {
+        "cardinality": "0..1",
+        "target": "I_Region",
+        "alias": "_Region",
+        "source_field": "Region",
+        "target_field": "Region",
+        "conditions": []
+      },
+      {
+        "cardinality": "0..1",
+        "target": "/DMO/FSA_I_Criticality",
+        "alias": "_Criticality",
+        "source_field": "CriticalityCode",
+        "target_field": "Code",
+        "conditions": []
+      },
+      {
+        "cardinality": "0..1",
+        "target": "I_Currency",
+        "alias": "_Currency",
+        "source_field": "Currency",
+        "target_field": "Currency",
+        "conditions": []
+      },
+      {
+        "cardinality": "0..1",
+        "target": "I_UnitOfMeasure",
+        "alias": "_UoM",
+        "source_field": "Uom",
+        "target_field": "UnitOfMeasure",
+        "conditions": []
+      },
+      {
+        "cardinality": "0..1",
+        "target": "/DMO/FSA_I_Navigation",
+        "alias": "_Navigation",
+        "source_field": "NavigationID",
+        "target_field": "ID",
+        "conditions": []
+      }
+    ],
+    "include_abp_fields": true
+  }
+}

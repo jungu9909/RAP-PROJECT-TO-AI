@@ -1,8 +1,11 @@
 @AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: '{{ entity.description }}'
 @Metadata.allowExtensions: true
-{% if entity.search_enabled %}
+{% if entity.search %}
 @Search.searchable: true
+{% endif %}
+{% if entity.semantic_key %}
+@ObjectModel.semanticKey: [{% for key in entity.semantic_key %}'{{ key }}'{% if not loop.last %}, {% endif %}{% endfor %}]
 {% endif %}
 define root view entity {{ entity.view_name }}
 {% if entity.provider_contract %}
@@ -16,12 +19,15 @@ define root view entity {{ entity.view_name }}
 {% endif %}
 {% if field.large_object %}
   @Semantics.largeObject: {
-    mimeType: '{{ field.large_object.mime_type_field }}',
-    fileName: '{{ field.large_object.file_name_field }}',
 {% if field.large_object.acceptable_mime_types %}
     acceptableMimeTypes: [{% for mime in field.large_object.acceptable_mime_types %}'{{ mime }}'{% if not loop.last %}, {% endif %}{% endfor %}],
 {% endif %}
-    contentDispositionPreference: #{{ field.large_object.content_disposition|default('ATTACHMENT') }}
+{% if field.large_object.cache_control_max_age %}
+    cacheControl.maxAge: #{{ field.large_object.cache_control_max_age }},
+{% endif %}
+    contentDispositionPreference: #{{ field.large_object.content_disposition|default('ATTACHMENT') }},
+    fileName: '{{ field.large_object.file_name_field }}',
+    mimeType: '{{ field.large_object.mime_type_field }}'
   }
 {% endif %}
 {% if field.semantics_mime_type %}
@@ -31,20 +37,20 @@ define root view entity {{ entity.view_name }}
   @ObjectModel.text.element: ['{{ field.object_model_text.element }}']
 {% endif %}
 {% if field.consumption_value_help %}
-  @Consumption.valueHelpDefinition: [ {
-    entity: {
-      name: '{{ field.consumption_value_help.entity }}',
-      element: '{{ field.consumption_value_help.element }}'
-    }{% if field.consumption_value_help.use_for_validation %},
-    useForValidation: true{% endif %}
-
-  } ]
+  @Consumption.valueHelpDefinition: [{ entity: { name: '{{ field.consumption_value_help.entity }}', element: '{{ field.consumption_value_help.element }}' }{% if field.consumption_value_help.label %},
+                                       label: '{{ field.consumption_value_help.label }}'{% endif %}{% if field.consumption_value_help.qualifier %},
+                                       qualifier: '{{ field.consumption_value_help.qualifier }}'{% endif %}{% if field.consumption_value_help.use_for_validation %},
+                                       useForValidation: true{% endif %}{% if field.consumption_value_help.additional_binding %},
+                                       additionalBinding: [{% for binding in field.consumption_value_help.additional_binding %}{ element: '{{ binding.element }}',
+                                                                 localElement: '{{ binding.local_element }}'{% if binding.usage %},
+                                                                 usage: #{{ binding.usage }}{% endif %} }{% if not loop.last %},
+                                                           {% endif %}{% endfor %}]{% endif %} }]
 {% endif %}
-{% if field.search_default_element %}
-  @Search.defaultSearchElement: true
-{% if field.search_fuzziness_threshold %}
-  @Search.fuzzinessThreshold: {{ field.search_fuzziness_threshold }}
+{% if field.object_model_foreign_key %}
+  @ObjectModel.foreignKey.association: '{{ field.object_model_foreign_key.association }}'
 {% endif %}
+{% if field.search %}
+  @Search: { defaultSearchElement: true{% if field.search.fuzziness_threshold %}, fuzzinessThreshold: {{ field.search.fuzziness_threshold }}{% endif %} }
 {% endif %}
 {% if field.virtual_element %}
   @ObjectModel.virtualElementCalculatedBy: '{{ field.virtual_element.calculator_class }}'

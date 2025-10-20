@@ -1,0 +1,62 @@
+{
+  "entity_name": "ZI_PRODUCT",
+  "alias": "PRODUCT",
+  "scenario": "managed",
+  "implementation_class": "ZBP_I_PRODUCT",
+  "validations": [
+    {
+      "name": "validateProductName",
+      "field": "ProductName",
+      "create": true,
+      "update": true,
+      "description": "Validate that product_name is provided",
+      "error_message": "product_name is required"
+    },
+    {
+      "name": "validateProductType",
+      "field": "ProductType",
+      "create": true,
+      "update": true,
+      "description": "Validate that product_type is provided",
+      "error_message": "product_type is required"
+    },
+    {
+      "name": "validatePrice",
+      "field": "Price",
+      "create": true,
+      "update": true,
+      "description": "Validate that price is provided",
+      "error_message": "price is required"
+    }
+  ],
+  "determinations": [
+    {
+      "name": "setDefaultValues",
+      "field": "CreatedAt",
+      "modify": true,
+      "save": false,
+      "create": true,
+      "update": false,
+      "description": "Set default values for new entries"
+    }
+  ],
+  "actions": [
+    {
+      "name": "approve",
+      "internal": false,
+      "parameter": null,
+      "result": null,
+      "description": "Approve product for sale",
+      "update_fields": ""
+    }
+  ],
+  "features": {
+    "create": true,
+    "update": true,
+    "delete": true,
+    "etag": true,
+    "lock": true,
+    "authorization": true,
+    "draft": true
+  }
+}

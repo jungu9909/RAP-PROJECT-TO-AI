@@ -781,3 +781,192 @@
   - RAP110 ZRAP110_R_TRAVELTP_SOL 예제와 비교
   - 생성된 코드가 SAP 공식 패턴 준수 확인
   - _Requirements: 9.1-9.7_
+
+- [ ] 24. SAP Fiori Feature Showcase 패턴 통합
+
+  - Fiori Feature Showcase의 고급 UI 패턴을 템플릿에 반영
+  - _Requirements: 10.1-10.8_
+
+- [x] 24.1 Fiori Feature Showcase 소스 분석
+
+  - abap-platform-fiori-feature-showcase 저장소 분석
+  - /DMO/FSA_R_RootTP, /DMO/FSA_C_RootTP, /DMO/FSA_I_Root 패턴 추출
+  - templates/docs/fiori_feature_showcase_patterns.md 문서 작성
+  - _Requirements: 10.1_
+
+- [x] 24.2 Search 패턴 템플릿 통합
+
+  - consumption_view.cds.j2에 @Search.searchable 지원 추가
+  - @Search.defaultSearchElement 지원
+  - @Search.fuzzinessThreshold 설정 지원
+  - Context 데이터에 search 섹션 추가
+  - _Requirements: 10.2_
+
+- [x] 24.3 Value Help 고급 패턴 통합
+
+  - Dependent Filter 패턴 (additionalBinding with usage: #FILTER)
+  - Collective Value Help 패턴 (additionalBinding with usage: #RESULT)
+  - useForValidation 패턴
+  - Multiple value help with qualifiers
+  - root_view.cds.j2 및 consumption_view.cds.j2 개선
+  - _Requirements: 10.2, 10.6_
+
+- [x] 24.4 Semantic 패턴 템플릿 통합
+
+  - @Semantics.imageUrl 지원
+  - @Semantics.eMail.address 지원
+  - @Semantics.telephone.type 지원
+  - @Semantics.timeZone 및 @Semantics.timeZoneReference 지원
+  - interface_view.cds.j2 및 root_view.cds.j2 개선
+  - _Requirements: 10.2_
+
+- [x] 24.5 Stream (첨부파일) 패턴 개선
+
+  - @Semantics.largeObject 상세 옵션 지원
+  - acceptableMimeTypes 배열 지원
+  - cacheControl.maxAge 설정
+  - contentDispositionPreference 설정
+  - consumption_view.cds.j2 개선
+  - _Requirements: 10.2_
+
+- [x] 24.6 Behavior Definition 고급 패턴 통합
+
+  - strict ( 2 ) 모드 지원
+  - features : instance 동적 제어 강화
+  - default function for create/action/CBA
+  - determine action with validations
+  - deep parameter 지원
+  - result [1] $self 패턴
+  - behavior_definition.bdef.j2 개선
+  - _Requirements: 10.5_
+
+- [-] 24.7 Side Effects 패턴 강화
+
+  - Field affects field 패턴
+  - Field affects entity 패턴
+  - Action affects field 패턴
+  - Action affects permissions 패턴
+  - Determine action affects messages 패턴
+  - $self affects permissions 패턴
+  - behavior_definition.bdef.j2 개선
+  - _Requirements: 10.2, 10.5_
+
+- [ ] 24.8 CDS View 고급 패턴 통합
+
+  - @ObjectModel.semanticKey 지원 강화
+  - @ObjectModel.foreignKey.association 지원
+  - cast with preserving type 패턴
+  - Multiple value help with qualifiers
+  - additionalBinding with usage 지원
+  - interface_view.cds.j2, root_view.cds.j2 개선
+  - _Requirements: 10.6_
+
+- [ ] 24.9 Fiori Feature Showcase 패턴 검증
+
+  - 생성된 코드와 /DMO/FSA_R_RootTP 비교
+  - 모든 주요 어노테이션 포함 여부 확인
+  - Behavior 패턴 일치 여부 확인
+  - Side effects 정의 정확성 확인
+  - _Requirements: 10.8_
+
+- [ ] 25. 사용자 요구사항 수집 가이드 생성
+
+  - Step-by-step 요구사항 수집 프로세스 문서화
+  - _Requirements: 10.3, 10.4, 10.7_
+
+- [ ] 25.1 가이드 문서 구조 작성
+
+  - templates/docs/requirements_gathering_guide.md 생성
+  - 5단계 구조 정의 (엔티티 식별 → UI → 비즈니스 로직 → 데이터 모델 → 권한)
+  - _Requirements: 10.3_
+
+- [ ] 25.2 Step 1: 비즈니스 엔티티 식별 가이드
+
+  - 주요 엔티티 식별 질문 템플릿
+  - 엔티티 타입 구분 (마스터/트랜잭션)
+  - 엔티티 간 관계 정의 (Composition/Association)
+  - Fiori Feature Showcase 예제 포함
+  - _Requirements: 10.3, 10.4_
+
+- [ ] 25.3 Step 2: UI 요구사항 수집 가이드
+
+  - List Report 요구사항 질문 템플릿 (컬럼, 필터, 액션)
+  - Object Page 요구사항 질문 템플릿 (섹션, 필드 그룹, 헤더)
+  - Fiori Feature Showcase 예제 포함
+  - Context 데이터 매핑
+  - _Requirements: 10.3, 10.4_
+
+- [ ] 25.4 Step 3: 비즈니스 로직 요구사항 가이드
+
+  - Validations 질문 템플릿
+  - Determinations 질문 템플릿
+  - Actions 질문 템플릿 (Instance, Factory, Static, Determine)
+  - Side Effects 질문 템플릿
+  - Fiori Feature Showcase 예제 포함
+  - _Requirements: 10.3, 10.4_
+
+- [ ] 25.5 Step 4: 데이터 모델 요구사항 가이드
+
+  - 필드 정의 질문 템플릿 (Key, Business, ABP)
+  - Value Help 요구사항 질문 템플릿
+  - Semantic 어노테이션 질문 템플릿
+  - 첨부파일 지원 질문 템플릿
+  - Fiori Feature Showcase 예제 포함
+  - _Requirements: 10.3, 10.4_
+
+- [ ] 25.6 Step 5: 권한 및 보안 요구사항 가이드
+
+  - 필드 레벨 권한 질문 템플릿
+  - 액션 레벨 권한 질문 템플릿
+  - 인스턴스 기반 권한 질문 템플릿
+  - Authorization 구조 질문 템플릿
+  - Fiori Feature Showcase 예제 포함
+  - _Requirements: 10.3, 10.4_
+
+- [ ] 25.7 가이드 체크리스트 및 다음 단계
+
+  - 전체 체크리스트 작성
+  - 생성될 아티팩트 목록
+  - Context 데이터 생성 방법
+  - 템플릿 실행 방법
+  - _Requirements: 10.7_
+
+- [ ] 26. 통합 검증 및 문서화
+
+  - 모든 패턴 통합 검증 및 최종 문서 업데이트
+  - _Requirements: 10.8_
+
+- [ ] 26.1 Fiori Feature Showcase 기반 통합 테스트
+
+  - /DMO/FSA_R_RootTP 전체 구조 재현
+  - 모든 어노테이션 포함 여부 검증
+  - Behavior 패턴 정확성 검증
+  - Side effects 동작 검증
+  - _Requirements: 10.8_
+
+- [ ] 26.2 템플릿 사용 예제 작성
+
+  - Fiori Feature Showcase 기반 완전한 예제
+  - Context JSON 데이터 샘플
+  - 생성된 코드 샘플
+  - examples/fiori_feature_showcase_example.md 생성
+  - _Requirements: 10.4, 10.7_
+
+- [ ] 26.3 패턴 비교 문서 업데이트
+
+  - templates/docs/pattern_comparison.md 업데이트
+  - zsport vs eAccounting vs Fiori Feature Showcase 비교
+  - 각 패턴의 사용 시나리오
+  - _Requirements: 10.1_
+
+- [ ] 26.4 README 및 QUICKSTART 업데이트
+
+  - templates/README.md에 Fiori Feature Showcase 패턴 추가
+  - QUICKSTART.md에 요구사항 수집 가이드 링크 추가
+  - 새로운 기능 설명
+  - _Requirements: 10.7_
+
+---
+
+**문서 업데이트일**: 2025-10-20
+**업데이트 내용**: Task 24-26 추가 - SAP Fiori Feature Showcase 패턴 통합 및 사용자 요구사항 수집 가이드

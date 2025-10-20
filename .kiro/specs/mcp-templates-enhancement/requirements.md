@@ -307,3 +307,98 @@ MCP 서버의 기존 templates를 검토하고 개선하기 위한 요구사항 
    - RAP100 워크샵 링크 및 설명
    - RAP110 워크샵 링크 및 설명
    - 각 패턴의 공식 예제 참조
+
+### Requirement 10: SAP Fiori Feature Showcase 패턴 통합 및 사용자 가이드 생성
+
+**User Story:** MCP 서버 사용자로서, SAP Fiori Feature Showcase에서 검증된 UI 어노테이션 패턴을 템플릿에 반영하고, step-by-step 사용자 요구사항 수집 가이드를 통해 비즈니스 요구사항을 체계적으로 분석하고 싶습니다. 이를 통해 Fiori Elements 기능을 완벽히 활용하는 RAP 애플리케이션을 생성할 수 있습니다.
+
+#### Acceptance Criteria
+
+1. WHEN Fiori Feature Showcase를 분석할 때 THEN 다음 카테고리별 패턴이 식별되어야 합니다:
+
+   - General Features (검색, 필터, 정렬 등)
+   - List Report Header (타이틀, 액션, KPI 등)
+   - List Report Content (컬럼, 라인 아이템, 테이블 설정 등)
+   - Object Page General (네비게이션, 레이아웃 등)
+   - Object Page Header (헤더 정보, 이미지, 액션 등)
+   - Object Page Content (섹션, 필드 그룹, 폼 등)
+
+2. WHEN 템플릿을 개선할 때 THEN Fiori Feature Showcase의 다음 고급 패턴이 지원되어야 합니다:
+
+   - **Search 패턴**: `@Search.searchable`, `@Search.defaultSearchElement`, `@Search.fuzzinessThreshold`
+   - **Value Help 패턴**: Dependent Filter, Collective Value Help, useForValidation
+   - **Semantic 패턴**: `@Semantics.imageUrl`, `@Semantics.eMail.address`, `@Semantics.telephone.type`
+   - **Communication Fields**: Email, Telephone 필드 지원
+   - **Timezone 패턴**: `@Semantics.timeZone`, `@Semantics.timeZoneReference`
+   - **Stream 패턴**: `@Semantics.largeObject` with mimeType, fileName, acceptableMimeTypes
+   - **Side Effects 패턴**: Field affects field, Action affects field, Determine action affects messages
+   - **Features Control**: Instance-based dynamic field/action control
+   - **Draft Actions**: Edit, Activate, Discard, Resume, Prepare with validations
+   - **Default Functions**: GetDefaultsForCreate, GetDefaultsForSelectInstance, GetDefaultsForChild
+
+3. WHEN 사용자 요구사항 수집 가이드를 생성할 때 THEN 다음 구조를 따라야 합니다:
+
+   - **Step 1: 비즈니스 엔티티 식별**
+     - 주요 엔티티 및 관계 파악
+     - 마스터 데이터 vs 트랜잭션 데이터 구분
+   - **Step 2: UI 요구사항 수집**
+     - List Report 요구사항 (어떤 컬럼, 필터, 액션이 필요한가?)
+     - Object Page 요구사항 (어떤 섹션, 필드 그룹이 필요한가?)
+   - **Step 3: 비즈니스 로직 요구사항**
+     - Validations (어떤 검증이 필요한가?)
+     - Determinations (어떤 자동 계산/설정이 필요한가?)
+     - Actions (어떤 비즈니스 액션이 필요한가?)
+   - **Step 4: 데이터 모델 요구사항**
+     - 필드 타입 및 제약사항
+     - 연관 관계 (Association, Composition)
+     - Value Help 요구사항
+   - **Step 5: 권한 및 보안 요구사항**
+     - 필드 레벨 권한
+     - 액션 레벨 권한
+     - 인스턴스 기반 권한
+
+4. WHEN 가이드를 작성할 때 THEN 각 단계마다 다음 정보가 포함되어야 합니다:
+
+   - 질문 템플릿 (사용자에게 물어볼 질문들)
+   - 예제 답변 (Fiori Feature Showcase 기반)
+   - 해당 패턴의 템플릿 매핑 (어떤 템플릿에 반영되는가?)
+   - 코드 예제 (Fiori Feature Showcase 실제 코드)
+
+5. WHEN Behavior Definition 템플릿을 개선할 때 THEN Fiori Feature Showcase의 다음 패턴이 지원되어야 합니다:
+
+   - `strict ( 2 )` 모드
+   - `features : instance` 동적 제어
+   - `default function` for create/action/CBA
+   - `determine action` with validations
+   - `side effects` 정의
+   - `factory action` 패턴
+   - `deep parameter` 지원
+   - `result [1] $self` 패턴
+
+6. WHEN CDS View 템플릿을 개선할 때 THEN Fiori Feature Showcase의 다음 패턴이 지원되어야 합니다:
+
+   - `@ObjectModel.semanticKey` 정의
+   - `@ObjectModel.foreignKey.association` 참조
+   - `cast ( field as SimpleType preserving type )` 패턴
+   - Multiple value help definitions with qualifiers
+   - `additionalBinding` for dependent filters
+   - `usage: #FILTER` vs `usage: #RESULT`
+
+7. WHEN 가이드 문서를 생성할 때 THEN 다음 형식을 따라야 합니다:
+
+   - Markdown 형식
+   - 각 단계별 체크리스트
+   - 인터랙티브 질문-답변 형식
+   - Fiori Feature Showcase 참조 링크
+   - 생성될 아티팩트 미리보기
+
+8. WHEN 템플릿 검증을 수행할 때 THEN Fiori Feature Showcase의 실제 코드와 비교하여 다음을 확인해야 합니다:
+   - 모든 주요 어노테이션 포함 여부
+   - Behavior 패턴 일치 여부
+   - Side effects 정의 정확성
+   - Association/Composition 구조 일치성
+
+---
+
+**문서 업데이트일**: 2025-10-20
+**업데이트 내용**: Requirement 10 추가 - SAP Fiori Feature Showcase 패턴 통합 및 사용자 요구사항 수집 가이드

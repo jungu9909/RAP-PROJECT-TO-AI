@@ -114,6 +114,34 @@ define root view entity {{ entity.view_name }}
 {% if field.semantics_mime_type %}
   @Semantics.mimeType: true
 {% endif %}
+{% if field.consumption_value_help %}
+  @Consumption.valueHelpDefinition: [{ entity: { name: '{{ field.consumption_value_help.entity }}', element: '{{ field.consumption_value_help.element }}' }{% if field.consumption_value_help.label %},
+                                       label: '{{ field.consumption_value_help.label }}'{% endif %}{% if field.consumption_value_help.qualifier %},
+                                       qualifier: '{{ field.consumption_value_help.qualifier }}'{% endif %}{% if field.consumption_value_help.use_for_validation %},
+                                       useForValidation: true{% endif %}{% if field.consumption_value_help.additional_binding %},
+                                       additionalBinding: [{% for binding in field.consumption_value_help.additional_binding %}{ element: '{{ binding.element }}',
+                                                                 localElement: '{{ binding.local_element }}'{% if binding.usage %},
+                                                                 usage: #{{ binding.usage }}{% endif %} }{% if not loop.last %},
+                                                           {% endif %}{% endfor %}]{% endif %} }]
+{% endif %}
+{% if field.object_model_foreign_key %}
+  @ObjectModel.foreignKey.association: '{{ field.object_model_foreign_key.association }}'
+{% endif %}
+{% if field.semantics_image_url %}
+  @Semantics.imageUrl: true
+{% endif %}
+{% if field.semantics_email %}
+  @Semantics.eMail.address: true
+{% endif %}
+{% if field.semantics_telephone %}
+  @Semantics.telephone.type: [{% for type in field.semantics_telephone.types %}#{{ type }}{% if not loop.last %}, {% endif %}{% endfor %}]
+{% endif %}
+{% if field.semantics_timezone %}
+  @Semantics.timeZone: true
+{% endif %}
+{% if field.semantics_timezone_reference %}
+  @Semantics.timeZoneReference: '{{ field.semantics_timezone_reference.field }}'
+{% endif %}
   {{ field.source_name }}{% if field.cds_name %} as {{ field.cds_name }}{% endif %}{% if not loop.last or abp_fields or (entity.compositions or entity.associations) %},{% endif %}
 
 {% endfor -%}
