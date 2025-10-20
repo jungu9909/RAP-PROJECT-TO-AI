@@ -861,7 +861,7 @@
   - interface_view.cds.j2, root_view.cds.j2 개선
   - _Requirements: 10.6_
 
-- [ ] 24.9 Fiori Feature Showcase 패턴 검증
+- [x] 24.9 Fiori Feature Showcase 패턴 검증
 
   - 생성된 코드와 /DMO/FSA_R_RootTP 비교
   - 모든 주요 어노테이션 포함 여부 확인
