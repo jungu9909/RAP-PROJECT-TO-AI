@@ -1,0 +1,435 @@
+{#
+  CDS Field Definition Macro Library
+  
+  Purpose: Reusable patterns for defining fields with various annotation combinations in SAP RAP CDS views
+  
+  Based on: zsport project pattern analysis
+  
+  Available Macros:
+    - key_field: Key field definition
+    - text_field: Text field with semantics
+    - field_with_vh: Field with value help
+    - field_with_text_and_vh: Field with text association and value help
+    - searchable_field: Searchable field with fuzzy search
+    - calculated_field: Calculated/derived field
+    - attachment_field: Large object/attachment field
+    - mime_type_field: MIME type field
+    - file_name_field: File name field
+    - field_list: Generate multiple fields from list
+#}
+
+{#
+  Key Field Macro
+  
+  Usage:
+    {{ key_field('entity_id', 'EntityID', label='Entity ID') }}
+  
+  Output:
+    @EndUserText.label: 'Entity ID'
+    key entity_id as EntityID
+#}
+{%- macro key_field(source_name, cds_name, label=none, quick_info=none) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+{%- if quick_info %}
+@EndUserText.quickInfo: '{{ quick_info }}'
+{%- endif %}
+key {{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Text Field Macro
+  
+  Usage:
+    {{ text_field('name', 'Name', semantics='text') }}
+  
+  Output:
+    @Semantics.text: true
+    name as Name
+#}
+{%- macro text_field(source_name, cds_name, semantics='text', label=none) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+{%- if semantics == 'text' %}
+@Semantics.text: true
+{%- elif semantics == 'name.fullName' %}
+@Semantics.name.fullName: true
+{%- elif semantics == 'name.givenName' %}
+@Semantics.name.givenName: true
+{%- elif semantics == 'name.familyName' %}
+@Semantics.name.familyName: true
+{%- elif semantics == 'organization.name' %}
+@Semantics.organization.name: true
+{%- endif %}
+{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Field with Value Help Macro
+  
+  Usage:
+    {{ field_with_vh(
+      source_name='team_id',
+      cds_name='TeamID',
+      vh_entity='ZI_TEAM_STDVH',
+      vh_element='TeamID',
+      label='Team'
+    ) }}
+  
+  Output:
+    @EndUserText.label: 'Team'
+    @Consumption.valueHelpDefinition: [{
+      entity: { name: 'ZI_TEAM_STDVH', element: 'TeamID' },
+      useForValidation: true
+    }]
+    team_id as TeamID
+#}
+{%- macro field_with_vh(
+  source_name,
+  cds_name,
+  vh_entity,
+  vh_element,
+  label=none,
+  use_validation=true,
+  is_key=false
+) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+@Consumption.valueHelpDefinition: [{
+  entity: { name: '{{ vh_entity }}', element: '{{ vh_element }}' },
+  useForValidation: {{ 'true' if use_validation else 'false' }}
+}]
+{%- if is_key %}
+key {% endif %}{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Field with Text Association and Value Help Macro
+  
+  Usage:
+    {{ field_with_text_and_vh(
+      source_name='team_id',
+      cds_name='TeamID',
+      text_field='TeamName',
+      vh_entity='ZI_TEAM_STDVH',
+      vh_element='TeamID',
+      text_arrangement='TEXT_ONLY',
+      label='Team'
+    ) }}
+  
+  Output:
+    @EndUserText.label: 'Team'
+    @ObjectModel.text.element: ['TeamName']
+    @UI.textArrangement: #TEXT_ONLY
+    @Consumption.valueHelpDefinition: [{
+      entity: { name: 'ZI_TEAM_STDVH', element: 'TeamID' },
+      useForValidation: true
+    }]
+    team_id as TeamID
+#}
+{%- macro field_with_text_and_vh(
+  source_name,
+  cds_name,
+  text_field,
+  vh_entity,
+  vh_element,
+  text_arrangement='TEXT_ONLY',
+  label=none,
+  use_validation=true,
+  is_key=false
+) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+@ObjectModel.text.element: ['{{ text_field }}']
+@UI.textArrangement: #{{ text_arrangement }}
+@Consumption.valueHelpDefinition: [{
+  entity: { name: '{{ vh_entity }}', element: '{{ vh_element }}' },
+  useForValidation: {{ 'true' if use_validation else 'false' }}
+}]
+{%- if is_key %}
+key {% endif %}{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Searchable Field Macro
+  
+  Usage:
+    {{ searchable_field(
+      source_name='name',
+      cds_name='Name',
+      fuzziness=0.8,
+      default=true,
+      label='Name'
+    ) }}
+  
+  Output:
+    @EndUserText.label: 'Name'
+    @Search.defaultSearchElement: true
+    @Search.fuzzinessThreshold: 0.8
+    name as Name
+#}
+{%- macro searchable_field(
+  source_name,
+  cds_name,
+  fuzziness=0.8,
+  default=true,
+  label=none,
+  is_key=false
+) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+{%- if default %}
+@Search.defaultSearchElement: true
+{%- endif %}
+@Search.fuzzinessThreshold: {{ fuzziness }}
+{%- if is_key %}
+key {% endif %}{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Calculated Field Macro
+  
+  Usage:
+    {{ calculated_field(
+      expression="concat(concat(first_name, ' '), last_name)",
+      cds_name='FullName',
+      label='Full Name'
+    ) }}
+  
+  Output:
+    @EndUserText.label: 'Full Name'
+    concat(concat(first_name, ' '), last_name) as FullName
+#}
+{%- macro calculated_field(expression, cds_name, label=none, semantics=none) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+{%- if semantics %}
+@Semantics.{{ semantics }}: true
+{%- endif %}
+{{ expression }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Attachment Field Macro
+  
+  Usage:
+    {{ attachment_field(
+      source_name='picture_attachment',
+      cds_name='PictureAttachment',
+      mime_type_field='PictureMimetype',
+      file_name_field='PictureFilename',
+      acceptable_mimes=['image/jpeg', 'image/png'],
+      is_image=true
+    ) }}
+  
+  Output:
+    @Semantics.imageUrl: true
+    @Semantics.largeObject: {
+      mimeType: 'PictureMimetype',
+      fileName: 'PictureFilename',
+      acceptableMimeTypes: ['image/jpeg', 'image/png'],
+      contentDispositionPreference: #ATTACHMENT
+    }
+    picture_attachment as PictureAttachment
+#}
+{%- macro attachment_field(
+  source_name,
+  cds_name,
+  mime_type_field,
+  file_name_field,
+  acceptable_mimes=[],
+  is_image=false,
+  disposition='ATTACHMENT'
+) -%}
+{%- if is_image %}
+@Semantics.imageUrl: true
+{%- endif %}
+@Semantics.largeObject: {
+  mimeType: '{{ mime_type_field }}',
+  fileName: '{{ file_name_field }}'
+{%- if acceptable_mimes %},
+  acceptableMimeTypes: [{% for mime in acceptable_mimes %}'{{ mime }}'{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- endif %},
+  contentDispositionPreference: #{{ disposition }}
+}
+{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  MIME Type Field Macro
+  
+  Usage:
+    {{ mime_type_field('picture_mimetype', 'PictureMimetype') }}
+  
+  Output:
+    @Semantics.mimeType: true
+    picture_mimetype as PictureMimetype
+#}
+{%- macro mime_type_field(source_name, cds_name) -%}
+@Semantics.mimeType: true
+{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  File Name Field Macro
+  
+  Usage:
+    {{ file_name_field('picture_filename', 'PictureFilename') }}
+  
+  Output:
+    picture_filename as PictureFilename
+#}
+{%- macro file_name_field(source_name, cds_name, label=none) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Simple Field Macro
+  
+  Usage:
+    {{ simple_field('description', 'Description', label='Description') }}
+  
+  Output:
+    @EndUserText.label: 'Description'
+    description as Description
+#}
+{%- macro simple_field(source_name, cds_name, label=none, is_key=false) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+{%- if is_key %}
+key {% endif %}{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Field with Semantics Macro
+  
+  Usage:
+    {{ field_with_semantics(
+      source_name='birth_date',
+      cds_name='BirthDate',
+      semantics='dateTime',
+      label='Birth Date'
+    ) }}
+  
+  Output:
+    @EndUserText.label: 'Birth Date'
+    @Semantics.dateTime: true
+    birth_date as BirthDate
+#}
+{%- macro field_with_semantics(
+  source_name,
+  cds_name,
+  semantics,
+  label=none,
+  is_key=false
+) -%}
+{%- if label %}
+@EndUserText.label: '{{ label }}'
+{%- endif %}
+@Semantics.{{ semantics }}: true
+{%- if is_key %}
+key {% endif %}{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}
+
+{#
+  Generate Multiple Fields from List
+  
+  Usage:
+    {{ field_list([
+      {'source': 'field1', 'cds': 'Field1', 'type': 'simple', 'label': 'Field 1'},
+      {'source': 'field2', 'cds': 'Field2', 'type': 'simple', 'label': 'Field 2'}
+    ]) }}
+  
+  Output:
+    @EndUserText.label: 'Field 1'
+    field1 as Field1,
+    @EndUserText.label: 'Field 2'
+    field2 as Field2
+#}
+{%- macro field_list(fields) -%}
+{%- for field in fields %}
+{%- if field.type == 'key' %}
+{{ key_field(field.source, field.cds, label=field.label|default(none)) }}
+{%- elif field.type == 'text' %}
+{{ text_field(field.source, field.cds, semantics=field.semantics|default('text'), label=field.label|default(none)) }}
+{%- elif field.type == 'vh' %}
+{{ field_with_vh(field.source, field.cds, field.vh_entity, field.vh_element, label=field.label|default(none)) }}
+{%- elif field.type == 'text_vh' %}
+{{ field_with_text_and_vh(field.source, field.cds, field.text_field, field.vh_entity, field.vh_element, label=field.label|default(none)) }}
+{%- elif field.type == 'searchable' %}
+{{ searchable_field(field.source, field.cds, fuzziness=field.fuzziness|default(0.8), label=field.label|default(none)) }}
+{%- elif field.type == 'calculated' %}
+{{ calculated_field(field.expression, field.cds, label=field.label|default(none), semantics=field.semantics|default(none)) }}
+{%- elif field.type == 'attachment' %}
+{{ attachment_field(field.source, field.cds, field.mime_type_field, field.file_name_field, acceptable_mimes=field.acceptable_mimes|default([]), is_image=field.is_image|default(false)) }}
+{%- elif field.type == 'mime_type' %}
+{{ mime_type_field(field.source, field.cds) }}
+{%- elif field.type == 'semantics' %}
+{{ field_with_semantics(field.source, field.cds, field.semantics, label=field.label|default(none)) }}
+{%- else %}
+{{ simple_field(field.source, field.cds, label=field.label|default(none)) }}
+{%- endif %}
+{%- if not loop.last %},
+{% endif %}
+{%- endfor %}
+{%- endmacro -%}
+
+{#
+  Value Help View Field Macro
+  
+  Usage:
+    {{ vh_field(
+      source_name='entity_id',
+      cds_name='EntityID',
+      text_field='EntityName',
+      position=10,
+      importance='HIGH',
+      is_key=true,
+      is_searchable=true,
+      is_filter=false
+    ) }}
+  
+  Output:
+    @Search.defaultSearchElement: true
+    @ObjectModel.text.element: ['EntityName']
+    @UI.lineItem: [{ position: 10, importance: #HIGH }]
+    key entity_id as EntityID
+#}
+{%- macro vh_field(
+  source_name,
+  cds_name,
+  text_field=none,
+  position=10,
+  importance='HIGH',
+  is_key=false,
+  is_searchable=false,
+  is_filter=false,
+  filter_position=10,
+  fuzziness=0.8
+) -%}
+{%- if is_searchable %}
+@Search.defaultSearchElement: true
+{%- if fuzziness %}
+@Search.fuzzinessThreshold: {{ fuzziness }}
+{%- endif %}
+{%- endif %}
+{%- if text_field %}
+@ObjectModel.text.element: ['{{ text_field }}']
+{%- endif %}
+@UI.lineItem: [{ position: {{ position }}, importance: #{{ importance }} }]
+{%- if is_filter %}
+@UI.selectionField: [{ position: {{ filter_position }} }]
+{%- endif %}
+{%- if is_key %}
+key {% endif %}{{ source_name }} as {{ cds_name }}
+{%- endmacro -%}

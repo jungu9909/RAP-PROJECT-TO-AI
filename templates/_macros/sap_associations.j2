@@ -1,0 +1,100 @@
+{#
+  SAP Standard Entity Association Macros
+  
+  Purpose: Provide reusable macros for associations to standard SAP entities
+  
+  Based on: SAP RAP100/RAP110 official workshop patterns
+  
+  Usage:
+    {% import '_macros/sap_associations.j2' as sap %}
+    {{ sap.agency_association('AgencyID', '_Agency') }}
+    {{ sap.customer_association('CustomerID', '_Customer') }}
+#}
+
+{# DMO (Demo) Entities #}
+
+{% macro agency_association(source_field='AgencyID', alias='_Agency', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Agency as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.AgencyID
+{%- endmacro %}
+
+{% macro customer_association(source_field='CustomerID', alias='_Customer', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Customer as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.CustomerID
+{%- endmacro %}
+
+{% macro carrier_association(source_field='CarrierID', alias='_Carrier', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Carrier as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.AirlineID
+{%- endmacro %}
+
+{% macro connection_association(carrier_field='CarrierID', connection_field='ConnectionID', alias='_Connection', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Connection as {{ alias }}
+  on $projection.{{ carrier_field }} = {{ alias }}.AirlineID
+  and $projection.{{ connection_field }} = {{ alias }}.ConnectionID
+{%- endmacro %}
+
+{% macro flight_association(carrier_field='CarrierID', connection_field='ConnectionID', flight_date_field='FlightDate', alias='_Flight', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Flight as {{ alias }}
+  on $projection.{{ carrier_field }} = {{ alias }}.AirlineID
+  and $projection.{{ connection_field }} = {{ alias }}.ConnectionID
+  and $projection.{{ flight_date_field }} = {{ alias }}.FlightDate
+{%- endmacro %}
+
+{% macro overall_status_association(source_field='OverallStatus', alias='_OverallStatus', cardinality='1..1') %}
+association [{{ cardinality }}] to /DMO/I_Overall_Status_VH as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.OverallStatus
+{%- endmacro %}
+
+{% macro booking_status_association(source_field='BookingStatus', alias='_BookingStatus', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Booking_Status_VH as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.BookingStatus
+{%- endmacro %}
+
+{# Standard SAP Entities #}
+
+{% macro currency_association(source_field='CurrencyCode', alias='_Currency', cardinality='0..1') %}
+association [{{ cardinality }}] to I_Currency as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.Currency
+{%- endmacro %}
+
+{% macro country_association(source_field='Country', alias='_Country', cardinality='0..1') %}
+association [{{ cardinality }}] to I_Country as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.Country
+{%- endmacro %}
+
+{% macro language_association(source_field='Language', alias='_Language', cardinality='0..1') %}
+association [{{ cardinality }}] to I_Language as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.Language
+{%- endmacro %}
+
+{% macro unit_of_measure_association(source_field='UnitOfMeasure', alias='_UnitOfMeasure', cardinality='0..1') %}
+association [{{ cardinality }}] to I_UnitOfMeasure as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.UnitOfMeasure
+{%- endmacro %}
+
+{# Value Help Associations #}
+
+{% macro agency_value_help(source_field='AgencyID', alias='_Agency_StdVH', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Agency_StdVH as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.AgencyID
+{%- endmacro %}
+
+{% macro customer_value_help(source_field='CustomerID', alias='_Customer_StdVH', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Customer_StdVH as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.CustomerID
+{%- endmacro %}
+
+{% macro carrier_value_help(source_field='CarrierID', alias='_Carrier_StdVH', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Carrier_StdVH as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.AirlineID
+{%- endmacro %}
+
+{% macro flight_value_help(carrier_field='CarrierID', connection_field='ConnectionID', flight_date_field='FlightDate', alias='_Flight_StdVH', cardinality='0..1') %}
+association [{{ cardinality }}] to /DMO/I_Flight_StdVH as {{ alias }}
+  on $projection.{{ carrier_field }} = {{ alias }}.AirlineID
+  and $projection.{{ connection_field }} = {{ alias }}.ConnectionID
+  and $projection.{{ flight_date_field }} = {{ alias }}.FlightDate
+{%- endmacro %}
+
+{% macro currency_value_help(source_field='CurrencyCode', alias='_Currency_StdVH', cardinality='0..1') %}
+association [{{ cardinality }}] to I_CurrencyStdVH as {{ alias }} on $projection.{{ source_field }} = {{ alias }}.Currency
+{%- endmacro %}
+
+{# Expose multiple standard associations #}
+
+{% macro expose_standard_associations(associations_list) %}
+  /* Standard SAP Associations */
+{% for assoc in associations_list %}
+  {{ assoc }}{% if not loop.last %},{% endif %}
+
+{% endfor %}
+{%- endmacro %}

@@ -1,0 +1,75 @@
+{#
+  Template: Value Help View (ZI_*_STDVH)
+  Purpose: Generate Standard Value Help views for F4 help functionality
+  
+  Required Variables:
+    - entity.view_name: str - Value help view name (e.g., 'ZI_PLAYER_STDVH')
+    - entity.description: str - View description
+    - entity.source_view: str - Source interface view (e.g., 'ZI_PLAYER')
+    - entity.key_field: str - Key field name (e.g., 'PlayerID')
+    - entity.text_field: str - Text field name (e.g., 'PlayerName')
+  
+  Optional Variables:
+    - entity.display_fields: list - Additional display fields with UI annotations
+    - entity.where_clause: str - Filter condition (e.g., "Status = 'A'")
+    - entity.search_fuzziness: float - Search fuzziness threshold (default: 0.8)
+  
+  Usage Example:
+    See: tests/fixtures/template_contexts/value_help_view_context.json
+  
+  zsport Pattern Reference:
+    - zsport/패턴분석요약.md - Section 1.2 "Value Help View (ZI_*_STDVH)"
+    - zsport/cds_template.md - Section 4 "Value Help View Templates"
+#}
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '{{ entity.description }}'
+@VDM.viewType: #CONSUMPTION
+
+define view entity {{ entity.view_name }}
+  as select from {{ entity.source_view }} as _Source
+{
+      // Key Field with Text Association
+      @Search.defaultSearchElement: true
+      @ObjectModel.text.element: ['{{ entity.text_field }}']
+      @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  key {{ entity.key_field }},
+
+      // Text Field
+      @Search.fuzzinessThreshold: {{ entity.search_fuzziness | default(0.8) }}
+      @Semantics.text: true
+      @UI.lineItem: [{ position: 20, importance: #HIGH }]
+      @UI.selectionField: [{ position: 10 }]
+      {{ entity.text_field }}{% if entity.display_fields %},{% endif %}
+
+{% if entity.display_fields %}
+      // Additional Display Fields
+{% for field in entity.display_fields %}
+{% if field.search %}
+      @Search.defaultSearchElement: true
+{% endif %}
+{% if field.text_element %}
+      @ObjectModel.text.element: ['{{ field.text_element }}']
+{% endif %}
+{% if field.value_help %}
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: '{{ field.value_help.entity }}', element: '{{ field.value_help.element }}' }{% if field.value_help.use_for_validation %},
+        useForValidation: true{% endif %}
+
+      }]
+{% endif %}
+      @UI.lineItem: [{ position: {{ 30 + loop.index0 * 10 }}, importance: #{{ field.importance | default('MEDIUM') }} }]
+{% if field.is_filter %}
+      @UI.selectionField: [{ position: {{ 20 + loop.index0 * 10 }} }]
+{% endif %}
+{% if field.label %}
+      @EndUserText.label: '{{ field.label }}'
+{% endif %}
+      {{ field.name }}{% if not loop.last %},{% endif %}
+
+{% endfor %}
+{% endif %}
+}
+{% if entity.where_clause %}
+where
+  {{ entity.where_clause }}
+{% endif %}

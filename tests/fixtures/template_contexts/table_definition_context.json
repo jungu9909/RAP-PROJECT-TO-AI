@@ -1,0 +1,60 @@
+{
+  "table_name": "ZSPORT",
+  "description": "Sport Master Data",
+  "tabclass": "TRANSP",
+  "clidep": "X",
+  "masterlang": "E",
+  "exclass": "1",
+  "tabkat": "0",
+  "tabart": "APPL0",
+  "bufallow": "N",
+  "include_abp_fields": true,
+  "fields": [
+    {
+      "name": "SPORT_ID",
+      "rollname": "ZSPORT_ID",
+      "key": true,
+      "not_null": true
+    },
+    {
+      "name": "SPORT_NAME",
+      "rollname": "ZSPORT_NAME",
+      "not_null": true
+    },
+    {
+      "name": "DESCRIPTION",
+      "rollname": "ZDESCRIPTION"
+    },
+    {
+      "name": "CATEGORY_ID",
+      "rollname": "ZCATEGORY_ID",
+      "checktable": "ZCATEGORY",
+      "shlporigin": "P"
+    },
+    {
+      "name": "CATEGORY_TYPE",
+      "rollname": "ZCATEGORY_TYPE",
+      "valexi": true,
+      "shlporigin": "F"
+    }
+  ],
+  "foreign_keys": [
+    {
+      "fieldname": "CATEGORY_ID",
+      "checktable": "ZCATEGORY",
+      "checkfield": "CATEGORY_ID",
+      "primpos": 2,
+      "primpos_client": 1,
+      "domname": "ZCATEGORY_ID",
+      "datatype": "CHAR"
+    }
+  ],
+  "cardinalities": [
+    {
+      "fieldname": "CATEGORY_ID",
+      "checktable": "ZCATEGORY",
+      "card": "CN",
+      "cardleft": "1"
+    }
+  ]
+}

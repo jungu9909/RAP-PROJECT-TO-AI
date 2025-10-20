@@ -1,0 +1,304 @@
+{#
+  Template: Table Definition (abapGit XML format)
+  Description: Generates SAP database table definition in abapGit XML format for SAP Private Cloud
+  
+  Required Variables:
+    - table_name: Table name (e.g., ZSPORT, ZMATCH)
+    - description: Table description
+    - fields: List of field definitions
+      - name: Field name (UPPERCASE with underscores)
+      - rollname: Data element/domain name (RECOMMENDED for business fields)
+      - datatype: Data type (CHAR, NUMC, DATS, etc.) (optional if rollname provided)
+      - length: Field length (optional if rollname provided)
+      - key: Boolean, is key field (default: false)
+      - not_null: Boolean, not null constraint (default: false)
+      - checktable: Check table name for foreign key (optional)
+      - valexi: Boolean, value exists check (default: false, use with value help)
+      - shlporigin: Search help origin ('F' for fixed values, 'P' for check table)
+      - inttype: Internal type (optional, only if rollname not provided)
+      - intlen: Internal length (optional, only if rollname not provided)
+  
+  Optional Variables:
+    - tabclass: Table class (default: TRANSP)
+    - clidep: Client dependent (default: X)
+    - langdep: Language dependent (default: blank, set X for text tables)
+    - masterlang: Master language (default: E)
+    - exclass: Extension class (default: 1)
+    - tabkat: Table category (default: 0)
+    - tabart: Table type (default: APPL0)
+    - bufallow: Buffering allowed (default: N)
+    - include_abp_fields: Include standard ABP audit fields (default: true)
+    - foreign_keys: List of foreign key definitions (optional)
+      - fieldname: Field name
+      - checktable: Check table name
+      - checkfield: Check field name
+      - primpos: Primary position
+      - datatype: Data type
+    - cardinalities: List of cardinality definitions (optional)
+      - fieldname: Field name
+      - checktable: Check table name
+      - card: Cardinality (CN, C, N, etc.)
+      - cardleft: Left cardinality (1, 0, etc.)
+  
+  Usage Example:
+    See tests/fixtures/template_contexts/table_definition_context.json
+  
+  Business Fields Pattern (zsport standard):
+    - Use ROLLNAME to reference domain-based data elements (RECOMMENDED)
+    - Set COMPTYPE='E' for data element references
+    - For foreign keys: add CHECKTABLE and optionally SHLPORIGIN='P'
+    - For value help: add VALEXI='X' and SHLPORIGIN='F'
+    - Field naming: UPPERCASE with underscores (e.g., ENTITY_NAME, CATEGORY_TYPE)
+    
+    Example business field with ROLLNAME:
+      {
+        "name": "SPORT_NAME",
+        "rollname": "ZSPORT_NAME",
+        "not_null": true
+      }
+    
+    Example foreign key field:
+      {
+        "name": "CATEGORY_ID",
+        "rollname": "ZCATEGORY_ID",
+        "checktable": "ZCATEGORY",
+        "shlporigin": "P"
+      }
+    
+    Example value help field:
+      {
+        "name": "STATUS",
+        "rollname": "ZSTATUS_TYPE",
+        "valexi": true,
+        "shlporigin": "F"
+      }
+  
+  Based on: zsport/table_template.ddls (SAP Private Cloud pattern)
+#}
+<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_TABL" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <DD02V>
+    <TABNAME>{{ table_name | upper }}</TABNAME>
+    <DDLANGUAGE>E</DDLANGUAGE>
+    <TABCLASS>{{ tabclass | default('TRANSP') }}</TABCLASS>
+    <CLIDEP>{{ clidep | default('X') }}</CLIDEP>
+{%- if langdep %}
+    <LANGDEP>{{ langdep }}</LANGDEP>
+{%- endif %}
+    <DDTEXT>{{ description }}</DDTEXT>
+    <MASTERLANG>{{ masterlang | default('E') }}</MASTERLANG>
+    <CONTFLAG>A</CONTFLAG>
+    <EXCLASS>{{ exclass | default('1') }}</EXCLASS>
+   </DD02V>
+   <DD09L>
+    <TABNAME>{{ table_name | upper }}</TABNAME>
+    <AS4LOCAL>A</AS4LOCAL>
+    <TABKAT>{{ tabkat | default('0') }}</TABKAT>
+    <TABART>{{ tabart | default('APPL0') }}</TABART>
+    <BUFALLOW>{{ bufallow | default('N') }}</BUFALLOW>
+   </DD09L>
+   <DD03P_TABLE>
+    <!-- ========================================== -->
+    <!-- KEY FIELDS                                 -->
+    <!-- ========================================== -->
+{%- if clidep == 'X' %}
+    <DD03P>
+     <FIELDNAME>CLIENT</FIELDNAME>
+     <KEYFLAG>X</KEYFLAG>
+     <ADMINFIELD>0</ADMINFIELD>
+     <INTTYPE>C</INTTYPE>
+     <INTLEN>000006</INTLEN>
+     <NOTNULL>X</NOTNULL>
+     <DATATYPE>CLNT</DATATYPE>
+     <LENG>000003</LENG>
+     <MASK>  CLNT</MASK>
+    </DD03P>
+{%- endif %}
+{%- for field in fields if field.key | default(false) %}
+    <DD03P>
+     <FIELDNAME>{{ field.name | upper }}</FIELDNAME>
+     <KEYFLAG>X</KEYFLAG>
+{%- if field.rollname %}
+     <ROLLNAME>{{ field.rollname | upper }}</ROLLNAME>
+{%- endif %}
+{%- if field.checktable %}
+     <CHECKTABLE>{{ field.checktable | upper }}</CHECKTABLE>
+{%- endif %}
+     <ADMINFIELD>0</ADMINFIELD>
+{%- if field.not_null | default(false) %}
+     <NOTNULL>X</NOTNULL>
+{%- endif %}
+{%- if field.valexi | default(false) %}
+     <VALEXI>X</VALEXI>
+{%- endif %}
+{%- if field.shlporigin %}
+     <SHLPORIGIN>{{ field.shlporigin }}</SHLPORIGIN>
+{%- endif %}
+{%- if field.rollname %}
+     <COMPTYPE>E</COMPTYPE>
+{%- elif field.inttype %}
+     <INTTYPE>{{ field.inttype }}</INTTYPE>
+{%- if field.intlen %}
+     <INTLEN>{{ '%06d' | format(field.intlen) }}</INTLEN>
+{%- endif %}
+{%- if field.datatype %}
+     <DATATYPE>{{ field.datatype }}</DATATYPE>
+{%- endif %}
+{%- if field.length %}
+     <LENG>{{ '%06d' | format(field.length) }}</LENG>
+{%- endif %}
+{%- if field.mask %}
+     <MASK>{{ field.mask }}</MASK>
+{%- endif %}
+{%- else %}
+     <COMPTYPE>E</COMPTYPE>
+{%- endif %}
+    </DD03P>
+{%- endfor %}
+
+    <!-- ========================================== -->
+    <!-- BUSINESS FIELDS                            -->
+    <!-- ========================================== -->
+{%- for field in fields if not (field.key | default(false)) %}
+    <DD03P>
+     <FIELDNAME>{{ field.name | upper }}</FIELDNAME>
+{%- if field.key | default(false) %}
+     <KEYFLAG>X</KEYFLAG>
+{%- endif %}
+{%- if field.rollname %}
+     <ROLLNAME>{{ field.rollname | upper }}</ROLLNAME>
+{%- endif %}
+{%- if field.checktable %}
+     <CHECKTABLE>{{ field.checktable | upper }}</CHECKTABLE>
+{%- endif %}
+     <ADMINFIELD>0</ADMINFIELD>
+{%- if field.not_null | default(false) %}
+     <NOTNULL>X</NOTNULL>
+{%- endif %}
+{%- if field.valexi | default(false) %}
+     <VALEXI>X</VALEXI>
+{%- endif %}
+{%- if field.shlporigin %}
+     <SHLPORIGIN>{{ field.shlporigin }}</SHLPORIGIN>
+{%- endif %}
+{%- if field.rollname %}
+     <COMPTYPE>E</COMPTYPE>
+{%- elif field.inttype %}
+     <INTTYPE>{{ field.inttype }}</INTTYPE>
+{%- if field.intlen %}
+     <INTLEN>{{ '%06d' | format(field.intlen) }}</INTLEN>
+{%- endif %}
+{%- if field.datatype %}
+     <DATATYPE>{{ field.datatype }}</DATATYPE>
+{%- endif %}
+{%- if field.length %}
+     <LENG>{{ '%06d' | format(field.length) }}</LENG>
+{%- endif %}
+{%- if field.mask %}
+     <MASK>{{ field.mask }}</MASK>
+{%- endif %}
+{%- else %}
+     <COMPTYPE>E</COMPTYPE>
+{%- endif %}
+    </DD03P>
+{%- endfor %}
+
+{%- if include_abp_fields | default(true) %}
+    <!-- ========================================== -->
+    <!-- STANDARD ABP FIELDS (Required for RAP)     -->
+    <!-- ========================================== -->
+    <DD03P>
+     <FIELDNAME>CREATED_BY</FIELDNAME>
+     <ROLLNAME>ABP_CREATION_USER</ROLLNAME>
+     <ADMINFIELD>0</ADMINFIELD>
+     <COMPTYPE>E</COMPTYPE>
+    </DD03P>
+    <DD03P>
+     <FIELDNAME>CREATED_AT</FIELDNAME>
+     <ROLLNAME>ABP_CREATION_TSTMPL</ROLLNAME>
+     <ADMINFIELD>0</ADMINFIELD>
+     <COMPTYPE>E</COMPTYPE>
+    </DD03P>
+    <DD03P>
+     <FIELDNAME>LOCAL_LAST_CHANGED_BY</FIELDNAME>
+     <ROLLNAME>ABP_LOCINST_LASTCHANGE_USER</ROLLNAME>
+     <ADMINFIELD>0</ADMINFIELD>
+     <COMPTYPE>E</COMPTYPE>
+    </DD03P>
+    <DD03P>
+     <FIELDNAME>LOCAL_LAST_CHANGED_AT</FIELDNAME>
+     <ROLLNAME>ABP_LOCINST_LASTCHANGE_TSTMPL</ROLLNAME>
+     <ADMINFIELD>0</ADMINFIELD>
+     <COMPTYPE>E</COMPTYPE>
+    </DD03P>
+    <DD03P>
+     <FIELDNAME>LAST_CHANGED_AT</FIELDNAME>
+     <ROLLNAME>ABP_LASTCHANGE_TSTMPL</ROLLNAME>
+     <ADMINFIELD>0</ADMINFIELD>
+     <COMPTYPE>E</COMPTYPE>
+    </DD03P>
+{%- endif %}
+   </DD03P_TABLE>
+{%- if foreign_keys %}
+
+   <!-- ========================================== -->
+   <!-- FOREIGN KEY DEFINITIONS                    -->
+   <!-- ========================================== -->
+
+   <!-- Foreign Key Definitions -->
+   <DD05M_TABLE>
+{%- for fk in foreign_keys %}
+{%- if clidep == 'X' %}
+    <!-- Foreign Key: {{ fk.fieldname }} → {{ fk.checktable }} (CLIENT) -->
+    <DD05M>
+     <FIELDNAME>{{ fk.fieldname | upper }}</FIELDNAME>
+     <FORTABLE>{{ table_name | upper }}</FORTABLE>
+     <FORKEY>CLIENT</FORKEY>
+     <CHECKTABLE>{{ fk.checktable | upper }}</CHECKTABLE>
+     <CHECKFIELD>CLIENT</CHECKFIELD>
+     <PRIMPOS>{{ '%04d' | format(fk.primpos_client | default(1)) }}</PRIMPOS>
+     <DATATYPE>CLNT</DATATYPE>
+    </DD05M>
+{%- endif %}
+    <!-- Foreign Key: {{ fk.fieldname }} → {{ fk.checktable }} ({{ fk.checkfield }}) -->
+    <DD05M>
+     <FIELDNAME>{{ fk.fieldname | upper }}</FIELDNAME>
+     <FORTABLE>{{ table_name | upper }}</FORTABLE>
+     <FORKEY>{{ fk.fieldname | upper }}</FORKEY>
+     <CHECKTABLE>{{ fk.checktable | upper }}</CHECKTABLE>
+     <CHECKFIELD>{{ fk.checkfield | upper }}</CHECKFIELD>
+     <PRIMPOS>{{ '%04d' | format(fk.primpos | default(2)) }}</PRIMPOS>
+{%- if fk.domname %}
+     <DOMNAME>{{ fk.domname | upper }}</DOMNAME>
+{%- endif %}
+     <DATATYPE>{{ fk.datatype | upper }}</DATATYPE>
+    </DD05M>
+{%- endfor %}
+   </DD05M_TABLE>
+{%- endif %}
+{%- if cardinalities %}
+
+   <!-- ========================================== -->
+   <!-- CARDINALITY DEFINITIONS                    -->
+   <!-- ========================================== -->
+
+   <!-- Cardinality Definitions -->
+   <DD08V_TABLE>
+{%- for card in cardinalities %}
+    <DD08V>
+     <FIELDNAME>{{ card.fieldname | upper }}</FIELDNAME>
+     <CHECKTABLE>{{ card.checktable | upper }}</CHECKTABLE>
+     <CARD>{{ card.card | default('CN') }}</CARD>
+     <CHECKFLAG>X</CHECKFLAG>
+{%- if card.cardleft %}
+     <CARDLEFT>{{ card.cardleft }}</CARDLEFT>
+{%- endif %}
+    </DD08V>
+{%- endfor %}
+   </DD08V_TABLE>
+{%- endif %}
+  </asx:values>
+ </asx:abap>
+</abapGit>

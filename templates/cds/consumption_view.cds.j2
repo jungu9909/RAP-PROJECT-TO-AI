@@ -1,0 +1,63 @@
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '{{ entity.description }}'
+@Metadata.allowExtensions: true
+{% if entity.search_enabled %}
+@Search.searchable: true
+{% endif %}
+define root view entity {{ entity.view_name }}
+{% if entity.provider_contract %}
+  provider contract {{ entity.provider_contract }}
+{% endif %}
+  as projection on {{ entity.interface_view }}
+{
+{% for field in entity.fields %}
+{% if field.semantics_amount %}
+  @Semantics.amount.currencyCode: '{{ field.semantics_amount.currency_code_field }}'
+{% endif %}
+{% if field.large_object %}
+  @Semantics.largeObject: {
+    mimeType: '{{ field.large_object.mime_type_field }}',
+    fileName: '{{ field.large_object.file_name_field }}',
+{% if field.large_object.acceptable_mime_types %}
+    acceptableMimeTypes: [{% for mime in field.large_object.acceptable_mime_types %}'{{ mime }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+{% endif %}
+    contentDispositionPreference: #{{ field.large_object.content_disposition|default('ATTACHMENT') }}
+  }
+{% endif %}
+{% if field.semantics_mime_type %}
+  @Semantics.mimeType: true
+{% endif %}
+{% if field.object_model_text %}
+  @ObjectModel.text.element: ['{{ field.object_model_text.element }}']
+{% endif %}
+{% if field.consumption_value_help %}
+  @Consumption.valueHelpDefinition: [ {
+    entity: {
+      name: '{{ field.consumption_value_help.entity }}',
+      element: '{{ field.consumption_value_help.element }}'
+    }{% if field.consumption_value_help.use_for_validation %},
+    useForValidation: true{% endif %}
+
+  } ]
+{% endif %}
+{% if field.search_default_element %}
+  @Search.defaultSearchElement: true
+{% if field.search_fuzziness_threshold %}
+  @Search.fuzzinessThreshold: {{ field.search_fuzziness_threshold }}
+{% endif %}
+{% endif %}
+{% if field.virtual_element %}
+  @ObjectModel.virtualElementCalculatedBy: '{{ field.virtual_element.calculator_class }}'
+{% if field.virtual_element.label %}
+  @EndUserText.label: '{{ field.virtual_element.label }}'
+{% endif %}
+virtual {% endif %}{% if field.is_key %}key {% endif %}{{ field.cds_name }}{% if field.virtual_element %} : {{ field.virtual_element.data_type }}{% endif %}{% if field.ui_hidden %} @UI.hidden: true{% endif %}{% if field.localized_text %} : localized{% endif %}{% if field.description %}, // {{ field.description }}{% endif %}
+{% endfor %}
+{% if entity.associations %}
+  
+  // Associations
+{% for assoc in entity.associations %}
+  {{ assoc.alias }}
+{% endfor %}
+{% endif %}
+}

@@ -1,0 +1,43 @@
+{
+  "entity": {
+    "view_name": "ZI_TEAM_STDVH",
+    "description": "Team Value Help (Active Only)",
+    "source_view": "ZI_TEAM",
+    "key_field": "TeamID",
+    "text_field": "TeamName",
+    "search_fuzziness": 0.8,
+    "where_clause": "Status = 'A'",
+    "display_fields": [
+      {
+        "name": "SportID",
+        "importance": "HIGH",
+        "is_filter": true,
+        "search": true,
+        "text_element": "SportName",
+        "value_help": {
+          "entity": "ZI_SPORT_STDVH",
+          "element": "SportID",
+          "use_for_validation": false
+        },
+        "label": "Sport"
+      },
+      {
+        "name": "SportName",
+        "importance": "MEDIUM",
+        "is_filter": false
+      },
+      {
+        "name": "Status",
+        "importance": "MEDIUM",
+        "is_filter": true,
+        "label": "Status"
+      },
+      {
+        "name": "TeamType",
+        "importance": "LOW",
+        "is_filter": true,
+        "label": "Team Type"
+      }
+    ]
+  }
+}

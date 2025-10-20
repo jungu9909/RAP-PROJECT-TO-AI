@@ -1,0 +1,417 @@
+CLASS {{ class.name }} DEFINITION PUBLIC ABSTRACT FINAL FOR BEHAVIOR OF {{ class.entity_name }}.
+  PRIVATE SECTION.
+{% if class.early_numbering %}
+    METHODS earlynumbering_create FOR NUMBERING
+      IMPORTING entities FOR CREATE {{ class.alias }}.
+{% if class.child_numbering %}
+{% for child in class.child_numbering %}
+    METHODS earlynumbering_cba_{{ child.alias|lower }} FOR NUMBERING
+      IMPORTING entities FOR CREATE {{ class.alias }}\_{{ child.alias }}.
+{% endfor %}
+{% endif %}
+{% endif %}
+{% if class.late_numbering %}
+    METHODS save_modified FOR MODIFY
+      IMPORTING roots_to_create FOR CREATE {{ class.alias }}.
+{% endif %}
+{% if class.additional_save %}
+    METHODS save FOR MODIFY
+      IMPORTING entities FOR CREATE {{ class.alias }}.
+{% endif %}
+ENDCLASS.
+
+CLASS {{ class.name }} IMPLEMENTATION.
+{% if class.validations %}
+
+{% for validation in class.validations %}
+  METHOD {{ validation.method_name }}.
+    " Validation: {{ validation.description }}
+    
+    " Read entities to validate
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        FIELDS ( {{ validation.fields }} ) WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    LOOP AT lt_entities INTO DATA(ls_entity).
+      " TODO: Implement validation logic for {{ validation.field }}
+      " Example validation:
+      " IF ls_entity-{{ validation.field }} IS INITIAL.
+      "   APPEND VALUE #(
+      "     %tky = ls_entity-%tky
+      "     %msg = new_message_with_text(
+      "       severity = if_abap_behv_message=>severity-error
+      "       text     = '{{ validation.error_message }}'
+      "     )
+      "     %element-{{ validation.field }} = if_abap_behv=>mk-on
+      "   ) TO reported-{{ class.alias|lower }}.
+      "   
+      "   APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-{{ class.alias|lower }}.
+      " ENDIF.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% endfor %}
+{% endif %}
+{% if class.determinations %}
+
+{% for determination in class.determinations %}
+  METHOD {{ determination.method_name }}.
+    " Determination: {{ determination.description }}
+    
+    " Read entities
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        FIELDS ( {{ determination.fields }} ) WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    " Modify entities with determined values
+    MODIFY ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        UPDATE FIELDS ( {{ determination.target_fields }} )
+        WITH VALUE #(
+          FOR ls_entity IN lt_entities (
+            %tky = ls_entity-%tky
+            " TODO: Set determined values
+            " {{ determination.target_field }} = {{ determination.logic }}
+          )
+        ).
+    
+  ENDMETHOD.
+{% endfor %}
+{% endif %}
+{% if class.actions %}
+
+{% for action in class.actions %}
+{% if action.factory %}
+  METHOD {{ action.method_name }}.
+    " Factory Action: {{ action.description }}
+    " Creates new {{ class.alias }} instance{% if action.parameter %} with parameters{% endif %}
+    
+    DATA:
+      {{ class.alias|lower }}s TYPE TABLE FOR CREATE {{ class.entity_name }}\\{{ class.alias }}.
+
+    " Remove {{ class.alias|lower }} instances with initial %cid (i.e., not set by caller API)
+    READ TABLE keys WITH KEY %cid = '' INTO DATA(key_with_inital_cid).
+    ASSERT key_with_inital_cid IS INITIAL.
+{% if action.copy_from_existing %}
+
+    " Read the data from the {{ class.alias|lower }} instances to be copied
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+      ALL FIELDS WITH CORRESPONDING #( keys )
+    RESULT DATA({{ class.alias|lower }}_read_result)
+    FAILED failed.
+
+    LOOP AT {{ class.alias|lower }}_read_result ASSIGNING FIELD-SYMBOL(<{{ class.alias|lower }}>).
+      " Fill in {{ class.alias|lower }} container for creating new {{ class.alias|lower }} instance
+      APPEND VALUE #( %cid      = keys[ KEY entity %key = <{{ class.alias|lower }}>-%key ]-%cid
+{% if action.parameter %}
+                     %is_draft = keys[ KEY entity %key = <{{ class.alias|lower }}>-%key ]-%param-%is_draft
+{% endif %}
+                     %data     = CORRESPONDING #( <{{ class.alias|lower }}> EXCEPT {{ class.key_field }} )
+                  )
+      TO {{ class.alias|lower }}s ASSIGNING FIELD-SYMBOL(<new_{{ class.alias|lower }}>).
+
+      " Adjust the copied {{ class.alias|lower }} instance data
+      " TODO: Customize the new instance data
+      " Example:
+      " <new_{{ class.alias|lower }}>-Status = 'O'.  " Set to Open
+    ENDLOOP.
+{% else %}
+{% if action.parameter %}
+
+    " Create new {{ class.alias|lower }} instances from parameters
+    LOOP AT keys INTO DATA(ls_key).
+      APPEND VALUE #(
+        %cid      = ls_key-%cid
+        %is_draft = ls_key-%param-%is_draft
+        " TODO: Map parameter fields to entity fields
+        " Example:
+        " CustomerID = ls_key-%param-customer_id
+      ) TO {{ class.alias|lower }}s.
+    ENDLOOP.
+{% else %}
+
+    " Create new {{ class.alias|lower }} instances with default values
+    LOOP AT keys INTO DATA(ls_key).
+      APPEND VALUE #(
+        %cid      = ls_key-%cid
+        " TODO: Set default field values
+      ) TO {{ class.alias|lower }}s.
+    ENDLOOP.
+{% endif %}
+{% endif %}
+
+    " Create new BO instance
+    MODIFY ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+      CREATE FIELDS ( {{ action.create_fields|default('ALL FIELDS') }} )
+         WITH {{ class.alias|lower }}s
+      MAPPED DATA(mapped_create).
+
+    " Set the new BO instances
+    mapped-{{ class.alias|lower }} = mapped_create-{{ class.alias|lower }}.
+    
+  ENDMETHOD.
+{% else %}
+  METHOD {{ action.method_name }}.
+    " Action: {{ action.description }}
+{% if action.parameter %}
+    
+    DATA {{ class.alias|lower }}s_for_update TYPE TABLE FOR UPDATE {{ class.entity_name }}.
+    DATA(keys_with_valid_param) = keys.
+
+    " Check and handle invalid parameter values
+    " TODO: Add parameter validation logic
+    " Example:
+    " LOOP AT keys_with_valid_param ASSIGNING FIELD-SYMBOL(<key_with_valid_param>)
+    "   WHERE %param-discount_percent IS INITIAL OR %param-discount_percent > 100.
+    "   " Report invalid parameter
+    "   DELETE keys_with_valid_param.
+    " ENDLOOP.
+
+    CHECK keys_with_valid_param IS NOT INITIAL.
+{% endif %}
+    
+    " Read entities
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        ALL FIELDS WITH CORRESPONDING #( keys{% if action.parameter %}_with_valid_param{% endif %} )
+      RESULT DATA(lt_entities).
+    
+    LOOP AT lt_entities INTO DATA(ls_entity).
+      " TODO: Implement action logic for {{ action.name }}
+      " Example:
+      " ls_entity-Status = 'A'.  " Set to Accepted
+{% if action.parameter %}
+      
+      " Process parameter
+      " DATA(param) = keys_with_valid_param[ KEY draft %tky = ls_entity-%tky ]-%param.
+{% endif %}
+      
+      " Update entity
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        " TODO: Add fields to update
+      ) TO {{ class.alias|lower }}s_for_update.
+    ENDLOOP.
+    
+    " Update data
+    MODIFY ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        UPDATE FIELDS ( {{ action.update_fields|default('Status') }} )
+        WITH {{ class.alias|lower }}s_for_update.
+    
+    " Read changed data for action result
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        ALL FIELDS WITH
+        CORRESPONDING #( lt_entities )
+      RESULT DATA({{ class.alias|lower }}s_updated).
+    
+    " Set action result
+    result = VALUE #( FOR {{ class.alias|lower }} IN {{ class.alias|lower }}s_updated ( %tky   = {{ class.alias|lower }}-%tky
+                                                          %param = {{ class.alias|lower }} ) ).
+{% if action.raise_event %}
+    
+    " Raise business event
+    RAISE ENTITY EVENT {{ class.entity_name }}~{{ action.raise_event }}
+      FROM VALUE #(
+        FOR {{ class.alias|lower }} IN {{ class.alias|lower }}s_updated (
+          %key = {{ class.alias|lower }}-%key
+{% if action.event_parameter %}
+          %param = {{ class.alias|lower }}
+{% endif %}
+        )
+      ).
+{% endif %}
+    
+  ENDMETHOD.
+{% endif %}
+{% endfor %}
+{% endif %}
+{% if class.early_numbering %}
+
+  METHOD earlynumbering_create.
+    " Early Numbering: Generate {{ class.key_field }} for new entities
+    
+    DATA:
+      entity           TYPE STRUCTURE FOR CREATE {{ class.entity_name }},
+      {{ class.key_field|lower }}_max    TYPE {{ class.key_field_type|default('abap.char( 10 )') }},
+      use_number_range TYPE abap_bool VALUE {{ class.use_number_range|default('abap_false') }}.
+
+    " Ensure {{ class.key_field }} is not set yet (idempotent) - must be checked when BO is draft-enabled
+    LOOP AT entities INTO entity WHERE {{ class.key_field }} IS NOT INITIAL.
+      APPEND CORRESPONDING #( entity ) TO mapped-{{ class.alias|lower }}.
+    ENDLOOP.
+
+    DATA(entities_wo_{{ class.key_field|lower }}) = entities.
+    " Remove the entries with an existing {{ class.key_field }}
+    DELETE entities_wo_{{ class.key_field|lower }} WHERE {{ class.key_field }} IS NOT INITIAL.
+    
+    IF use_number_range = abap_true.
+      " Get numbers from number range
+      TRY.
+          cl_numberrange_runtime=>number_get(
+            EXPORTING
+              nr_range_nr       = '{{ class.number_range_nr|default('01') }}'
+              object            = '{{ class.number_range_object|default('/DMO/TRV_M') }}'
+              quantity          = CONV #( lines( entities_wo_{{ class.key_field|lower }} ) )
+            IMPORTING
+              number            = DATA(number_range_key)
+              returncode        = DATA(number_range_return_code)
+              returned_quantity = DATA(number_range_returned_quantity)
+          ).
+        CATCH cx_number_ranges INTO DATA(lx_number_ranges).
+          LOOP AT entities_wo_{{ class.key_field|lower }} INTO entity.
+            APPEND VALUE #(  %cid      = entity-%cid
+                             %key      = entity-%key
+                             %is_draft = entity-%is_draft
+                             %msg      = lx_number_ranges
+                          ) TO reported-{{ class.alias|lower }}.
+            APPEND VALUE #(  %cid      = entity-%cid
+                             %key      = entity-%key
+                             %is_draft = entity-%is_draft
+                          ) TO failed-{{ class.alias|lower }}.
+          ENDLOOP.
+          EXIT.
+      ENDTRY.
+
+      " Determine the first free {{ class.key_field }} from the number range
+      {{ class.key_field|lower }}_max = number_range_key - number_range_returned_quantity.
+    ELSE.
+      " Determine the first free {{ class.key_field }} without number range
+      " Get max {{ class.key_field }} from active table
+      SELECT SINGLE FROM {{ class.persistent_table }} FIELDS MAX( {{ class.key_field_db|default(class.key_field|lower) }} ) AS {{ class.key_field }} INTO @{{ class.key_field|lower }}_max.
+{% if class.with_draft %}
+      " Get max {{ class.key_field }} from draft table
+      SELECT SINGLE FROM {{ class.draft_table }} FIELDS MAX( {{ class.key_field_db|default(class.key_field|lower) }} ) INTO @DATA(max_{{ class.key_field|lower }}_draft).
+      IF max_{{ class.key_field|lower }}_draft > {{ class.key_field|lower }}_max.
+        {{ class.key_field|lower }}_max = max_{{ class.key_field|lower }}_draft.
+      ENDIF.
+{% endif %}
+    ENDIF.
+    
+    " Set {{ class.key_field }} for new instances w/o ID
+    LOOP AT entities_wo_{{ class.key_field|lower }} INTO entity.
+      {{ class.key_field|lower }}_max += 1.
+      entity-{{ class.key_field }} = {{ class.key_field|lower }}_max.
+
+      APPEND VALUE #( %cid      = entity-%cid
+                      %key      = entity-%key
+                      %is_draft = entity-%is_draft
+                    ) TO mapped-{{ class.alias|lower }}.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% if class.child_numbering %}
+{% for child in class.child_numbering %}
+
+  METHOD earlynumbering_cba_{{ child.alias|lower }}.
+    " Early Numbering: Generate {{ child.key_field }} for new child entities
+    
+    LOOP AT entities INTO DATA(ls_entity).
+      LOOP AT ls_entity-%target INTO DATA(ls_child).
+        " TODO: Implement child ID generation logic
+        " Example: Sequential numbering within parent
+        APPEND VALUE #(
+          %cid = ls_child-%cid
+          {{ child.key_field }} = |{ sy-tabix ALPHA = IN }|
+        ) TO mapped-{{ child.alias|lower }}.
+      ENDLOOP.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% endfor %}
+{% endif %}
+{% endif %}
+{% if class.late_numbering %}
+
+  METHOD save_modified.
+    " Late Numbering: Generate {{ class.key_field }} during save
+    
+    DATA {{ class.key_field|lower }}_max TYPE {{ class.key_field_type|default('abap.char( 10 )') }}.
+    
+    " Get max {{ class.key_field }} from database
+    SELECT SINGLE FROM {{ class.persistent_table }} FIELDS MAX( {{ class.key_field_db|default(class.key_field|lower) }} ) INTO @{{ class.key_field|lower }}_max.
+    
+    LOOP AT roots_to_create INTO DATA(ls_create).
+      {{ class.key_field|lower }}_max += 1.
+      
+      " Update the entity with generated ID
+      UPDATE {{ class.persistent_table }}
+        SET {{ class.key_field_db|default(class.key_field|lower) }} = @{{ class.key_field|lower }}_max
+        WHERE %key = @ls_create-%key.
+        
+      " Map the generated ID
+      APPEND VALUE #(
+        %cid = ls_create-%cid
+        {{ class.key_field }} = {{ class.key_field|lower }}_max
+      ) TO mapped-{{ class.alias|lower }}.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% endif %}
+{% if class.additional_save %}
+
+  METHOD save.
+    " Additional Save: Custom save logic with full data
+    
+    " TODO: Implement custom save logic
+    " This method is called during the save sequence
+    " Use this for operations that need to be performed during save
+    " Example: Calling external APIs, updating related tables, etc.
+    
+  ENDMETHOD.
+{% endif %}
+{% if class.functions %}
+
+{% for function in class.functions %}
+  METHOD {{ function.method_name }}.
+    " Function: {{ function.description }}
+    " Returns: {{ function.result }}
+    
+    " Read entities
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    LOOP AT lt_entities INTO DATA(ls_entity).
+      " TODO: Implement function logic for {{ function.name }}
+      " Example: Calculate days to flight
+      " DATA(lv_days) = ls_entity-FlightDate - cl_abap_context_info=>get_system_date( ).
+      
+      " Set result
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %param = VALUE #(
+          " TODO: Set result fields
+          " Example: DaysToFlight = lv_days
+        )
+      ) TO result.
+    ENDLOOP.
+    
+  ENDMETHOD.
+{% endfor %}
+{% endif %}
+{% if class.lock_master %}
+
+  METHOD {{ class.lock_master.method_name }}.
+    " Lock Master: {{ class.lock_master.description }}
+    
+    " Read entities to lock
+    READ ENTITIES OF {{ class.entity_name }} IN LOCAL MODE
+      ENTITY {{ class.alias }}
+        ALL FIELDS WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+    
+    " Set failed for entities that cannot be locked
+    " This is typically handled automatically by the framework
+    " based on the etag master field
+    
+  ENDMETHOD.
+{% endif %}
+
+ENDCLASS.

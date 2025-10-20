@@ -1,0 +1,85 @@
+{#
+  Template: Projection Behavior Definition
+  Purpose: Generate ZC_* projection behavior definitions for SAP RAP
+  
+  Required Variables:
+    - behavior.entity_name: string - Name of the projection entity (e.g., "ZC_ENTITY")
+    - behavior.alias: string - Alias for the entity (e.g., "Entity")
+    
+  Optional Variables:
+    - behavior.strict_mode: boolean - Enable strict mode (default: false)
+    - behavior.with_draft: boolean - Enable draft support (default: false)
+    - behavior.create_enabled: boolean - Enable create operation (default: true)
+    - behavior.update_enabled: boolean - Enable update operation (default: true)
+    - behavior.delete_enabled: boolean - Enable delete operation (default: true)
+    - behavior.actions: list - List of action definitions
+        - name: string - Action name
+    - behavior.associations: list - List of association definitions
+        - alias: string - Association alias (e.g., "_Child")
+        - create: boolean - Enable create through association (default: false)
+    - behavior.child_behaviors: list - List of child behavior definitions
+        - entity_name: string - Child entity name
+        - alias: string - Child entity alias
+        - update_enabled: boolean - Enable update for child
+        - delete_enabled: boolean - Enable delete for child
+        - parent_association: string - Association to parent (e.g., "_Parent")
+  
+  Example Usage:
+    See tests/fixtures/template_contexts/projection_behavior_context.json
+  
+  Based on zsport patterns:
+    - zsport/src/zc_match.bdef.asbdef
+    - zsport/src/zc_team.bdef.asbdef
+    - zsport/src/zc_dic.bdef.asbdef
+#}
+projection;
+{% if behavior.strict_mode %}strict ( 2 );
+{% endif %}{% if behavior.with_draft %}use draft;
+{% endif %}
+define behavior for {{ behavior.entity_name }}{% if behavior.alias %} alias {{ behavior.alias }}{% endif %}
+use etag
+{
+  {# CRUD operations #}
+{% if behavior.create_enabled is not defined or behavior.create_enabled %}
+  use create;
+{% endif %}
+{% if behavior.update_enabled is not defined or behavior.update_enabled %}
+  use update;
+{% endif %}
+{% if behavior.delete_enabled is not defined or behavior.delete_enabled %}
+  use delete;
+{% endif %}
+{% if behavior.actions %}
+
+  {# Actions #}
+{% for action in behavior.actions %}
+  use action {{ action.name }};
+{% endfor %}
+{% endif %}
+{% if behavior.associations %}
+
+  {# Associations #}
+{% for assoc in behavior.associations %}
+  use association {{ assoc.alias }}{% if assoc.create %} { create;{% if behavior.with_draft %} with draft;{% endif %} }{% elif behavior.with_draft %} { with draft; }{% endif %};
+{% endfor %}
+{% endif %}
+}
+{% if behavior.child_behaviors %}
+{% for child in behavior.child_behaviors %}
+
+define behavior for {{ child.entity_name }}{% if child.alias %} alias {{ child.alias }}{% endif %}
+use etag
+{
+{% if child.update_enabled is not defined or child.update_enabled %}
+  use update;
+{% endif %}
+{% if child.delete_enabled is not defined or child.delete_enabled %}
+  use delete;
+{% endif %}
+{% if child.parent_association %}
+
+  use association {{ child.parent_association }}{% if behavior.with_draft %} { with draft; }{% endif %};
+{% endif %}
+}
+{% endfor %}
+{% endif %}

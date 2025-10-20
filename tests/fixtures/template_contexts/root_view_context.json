@@ -1,0 +1,95 @@
+{
+  "entity": {
+    "view_name": "ZR_MATCH",
+    "description": "Match Root View",
+    "table_name": "zmatch",
+    "table_alias": "Match",
+    "vdm_type": "TRANSACTIONAL",
+    "access_control": "#CHECK",
+    "include_abp_fields": true,
+    "fields": [
+      {
+        "source_name": "match_id",
+        "cds_name": "MatchID",
+        "is_key": true,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 10,
+        "description": "Match ID"
+      },
+      {
+        "source_name": "match_datetime",
+        "cds_name": "MatchDatetime",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "TIMESTAMP",
+        "description": "Match Date and Time"
+      },
+      {
+        "source_name": "home_team_id",
+        "cds_name": "HomeTeamID",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 10,
+        "description": "Home Team ID"
+      },
+      {
+        "source_name": "away_team_id",
+        "cds_name": "AwayTeamID",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 10,
+        "description": "Away Team ID"
+      },
+      {
+        "source_name": "status",
+        "cds_name": "Status",
+        "is_key": false,
+        "is_abp": false,
+        "data_type": "CHAR",
+        "length": 1,
+        "description": "Match Status"
+      }
+    ],
+    "compositions": [
+      {
+        "cardinality": "1..*",
+        "target": "ZI_PLAYER_HOME",
+        "alias": "_PlayerHome"
+      },
+      {
+        "cardinality": "1..*",
+        "target": "ZI_PLAYER_AWAY",
+        "alias": "_PlayerAway"
+      }
+    ],
+    "associations": [
+      {
+        "cardinality": "1..1",
+        "target": "ZI_TEAM",
+        "alias": "_HomeTeam",
+        "source_field": "HomeTeamID",
+        "target_field": "TeamID",
+        "conditions": []
+      },
+      {
+        "cardinality": "1..1",
+        "target": "ZI_TEAM",
+        "alias": "_AwayTeam",
+        "source_field": "AwayTeamID",
+        "target_field": "TeamID",
+        "conditions": []
+      },
+      {
+        "cardinality": "0..1",
+        "target": "ZI_MATCH_STAT_STDVH",
+        "alias": "_MatchStatus",
+        "source_field": "Status",
+        "target_field": "MatchStatus",
+        "conditions": []
+      }
+    ]
+  }
+}

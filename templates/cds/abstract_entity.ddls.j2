@@ -1,0 +1,76 @@
+{#
+  SAP RAP Abstract Entity Template
+  
+  Purpose: Generate abstract entities for action parameters and result types
+  
+  Based on: SAP RAP100/RAP110 official workshop patterns
+  
+  Template Type: CDS Abstract Entity
+  Artifact Type: abstract_entity
+  Output Extension: .ddls
+  
+  Required Variables:
+    - entity.entity_name: Abstract entity name (e.g., 'ZRAP110_A_CREATE_TRAVEL_SOL')
+    - entity.description: Entity description
+    - entity.fields: List of field definitions
+  
+  Optional Variables:
+    - entity.end_user_text_label: Label for end user text (default: entity.description)
+  
+  Field Structure:
+    {
+      "field_name": "customer_id",          # Field name (snake_case)
+      "data_type": "/dmo/customer_id",      # Data type or domain
+      "description": "Customer ID",         # Field description
+      "value_help": {                       # Optional value help definition
+        "entity": "/DMO/I_Customer_StdVH",
+        "element": "CustomerID",
+        "additional_bindings": [            # Optional additional bindings
+          {
+            "local_element": "flight_date",
+            "element": "FlightDate",
+            "usage": "RESULT"               # RESULT, FILTER, FILTER_AND_RESULT
+          }
+        ]
+      },
+      "consumption_filter": {               # Optional consumption filter
+        "default_value": "'O'",
+        "hidden": false
+      }
+    }
+  
+  Usage Example:
+    See: tests/fixtures/template_contexts/abstract_entity_context.json
+  
+  SAP Pattern Reference:
+    - RAP100: Action parameters (deductDiscount)
+    - RAP110: Factory action parameters (createTravel), Function results (getDaysToFlight)
+#}
+@EndUserText.label: '{{ entity.end_user_text_label|default(entity.description) }}'
+define abstract entity {{ entity.entity_name }}
+{
+{% for field in entity.fields %}
+{% if field.value_help %}
+  @Consumption.valueHelpDefinition: [ {
+    entity      : {
+      name      : '{{ field.value_help.entity }}',
+      element   : '{{ field.value_help.element }}'
+    }{% if field.value_help.additional_bindings %},
+    additionalBinding: [{% for binding in field.value_help.additional_bindings %} {
+      localElement: '{{ binding.local_element }}',
+      element   : '{{ binding.element }}',
+      usage     : #{{ binding.usage }}
+    }{% if not loop.last %},{% endif %}{% endfor %} ]{% endif %}
+
+  } ]
+{% endif %}
+{% if field.consumption_filter %}
+  @Consumption.filter: { defaultValue: {{ field.consumption_filter.default_value }}{% if field.consumption_filter.hidden %}, hidden: true{% endif %} }
+{% endif %}
+{% if field.description %}
+  // {{ field.description }}
+{% endif %}
+  {{ field.field_name }} : {{ field.data_type }};
+{% endfor %}
+
+}

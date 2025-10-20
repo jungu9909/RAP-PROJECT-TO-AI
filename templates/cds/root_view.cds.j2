@@ -1,0 +1,151 @@
+{#
+  SAP RAP Root View (ZR_*) Template
+  
+  Purpose: Generate transactional root view entities for SAP RAP applications
+  
+  Based on: zsport project pattern analysis and SAP RAP standards
+  
+  Template Type: CDS View (Root View)
+  Artifact Type: root_view
+  Output Extension: .cds
+  
+  Required Variables:
+    - entity.view_name: Root view name (e.g., 'ZR_MATCH')
+    - entity.description: View description
+    - entity.table_name: Source database table name (lowercase, e.g., 'zmatch')
+    - entity.fields: List of field definitions
+  
+  Optional Variables:
+    - entity.vdm_type: VDM view type (default: 'TRANSACTIONAL')
+    - entity.compositions: List of child entity compositions
+    - entity.associations: List of lookup entity associations
+    - entity.access_control: Authorization check type (default: '#CHECK')
+  
+  Field Structure:
+    {
+      "source_name": "match_id",        # Database field name (snake_case)
+      "cds_name": "MatchID",            # CDS field name (PascalCase)
+      "is_key": true,                   # Is this a key field?
+      "is_abp": false,                  # Is this an ABP standard field?
+      "data_type": "CHAR",              # Data type
+      "length": 10,                     # Field length
+      "description": "Match ID"         # Field description
+    }
+  
+  Composition Structure:
+    {
+      "cardinality": "1..*",            # [1..*] or [0..*]
+      "target": "ZI_PLAYER_HOME",       # Target entity name
+      "alias": "_PlayerHome"            # Association alias
+    }
+  
+  Association Structure:
+    {
+      "cardinality": "1..1",            # [1..1], [0..1], [0..*]
+      "target": "ZI_TEAM",              # Target entity name
+      "alias": "_HomeTeam",             # Association alias
+      "source_field": "HomeTeamID",     # Source field in current view
+      "target_field": "TeamID",         # Target field in associated view
+      "conditions": []                  # Optional additional conditions
+    }
+  
+  Usage Example:
+    See: tests/fixtures/template_contexts/root_view_context.json
+  
+  zsport Pattern Reference:
+    - zsport/패턴분석요약.md: Section 1.2 "Root View (ZR_*)"
+    - zsport/cds_template.md: Section 2 "Root View (ZR_*) 템플릿"
+#}
+{%- import '_macros/abp_fields.j2' as abp -%}
+{%- import '_macros/associations.j2' as assoc -%}
+@AccessControl.authorizationCheck: {{ entity.access_control|default('#CHECK') }}
+@EndUserText.label: '{{ entity.description }}'
+@VDM.viewType: #{{ entity.vdm_type|default('TRANSACTIONAL') }}
+
+define root view entity {{ entity.view_name }}
+  as select from {{ entity.table_name }}{% if entity.table_alias %} as {{ entity.table_alias }}{% endif %}
+
+{%- if entity.compositions or entity.associations %}
+{%- if entity.compositions %}
+  {# Compositions (Child Entities) #}
+{% for comp in entity.compositions %}
+  {{ assoc.composition(comp.cardinality, comp.target, comp.alias) }}
+{% endfor -%}
+{%- endif %}
+{%- if entity.associations %}
+  {# Associations (Lookup/Reference Entities) #}
+{% for association in entity.associations %}
+  {{ assoc.association(
+    cardinality=association.cardinality,
+    target=association.target,
+    alias=association.alias,
+    source_field=association.source_field,
+    target_field=association.target_field,
+    conditions=association.conditions|default([])
+  ) }}
+{% endfor -%}
+{%- endif %}
+{%- endif %}
+{
+{% set key_fields = entity.fields | selectattr('is_key', 'equalto', true) | list -%}
+{% set business_fields = entity.fields | rejectattr('is_key', 'equalto', true) | rejectattr('is_abp', 'equalto', true) | list -%}
+{% set abp_fields = entity.fields | selectattr('is_abp', 'equalto', true) | list -%}
+{% if key_fields -%}
+  {# Key Fields #}
+{% for field in key_fields -%}
+  key {{ field.source_name }}{% if field.cds_name %} as {{ field.cds_name }}{% endif %}{% if not loop.last or business_fields or abp_fields or (entity.compositions or entity.associations) %},{% endif %}
+
+{% endfor -%}
+{%- endif %}
+{%- if business_fields %}
+  {# Business Fields #}
+{% for field in business_fields -%}
+{% if field.semantics_amount %}
+  @Semantics.amount.currencyCode: '{{ field.semantics_amount.currency_code_field }}'
+{% endif %}
+{% if field.large_object %}
+  @Semantics.largeObject: { mimeType: '{{ field.large_object.mime_type_field }}',   //case-sensitive
+                       fileName: '{{ field.large_object.file_name_field }}',   //case-sensitive
+{% if field.large_object.acceptable_mime_types %}
+                       acceptableMimeTypes: [{% for mime in field.large_object.acceptable_mime_types %}'{{ mime }}'{% if not loop.last %}, {% endif %}{% endfor %}],
+{% endif %}
+                       contentDispositionPreference: #{{ field.large_object.content_disposition|default('ATTACHMENT') }} }
+{% endif %}
+{% if field.semantics_mime_type %}
+  @Semantics.mimeType: true
+{% endif %}
+  {{ field.source_name }}{% if field.cds_name %} as {{ field.cds_name }}{% endif %}{% if not loop.last or abp_fields or (entity.compositions or entity.associations) %},{% endif %}
+
+{% endfor -%}
+{%- endif %}
+{%- if abp_fields %}
+
+  {# ABP Standard Fields #}
+{%- for field in abp_fields %}
+{%- if field.semantics %}
+  @Semantics.{{ field.semantics }}: true
+{%- endif %}
+  {{ field.source_name }}{% if field.cds_name %} as {{ field.cds_name }}{% endif %}{% if not loop.last or (entity.compositions or entity.associations) %},{% endif %}
+{%- endfor %}
+{%- elif entity.include_abp_fields|default(true) %}
+
+  {# ABP Standard Fields #}
+  @Semantics.user.createdBy: true
+  created_by as CreatedBy,
+  @Semantics.systemDateTime.createdAt: true
+  created_at as CreatedAt,
+  @Semantics.user.lastChangedBy: true
+  local_last_changed_by as LocalLastChangedBy,
+  @Semantics.systemDateTime.localInstanceLastChangedAt: true
+  local_last_changed_at as LocalLastChangedAt,
+  @Semantics.systemDateTime.lastChangedAt: true
+  last_changed_at as LastChangedAt{% if entity.compositions or entity.associations %},{% endif %}
+{%- endif %}
+{%- if entity.compositions or entity.associations %}
+
+  {{ assoc.expose_associations(
+    (entity.compositions|map(attribute='alias')|list) + (entity.associations|map(attribute='alias')|list),
+    include_comment=true
+  ) }}
+{%- endif %}
+}

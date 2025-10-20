@@ -1,0 +1,287 @@
+{#
+  CDS Association and Composition Macro Library
+  
+  Purpose: Reusable patterns for defining associations and compositions in SAP RAP CDS views
+  
+  Based on: zsport project pattern analysis
+  
+  Available Macros:
+    - association: Standard association with join condition
+    - association_simple: Simple association without explicit join
+    - composition: Composition (parent-child relationship)
+    - association_to_parent: Child to parent association
+    - association_list: Generate multiple associations
+    - composition_list: Generate multiple compositions
+  
+  Cardinality Patterns:
+    - [1..1]: Required association (exactly one)
+    - [0..1]: Optional association (zero or one)
+    - [1..*]: Required composition (one to many)
+    - [0..*]: Optional composition (zero to many)
+#}
+
+{#
+  Standard Association Macro
+  
+  Usage:
+    {{ association(
+      cardinality='1..1',
+      target='ZI_TEAM',
+      alias='_Team',
+      source_field='TeamID',
+      target_field='TeamID'
+    ) }}
+  
+  Output:
+    association [1..1] to ZI_TEAM as _Team
+      on $projection.TeamID = _Team.TeamID
+#}
+{%- macro association(cardinality, target, alias, source_field, target_field, conditions=[]) -%}
+association [{{ cardinality }}] to {{ target }} as {{ alias }}
+  on $projection.{{ source_field }} = {{ alias }}.{{ target_field }}
+{%- if conditions %}
+{%- for condition in conditions %}
+  and {{ condition }}
+{%- endfor %}
+{%- endif %}
+{%- endmacro -%}
+
+{#
+  Association with Multiple Join Conditions
+  
+  Usage:
+    {{ association_multi(
+      cardinality='0..1',
+      target='ZI_LOOKUP',
+      alias='_Lookup',
+      conditions=[
+        {'source': 'Field1', 'target': 'Field1'},
+        {'source': 'Field2', 'target': 'Field2'}
+      ],
+      additional=['_Lookup.Status = \'A\'']
+    ) }}
+  
+  Output:
+    association [0..1] to ZI_LOOKUP as _Lookup
+      on  $projection.Field1 = _Lookup.Field1
+      and $projection.Field2 = _Lookup.Field2
+      and _Lookup.Status = 'A'
+#}
+{%- macro association_multi(cardinality, target, alias, conditions=[], additional=[]) -%}
+association [{{ cardinality }}] to {{ target }} as {{ alias }}
+{%- if conditions or additional %}
+  on {% for cond in conditions %} $projection.{{ cond.source }} = {{ alias }}.{{ cond.target }}
+{%- if not loop.last or additional %}
+  and{% endif %}{% endfor %}
+{%- for add in additional %} {{ add }}{% if not loop.last %}
+  and{% endif %}{% endfor %}
+{%- endif %}
+{%- endmacro -%}
+
+{#
+  Composition Macro (Parent-Child Relationship)
+  
+  Usage:
+    {{ composition(
+      cardinality='1..*',
+      target='ZI_PLAYER',
+      alias='_Players'
+    ) }}
+  
+  Output:
+    composition [1..*] of ZI_PLAYER as _Players
+#}
+{%- macro composition(cardinality, target, alias) -%}
+composition [{{ cardinality }}] of {{ target }} as {{ alias }}
+{%- endmacro -%}
+
+{#
+  Association to Parent (for Child Entities)
+  
+  Usage:
+    {{ association_to_parent(
+      target='ZR_MATCH',
+      alias='_Match',
+      source_field='MatchID',
+      target_field='MatchID'
+    ) }}
+  
+  Output:
+    association to parent ZR_MATCH as _Match
+      on $projection.MatchID = _Match.MatchID
+#}
+{%- macro association_to_parent(target, alias, source_field, target_field) -%}
+association to parent {{ target }} as {{ alias }}
+  on $projection.{{ source_field }} = {{ alias }}.{{ target_field }}
+{%- endmacro -%}
+
+{#
+  Self-Join Association
+  
+  Usage:
+    {{ self_association(
+      cardinality='0..1',
+      target='ZI_ENTITY',
+      alias='_Parent',
+      source_field='ParentID',
+      target_field='EntityID'
+    ) }}
+  
+  Output:
+    association [0..1] to ZI_ENTITY as _Parent
+      on $projection.ParentID = _Parent.EntityID
+#}
+{%- macro self_association(cardinality, target, alias, source_field, target_field) -%}
+association [{{ cardinality }}] to {{ target }} as {{ alias }}
+  on $projection.{{ source_field }} = {{ alias }}.{{ target_field }}
+{%- endmacro -%}
+
+{#
+  Generate Multiple Associations from List
+  
+  Usage:
+    {{ association_list([
+      {'cardinality': '1..1', 'target': 'ZI_TEAM', 'alias': '_HomeTeam', 'source': 'HomeTeamID', 'target_field': 'TeamID'},
+      {'cardinality': '1..1', 'target': 'ZI_TEAM', 'alias': '_AwayTeam', 'source': 'AwayTeamID', 'target_field': 'TeamID'}
+    ]) }}
+  
+  Output:
+    association [1..1] to ZI_TEAM as _HomeTeam
+      on $projection.HomeTeamID = _HomeTeam.TeamID
+    association [1..1] to ZI_TEAM as _AwayTeam
+      on $projection.AwayTeamID = _AwayTeam.TeamID
+#}
+{%- macro association_list(associations) -%}
+{%- for assoc in associations %}
+{{ association(
+  cardinality=assoc.cardinality,
+  target=assoc.target,
+  alias=assoc.alias,
+  source_field=assoc.source,
+  target_field=assoc.target_field,
+  conditions=assoc.conditions|default([])
+) }}
+{%- if not loop.last %}
+{% endif %}
+{%- endfor %}
+{%- endmacro -%}
+
+{#
+  Generate Multiple Compositions from List
+  
+  Usage:
+    {{ composition_list([
+      {'cardinality': '1..*', 'target': 'ZI_PLAYER_HOME', 'alias': '_PlayerHome'},
+      {'cardinality': '1..*', 'target': 'ZI_PLAYER_AWAY', 'alias': '_PlayerAway'}
+    ]) }}
+  
+  Output:
+    composition [1..*] of ZI_PLAYER_HOME as _PlayerHome
+    composition [1..*] of ZI_PLAYER_AWAY as _PlayerAway
+#}
+{%- macro composition_list(compositions) -%}
+{%- for comp in compositions %}
+{{ composition(
+  cardinality=comp.cardinality,
+  target=comp.target,
+  alias=comp.alias
+) }}
+{%- if not loop.last %}
+{% endif %}
+{%- endfor %}
+{%- endmacro -%}
+
+{#
+  Expose Associations in View Body
+  
+  Usage:
+    {{ expose_associations(['_Team', '_Sport', '_Status']) }}
+  
+  Output:
+    /* Associations */
+    _Team,
+    _Sport,
+    _Status
+#}
+{%- macro expose_associations(aliases, include_comment=true) -%}
+{%- if include_comment %}
+
+/* Associations */
+{%- endif %}
+{%- for alias in aliases %}
+{{ alias }}{% if not loop.last %},{% endif %}
+{%- endfor %}
+{%- endmacro -%}
+
+{#
+  Expose Associations with Redirection (for Projection Views)
+  
+  Usage:
+    {{ expose_with_redirection([
+      {'alias': '_Players', 'type': 'composition', 'target': 'ZC_PLAYER'},
+      {'alias': '_Team', 'type': 'association'}
+    ]) }}
+  
+  Output:
+    /* Public Associations */
+    _Players : redirected to composition child ZC_PLAYER,
+    _Team
+#}
+{%- macro expose_with_redirection(associations, include_comment=true) -%}
+{%- if include_comment %}
+
+/* Public Associations */
+{%- endif %}
+{%- for assoc in associations %}
+{%- if assoc.type == 'composition' %}
+{{ assoc.alias }} : redirected to composition child {{ assoc.target }}
+{%- elif assoc.type == 'parent' %}
+{{ assoc.alias }} : redirected to parent {{ assoc.target }}
+{%- else %}
+{{ assoc.alias }}
+{%- endif %}
+{%- if not loop.last %},{% endif %}
+{%- endfor %}
+{%- endmacro -%}
+
+{#
+  Association Block for Root View
+  
+  Usage:
+    {{ root_view_associations(
+      compositions=[
+        {'cardinality': '1..*', 'target': 'ZI_CHILD', 'alias': '_Children'}
+      ],
+      associations=[
+        {'cardinality': '1..1', 'target': 'ZI_LOOKUP', 'alias': '_Lookup', 'source': 'LookupID', 'target_field': 'LookupID'}
+      ]
+    ) }}
+  
+  Output:
+    composition [1..*] of ZI_CHILD as _Children
+    association [1..1] to ZI_LOOKUP as _Lookup
+      on $projection.LookupID = _Lookup.LookupID
+#}
+{%- macro root_view_associations(compositions=[], associations=[]) -%}
+{%- if compositions %}
+{%- for comp in compositions %}
+{{ composition(comp.cardinality, comp.target, comp.alias) }}
+{%- endfor %}
+{%- endif %}
+{%- if associations %}
+{%- if compositions %}
+{% endif %}
+{%- for assoc in associations %}
+{{ association(
+  cardinality=assoc.cardinality,
+  target=assoc.target,
+  alias=assoc.alias,
+  source_field=assoc.source,
+  target_field=assoc.target_field,
+  conditions=assoc.conditions|default([])
+) }}
+{%- if not loop.last %}
+{% endif %}
+{%- endfor %}
+{%- endif %}
+{%- endmacro -%}

@@ -1,0 +1,278 @@
+{#
+  CDS Annotations Macro Library
+  
+  Purpose: Reusable annotation patterns for SAP RAP CDS views
+  
+  Based on: zsport project pattern analysis
+  
+  Available Macros:
+    - text_association: Text element association
+    - value_help: Value help definition
+    - search_field: Search configuration
+    - ui_text_arrangement: UI text arrangement
+    - semantics_user: User field semantics
+    - semantics_datetime: DateTime field semantics
+    - semantics_text: Text field semantics
+    - large_object: Large object (attachment) configuration
+#}
+
+{#
+  Text Association Macro
+  
+  Usage:
+    {{ text_association('FieldID', 'FieldName') }}
+  
+  Output:
+    @ObjectModel.text.element: ['FieldName']
+    FieldID
+#}
+{%- macro text_association(field_name, text_field) -%}
+@ObjectModel.text.element: ['{{ text_field }}']
+{{ field_name }}
+{%- endmacro -%}
+
+{#
+  Value Help Definition Macro
+  
+  Usage:
+    {{ value_help('ZI_ENTITY_STDVH', 'EntityID', use_validation=true, distinct=true) }}
+  
+  Output:
+    @Consumption.valueHelpDefinition: [{
+      entity: { name: 'ZI_ENTITY_STDVH', element: 'EntityID' },
+      useForValidation: true,
+      distinctValues: true
+    }]
+#}
+{%- macro value_help(entity, element, use_validation=true, distinct=false, additional_binding=none) -%}
+@Consumption.valueHelpDefinition: [{
+  entity: { name: '{{ entity }}', element: '{{ element }}' }
+{%- if use_validation %},
+  useForValidation: true
+{%- endif %}
+{%- if distinct %},
+  distinctValues: true
+{%- endif %}
+{%- if additional_binding %},
+  additionalBinding: [
+{%- for binding in additional_binding %}
+    {
+      localElement: '{{ binding.local }}',
+      element: '{{ binding.remote }}',
+      usage: #{{ binding.usage|upper }}
+    }{% if not loop.last %},{% endif %}
+{%- endfor %}
+  ]
+{%- endif %}
+}]
+{%- endmacro -%}
+
+{#
+  Search Field Configuration Macro
+  
+  Usage:
+    {{ search_field(fuzziness=0.8, default=true) }}
+  
+  Output:
+    @Search.defaultSearchElement: true
+    @Search.fuzzinessThreshold: 0.8
+#}
+{%- macro search_field(fuzziness=0.8, default=true) -%}
+{%- if default %}
+@Search.defaultSearchElement: true
+{%- endif %}
+@Search.fuzzinessThreshold: {{ fuzziness }}
+{%- endmacro -%}
+
+{#
+  UI Text Arrangement Macro
+  
+  Usage:
+    {{ ui_text_arrangement('TEXT_ONLY') }}
+  
+  Options: TEXT_ONLY, TEXT_FIRST, TEXT_LAST, TEXT_SEPARATE
+  
+  Output:
+    @UI.textArrangement: #TEXT_ONLY
+#}
+{%- macro ui_text_arrangement(arrangement='TEXT_ONLY') -%}
+@UI.textArrangement: #{{ arrangement }}
+{%- endmacro -%}
+
+{#
+  Semantics User Field Macro
+  
+  Usage:
+    {{ semantics_user('createdBy') }}
+    {{ semantics_user('lastChangedBy') }}
+    {{ semantics_user('localInstanceLastChangedBy') }}
+  
+  Output:
+    @Semantics.user.createdBy: true
+#}
+{%- macro semantics_user(type='createdBy') -%}
+@Semantics.user.{{ type }}: true
+{%- endmacro -%}
+
+{#
+  Semantics DateTime Field Macro
+  
+  Usage:
+    {{ semantics_datetime('createdAt') }}
+    {{ semantics_datetime('lastChangedAt') }}
+    {{ semantics_datetime('localInstanceLastChangedAt') }}
+  
+  Output:
+    @Semantics.systemDateTime.createdAt: true
+#}
+{%- macro semantics_datetime(type='createdAt') -%}
+@Semantics.systemDateTime.{{ type }}: true
+{%- endmacro -%}
+
+{#
+  Semantics Text Field Macro
+  
+  Usage:
+    {{ semantics_text() }}
+  
+  Output:
+    @Semantics.text: true
+#}
+{%- macro semantics_text() -%}
+@Semantics.text: true
+{%- endmacro -%}
+
+{#
+  Large Object (Attachment) Configuration Macro
+  
+  Usage:
+    {{ large_object(
+      mime_type_field='MimeType',
+      file_name_field='FileName',
+      acceptable_mimes=['image/jpeg', 'image/png'],
+      disposition='ATTACHMENT',
+      is_image=true
+    ) }}
+  
+  Output:
+    @Semantics.imageUrl: true
+    @Semantics.largeObject: {
+      mimeType: 'MimeType',
+      fileName: 'FileName',
+      acceptableMimeTypes: ['image/jpeg', 'image/png'],
+      contentDispositionPreference: #ATTACHMENT
+    }
+#}
+{%- macro large_object(
+  mime_type_field,
+  file_name_field,
+  acceptable_mimes=[],
+  disposition='ATTACHMENT',
+  is_image=false
+) -%}
+{%- if is_image %}
+@Semantics.imageUrl: true
+{%- endif %}
+@Semantics.largeObject: {
+  mimeType: '{{ mime_type_field }}',
+  fileName: '{{ file_name_field }}'
+{%- if acceptable_mimes %},
+  acceptableMimeTypes: [{% for mime in acceptable_mimes %}'{{ mime }}'{% if not loop.last %}, {% endif %}{% endfor %}]
+{%- endif %},
+  contentDispositionPreference: #{{ disposition }}
+}
+{%- endmacro -%}
+
+{#
+  MIME Type Field Macro
+  
+  Usage:
+    {{ mime_type_field() }}
+  
+  Output:
+    @Semantics.mimeType: true
+#}
+{%- macro mime_type_field() -%}
+@Semantics.mimeType: true
+{%- endmacro -%}
+
+{#
+  UI Line Item Macro (for Value Help Views)
+  
+  Usage:
+    {{ ui_line_item(position=10, importance='HIGH') }}
+  
+  Output:
+    @UI.lineItem: [{ position: 10, importance: #HIGH }]
+#}
+{%- macro ui_line_item(position, importance='HIGH') -%}
+@UI.lineItem: [{ position: {{ position }}, importance: #{{ importance }} }]
+{%- endmacro -%}
+
+{#
+  UI Selection Field Macro (for Value Help Views)
+  
+  Usage:
+    {{ ui_selection_field(position=10) }}
+  
+  Output:
+    @UI.selectionField: [{ position: 10 }]
+#}
+{%- macro ui_selection_field(position) -%}
+@UI.selectionField: [{ position: {{ position }} }]
+{%- endmacro -%}
+
+{#
+  End User Text Label Macro
+  
+  Usage:
+    {{ end_user_text('Field Label', 'Tooltip text') }}
+  
+  Output:
+    @EndUserText.label: 'Field Label'
+    @EndUserText.quickInfo: 'Tooltip text'
+#}
+{%- macro end_user_text(label, quick_info=none) -%}
+@EndUserText.label: '{{ label }}'
+{%- if quick_info %}
+@EndUserText.quickInfo: '{{ quick_info }}'
+{%- endif %}
+{%- endmacro -%}
+
+{#
+  Combined Field with Text and Value Help
+  
+  Usage:
+    {{ field_with_text_and_vh(
+      field_name='TeamID',
+      text_field='TeamName',
+      vh_entity='ZI_TEAM_STDVH',
+      vh_element='TeamID',
+      text_arrangement='TEXT_ONLY'
+    ) }}
+  
+  Output:
+    @ObjectModel.text.element: ['TeamName']
+    @UI.textArrangement: #TEXT_ONLY
+    @Consumption.valueHelpDefinition: [{
+      entity: { name: 'ZI_TEAM_STDVH', element: 'TeamID' },
+      useForValidation: true
+    }]
+    TeamID
+#}
+{%- macro field_with_text_and_vh(
+  field_name,
+  text_field,
+  vh_entity,
+  vh_element,
+  text_arrangement='TEXT_ONLY',
+  use_validation=true
+) -%}
+@ObjectModel.text.element: ['{{ text_field }}']
+@UI.textArrangement: #{{ text_arrangement }}
+@Consumption.valueHelpDefinition: [{
+  entity: { name: '{{ vh_entity }}', element: '{{ vh_element }}' },
+  useForValidation: {{ 'true' if use_validation else 'false' }}
+}]
+{{ field_name }}
+{%- endmacro -%}

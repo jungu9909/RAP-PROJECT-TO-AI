@@ -1,0 +1,183 @@
+{% if behavior.scenario == "managed" %}managed{% else %}unmanaged{% endif %} implementation in class {{ behavior.implementation_class }} unique;
+strict ( 2 );
+{% if behavior.with_draft %}with draft;
+{% endif %}
+{% if behavior.with_additional_save %}with additional save{% if behavior.with_full_data %} with full data{% endif %};
+{% endif %}
+
+define behavior for {{ behavior.entity_name }} alias {{ behavior.alias }}
+{% if behavior.persistent_table %}persistent table {{ behavior.persistent_table }}
+{% endif %}{% if behavior.with_draft %}draft table {{ behavior.draft_table }}
+{% endif %}{% if behavior.etag_master %}etag master {{ behavior.etag_master }}
+{% endif %}{% if behavior.lock_master %}lock master {{ behavior.lock_master }}
+{% endif %}{% if behavior.authorization_master %}authorization master ( {{ behavior.authorization_master }} )
+{% endif %}
+{% if behavior.early_numbering %}early numbering
+{% elif behavior.late_numbering %}late numbering
+{% endif %}{
+{% if behavior.create_enabled %}  create;
+{% endif %}{% if behavior.update_enabled %}  update{% if behavior.update_features %} ( features : {{ behavior.update_features }} ){% endif %};
+{% endif %}{% if behavior.delete_enabled %}  delete{% if behavior.delete_features %} ( features : {{ behavior.delete_features }} ){% endif %};
+{% endif %}
+{% if behavior.side_effects %}
+  
+  // Side Effects
+  side effects
+  {
+{% for side_effect in behavior.side_effects %}
+{% if side_effect.type == 'field_affects_field' %}
+    field {{ side_effect.source_field }} affects field {{ side_effect.target_field }};
+{% elif side_effect.type == 'field_affects_entity' %}
+    field {{ side_effect.source_field }} affects entity {{ side_effect.target_entity }};
+{% elif side_effect.type == 'determine_action_affects_messages' %}
+    determine action {{ side_effect.action }} executed on field {{ side_effect.fields|join(', field ') }} affects messages;
+{% endif %}
+{% endfor %}
+  }
+{% endif %}
+{% if behavior.events %}
+  
+  // Business Events
+{% for event in behavior.events %}
+  event {{ event.name }}{% if event.parameter %} parameter {{ event.parameter }}{% endif %};
+{% endfor %}
+{% endif %}
+{% if behavior.functions %}
+  
+  // Functions
+{% for function in behavior.functions %}
+  function {{ function.name }} result [{{ function.result_cardinality|default('1') }}] {{ function.result }};
+{% endfor %}
+{% endif %}
+{% if behavior.associations %}
+{% for association in behavior.associations %}
+  association {{ association.alias }}{% if association.create %} { create{% if association.features %} ( features : {{ association.features }} ){% endif %};{% if behavior.with_draft %} with draft;{% endif %} }{% else %}{% if behavior.with_draft %} { with draft; }{% endif %}{% endif %};
+{% endfor %}
+{% endif %}
+{% if behavior.child_behaviors %}
+
+{% for child in behavior.child_behaviors %}
+define behavior for {{ child.entity_name }} alias {{ child.alias }}
+{% if child.implementation_class %}implementation in class {{ child.implementation_class }} unique
+{% endif %}persistent table {{ child.persistent_table }}
+{% if behavior.with_draft %}draft table {{ child.draft_table }}
+{% endif %}etag master {{ child.etag_master }}
+lock dependent by {{ child.parent_association }}
+authorization dependent by {{ child.parent_association }}
+{% if child.late_numbering %}late numbering
+{% endif %}{
+{% if child.readonly_fields %}
+  field ( readonly )
+{% for field in child.readonly_fields %}
+  {{ field }}{% if not loop.last %},{% endif %}
+{% endfor %};
+{% endif %}
+{% if child.mandatory_fields %}
+  
+  field ( mandatory )
+{% for field in child.mandatory_fields %}
+  {{ field }}{% if not loop.last %},{% endif %}
+{% endfor %};
+{% endif %}
+
+  update;
+  delete;
+{% if child.side_effects %}
+  
+  // Side Effects for child entity
+  side effects
+  {
+{% for side_effect in child.side_effects %}
+{% if side_effect.type == 'field_affects_parent_field' %}
+    field {{ side_effect.source_field }} affects field {{ child.parent_association }}.{{ side_effect.target_field }};
+{% elif side_effect.type == 'field_affects_field' %}
+    field {{ side_effect.source_field }} affects field {{ side_effect.target_field }};
+{% endif %}
+{% endfor %}
+  }
+{% endif %}
+{% if child.validations %}
+  
+  // Validations
+{% for validation in child.validations %}
+  validation {{ validation.name }} on save { {% if validation.create %}create; {% endif %}{% if validation.update %}update; {% endif %}field {{ validation.fields|join(', ') }}; }
+{% endfor %}
+{% endif %}
+{% if child.determinations %}
+  
+  // Determinations
+{% for determination in child.determinations %}
+  determination {{ determination.name }} on {% if determination.modify %}modify{% endif %}{% if determination.save %}save{% endif %} { {% if determination.create %}create; {% endif %}{% if determination.update %}update; {% endif %}field {{ determination.fields|join(', ') }}; }
+{% endfor %}
+{% endif %}
+{% if child.functions %}
+  
+  // Functions
+{% for function in child.functions %}
+  function {{ function.name }} result [{{ function.result_cardinality|default('1') }}] {{ function.result }};
+{% endfor %}
+{% endif %}
+
+  mapping for {{ child.persistent_table }}
+  {
+{% for map in child.field_mappings %}
+    {{ map.cds_field }} = {{ map.db_field }};
+{% endfor %}
+  }
+
+  association {{ child.parent_association }}{% if behavior.with_draft %} { with draft; }{% endif %};
+}
+{% endfor %}
+{% endif %}
+{% if behavior.mapping %}
+  mapping for {{ behavior.persistent_table }}
+  {
+{% for map in behavior.field_mappings %}
+    {{ map.cds_field }} = {{ map.db_field }};
+{% endfor %}
+  }
+{% endif %}
+{% if behavior.fields %}
+  
+  field ( readonly{% if behavior.readonly_except %} : update{% endif %} )
+{% for field in behavior.readonly_fields %}
+   {{ field }}{% if not loop.last %},{% endif %}
+{% endfor %};
+{% endif %}
+{% if behavior.mandatory_fields %}
+  
+  field ( mandatory )
+{% for field in behavior.mandatory_fields %}
+   {{ field }}{% if not loop.last %},{% endif %}
+{% endfor %};
+{% endif %}
+{% if behavior.validations %}
+  
+{% for validation in behavior.validations %}
+  validation {{ validation.name }} on save { {% if validation.create %}create; {% endif %}{% if validation.update %}update; {% endif %}field {{ validation.field }}; }
+{% endfor %}
+{% endif %}
+{% if behavior.determinations %}
+  
+{% for determination in behavior.determinations %}
+  determination {{ determination.name }} on {% if determination.modify %}modify{% endif %}{% if determination.save %}save{% endif %} { {% if determination.create %}create; {% endif %}{% if determination.update %}update; {% endif %}field {{ determination.field }}; }
+{% endfor %}
+{% endif %}
+{% if behavior.actions %}
+  
+{% for action in behavior.actions %}
+  {% if action.internal %}internal {% endif %}{% if action.static %}static {% endif %}{% if action.factory %}factory {% endif %}action {% if action.features %}( features : {{ action.features }} ) {% endif %}{{ action.name }}{% if action.parameter %} parameter {{ action.parameter }}{% endif %}{% if action.result %} result [{{ action.result_cardinality|default('1') }}] {{ action.result }}{% endif %};
+{% endfor %}
+{% endif %}
+{% if behavior.determine_actions %}
+  
+{% for determine_action in behavior.determine_actions %}
+  determine action {{ determine_action.name }}{% if determine_action.validations %}
+  {
+{% for validation in determine_action.validations %}
+    validation {{ validation }};
+{% endfor %}
+  }{% endif %};
+{% endfor %}
+{% endif %}
+}

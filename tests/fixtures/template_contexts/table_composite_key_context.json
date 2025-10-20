@@ -1,0 +1,32 @@
+{
+  "table_name": "ZCHILD_ENTITY",
+  "description": "Child Entity with Composite Key",
+  "tabclass": "TRANSP",
+  "clidep": "X",
+  "masterlang": "E",
+  "exclass": "1",
+  "tabkat": "0",
+  "tabart": "APPL0",
+  "bufallow": "N",
+  "include_abp_fields": true,
+  "fields": [
+    {
+      "name": "PARENT_ID",
+      "rollname": "ZPARENT_ID",
+      "key": true,
+      "not_null": true
+    },
+    {
+      "name": "CHILD_ID",
+      "rollname": "ZCHILD_ID",
+      "key": true,
+      "not_null": true
+    },
+    {
+      "name": "DESCRIPTION",
+      "rollname": "ZDESCRIPTION"
+    }
+  ],
+  "foreign_keys": [],
+  "cardinalities": []
+}
