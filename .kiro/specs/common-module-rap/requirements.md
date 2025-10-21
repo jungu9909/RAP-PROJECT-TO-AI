@@ -194,15 +194,17 @@ web_kiro의 Common Module 기능을 SAP RAP 환경에 맞게 다음과 같이 �
 
 ### Requirement 11
 
-**User Story:** As a developer, I want to implement RAP CDS views following SAP standards, so that I can ensure consistent and maintainable code structure
+**User Story:** As a developer, I want to implement RAP CDS views following SAP 3-layer architecture, so that I can ensure proper separation of concerns and maintainability
 
 #### Acceptance Criteria
 
-1. WHEN creating interface views (ZI\_\*), THE CommonSystem SHALL define field mappings from database tables without associations
-2. WHEN creating root views (ZR\_\*), THE CommonSystem SHALL define all compositions and associations at this level only
+1. WHEN creating interface views (ZI\_\*), THE CommonSystem SHALL define field mappings from database tables without associations or business logic
+2. WHEN creating root views (ZR\_\*), THE CommonSystem SHALL reference interface views (not tables directly) and define all compositions and associations at this level only
 3. WHEN creating consumption views (ZC\_\*), THE CommonSystem SHALL use "redirected to" for all associations
 4. WHEN defining CDS views, THE CommonSystem SHALL exclude client field from all views and rely on system client handling
 5. WHEN adding field labels, THE CommonSystem SHALL use Korean language for all @UI.label and field comments
+6. WHEN using ADT Generate function, THE CommonSystem SHALL create interface views manually after auto-generation and modify root views to reference them
+7. WHEN defining parent-child relationships, THE CommonSystem SHALL define foreign key associations in interface views
 
 ### Requirement 12
 

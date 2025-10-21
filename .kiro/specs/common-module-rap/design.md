@@ -53,6 +53,322 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
+### RAP 3-Layer 아키텍처 원칙
+
+#### 1. Interface View (ZI\_\*) - 데이터 계층
+
+- **목적**: 데이터베이스 테이블과 1:1 매핑
+- **책임**:
+  - 필드명 변환 (snake_case → PascalCase)
+  - Semantics 어노테이션 정의
+  - 순수 데이터 매핑만 수행
+- **금지사항**:
+  - Association 정의 금지
+  - 비즈니스 로직 금지
+  - 계산 필드 금지
+
+#### 2. Root View (ZR\_\*) - 비즈니스 로직 계층
+
+- **목적**: 비즈니스 로직과 연관관계 정의
+- **책임**:
+  - Interface View 참조 (테이블 직접 참조 금지)
+  - Association 정의 (부모-자식, 참조 관계)
+  - Composition 정의 (부모-자식 강한 결합)
+  - Value Help 정의
+  - Behavior Definition 연결
+- **원칙**:
+  - 반드시 Interface View를 참조해야 함
+  - 모든 연관관계는 이 레벨에서만 정의
+
+#### 3. Consumption View (ZC\_\*) - 프레젠테이션 계층
+
+- **목적**: UI 노출 및 사용자 인터페이스
+- **책임**:
+  - Root View Projection
+  - UI 노출용 필드 선택
+  - @Search 어노테이션
+  - "redirected to" 구문으로 연관관계 리디렉션
+- **원칙**:
+  - 새로운 Association 정의 금지
+  - Root View의 Association을 redirected to로만 사용
+
+### ADT 자동 생성 후 수정 프로세스
+
+#### Step 1: ADT Generate ABAP Repository Objects 실행
+
+```
+테이블 선택 (예: ZEA_CODE)
+  ↓
+Generate 실행
+  ↓
+자동 생성 파일:
+  - ZR_EACODE (Root View - 테이블 직접 참조)
+  - ZC_EACODE (Consumption View)
+  - ZR_EACODE.bdef (Behavior Definition)
+  - ZC_EACODE.bdef (Projection Behavior)
+  - ZBP_R_EACODE (Behavior Implementation)
+  - ZBP_C_EACODE (Projection Behavior Implementation)
+  - ZC_EACODE.ddlx (Metadata Extension)
+  - ZUI_EACODE_O4 (Service Definition)
+  - ZUI_EACODE_O4 (Service Binding)
+  - Access Control (DCLS)
+```
+
+#### Step 2: Interface View 수동 생성 (필수)
+
+```abap
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '공통코드 - 인터페이스 뷰'
+define view entity ZI_EACODE
+  as select from zea_code
+{
+  key code_id               as CodeId,
+      code_group            as CodeGroup,
+      code_value            as CodeValue,
+      code_name_ko          as CodeNameKo,
+      code_name_en          as CodeNameEn,
+      code_desc             as CodeDesc,
+      parent_code_id        as ParentCodeId,
+      sort_order            as SortOrder,
+      is_system             as IsSystem,
+      is_active             as IsActive,
+
+      @Semantics.user.createdBy: true
+      created_by            as CreatedBy,
+      @Semantics.systemDateTime.createdAt: true
+      created_at            as CreatedAt,
+      @Semantics.user.lastChangedBy: true
+      last_changed_by       as LastChangedBy,
+      @Semantics.systemDateTime.lastChangedAt: true
+      last_changed_at       as LastChangedAt,
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      local_last_changed_at as LocalLastChangedAt
+}
+```
+
+#### Step 3: Root View 수정 (필수)
+
+```abap
+// 수정 전 (ADT 자동 생성)
+define root view entity ZR_EACODE
+  as select from ZEA_CODE  // ❌ 테이블 직접 참조
+{
+  ...
+}
+
+// 수정 후 (Interface View 참조)
+define root view entity ZR_EACODE
+  as select from ZI_EACODE  // ✅ Interface View 참조
+  association [0..1] to ZR_EACODE as _ParentCode
+    on $projection.ParentCodeId = _ParentCode.CodeId
+{
+  key CodeId,
+      CodeGroup,
+      CodeValue,
+      CodeNameKo,
+      CodeNameEn,
+      CodeDesc,
+      ParentCodeId,
+      SortOrder,
+      IsSystem,
+      IsActive,
+      CreatedBy,
+      CreatedAt,
+      LastChangedBy,
+      LastChangedAt,
+      LocalLastChangedAt,
+
+      // 연관관계
+      _ParentCode
+}
+```
+
+#### Step 4: Behavior Definition 수정
+
+```abap
+// Validation, Determination, Action 추가
+managed implementation in class zbp_r_eacode unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZR_EACODE alias ZrEacode
+persistent table zea_code
+draft table zeacode_d
+lock master total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+  delete;
+
+  field ( readonly ) CodeId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+  field ( mandatory ) CodeGroup, CodeValue, CodeNameKo, IsActive;
+
+  // Validation 추가
+  validation validateCodeGroup on save { field CodeGroup; }
+  validation validateCodeValue on save { field CodeValue; }
+  validation validateParentCode on save { field ParentCodeId; }
+  validation validateSystemCode on save { field IsSystem; }
+
+  // Determination 추가
+  determination setDefaultValues on modify { create; }
+  determination checkDuplicateCode on save { field CodeGroup, CodeValue; }
+
+  // Action 추가
+  action ( features : instance ) setActive result [1] $self;
+  action ( features : instance ) setInactive result [1] $self;
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for zea_code
+  {
+    CodeId = code_id;
+    CodeGroup = code_group;
+    CodeValue = code_value;
+    CodeNameKo = code_name_ko;
+    CodeNameEn = code_name_en;
+    CodeDesc = code_desc;
+    ParentCodeId = parent_code_id;
+    SortOrder = sort_order;
+    IsSystem = is_system;
+    IsActive = is_active;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+```
+
+#### Step 5: Behavior Implementation 구현
+
+```abap
+// zbp_r_eacode.clas.locals_imp.abap
+CLASS lhc_zr_eacode DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS validateCodeGroup FOR VALIDATE ON SAVE
+      IMPORTING keys FOR ZrEacode~validateCodeGroup.
+
+    METHODS validateCodeValue FOR VALIDATE ON SAVE
+      IMPORTING keys FOR ZrEacode~validateCodeValue.
+
+    METHODS validateParentCode FOR VALIDATE ON SAVE
+      IMPORTING keys FOR ZrEacode~validateParentCode.
+
+    METHODS validateSystemCode FOR VALIDATE ON SAVE
+      IMPORTING keys FOR ZrEacode~validateSystemCode.
+
+    METHODS setDefaultValues FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR ZrEacode~setDefaultValues.
+
+    METHODS checkDuplicateCode FOR DETERMINE ON SAVE
+      IMPORTING keys FOR ZrEacode~checkDuplicateCode.
+
+    METHODS setActive FOR MODIFY
+      IMPORTING keys FOR ACTION ZrEacode~setActive RESULT result.
+
+    METHODS setInactive FOR MODIFY
+      IMPORTING keys FOR ACTION ZrEacode~setInactive RESULT result.
+ENDCLASS.
+
+CLASS lhc_zr_eacode IMPLEMENTATION.
+  METHOD validateCodeGroup.
+    " 코드 그룹 유효성 검증 로직
+  ENDMETHOD.
+
+  METHOD setDefaultValues.
+    " UUID 생성 및 기본값 설정
+  ENDMETHOD.
+
+  METHOD setActive.
+    " 활성화 로직
+  ENDMETHOD.
+ENDCLASS.
+```
+
+#### Step 6: Metadata Extension 개선
+
+```abap
+// 한글 레이블 및 UI 최적화
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: '공통코드',
+    typeNamePlural: '공통코드 목록',
+    title: { type: #STANDARD, value: 'CodeNameKo' }
+  }
+}
+annotate view ZC_EACODE with
+{
+  @UI.facet: [
+    {
+      id: 'GeneralInfo',
+      purpose: #STANDARD,
+      type: #IDENTIFICATION_REFERENCE,
+      label: '기본 정보',
+      position: 10
+    }
+  ]
+
+  @UI: {
+    lineItem: [ { position: 10, importance: #HIGH, label: '코드 그룹' } ],
+    identification: [ { position: 10, label: '코드 그룹' } ],
+    selectionField: [ { position: 10 } ]
+  }
+  @EndUserText.label: '코드 그룹'
+  CodeGroup;
+
+  @UI: {
+    lineItem: [ { position: 20, importance: #HIGH, label: '코드 값' } ],
+    identification: [ { position: 20, label: '코드 값' } ]
+  }
+  @EndUserText.label: '코드 값'
+  CodeValue;
+
+  @UI: {
+    lineItem: [ { position: 30, importance: #HIGH, label: '코드 이름' } ],
+    identification: [ { position: 30, label: '코드 이름' } ]
+  }
+  @EndUserText.label: '코드 이름'
+  CodeNameKo;
+
+  @UI: {
+    lineItem: [ { position: 40, label: '영문 이름' } ],
+    identification: [ { position: 40, label: '영문 이름' } ]
+  }
+  @EndUserText.label: '영문 이름'
+  CodeNameEn;
+
+  @UI: {
+    identification: [ { position: 50, label: '설명' } ]
+  }
+  @EndUserText.label: '설명'
+  CodeDesc;
+
+  @UI: {
+    lineItem: [ { position: 50, label: '정렬 순서' } ],
+    identification: [ { position: 60, label: '정렬 순서' } ]
+  }
+  @EndUserText.label: '정렬 순서'
+  SortOrder;
+
+  @UI: {
+    lineItem: [ { position: 60, importance: #HIGH, label: '사용 여부' } ],
+    identification: [ { position: 70, label: '사용 여부' } ],
+    selectionField: [ { position: 20 } ]
+  }
+  @EndUserText.label: '사용 여부'
+  IsActive;
+}
+```
+
 ### Package Structure
 
 ```
@@ -85,7 +401,7 @@ ZEA_DMO_CMM (Common Module Domain Objects)
 ZEA_CMM (Common Module)
 ├── Tables
 │   ├── ZEA_CODE (공통코드)
-│   ├── ZEA_CODE_D (공통코드 Draft)
+│   ├── ZEACODE_D (공통코드 Draft)
 │   ├── ZEA_SETTING (시스템 설정)
 │   ├── ZEA_SETTING_D (시스템 설정 Draft)
 │   ├── ZEA_FILE (첨부파일)
@@ -94,22 +410,52 @@ ZEA_CMM (Common Module)
 │   └── ZEA_FISCAL_YEAR (회계연도)
 ├── CDS Views
 │   ├── Interface Views (ZI_*)
+│   │   ├── ZI_EACODE (수동 생성 필요)
+│   │   ├── ZI_SETTING (수동 생성 필요)
+│   │   └── ZI_FISCAL_YEAR (수동 생성 필요)
 │   ├── Root Views (ZR_*)
+│   │   ├── ZR_EACODE (ADT 자동 생성 → 수정 필요)
+│   │   ├── ZR_SETTING (ADT 자동 생성 → 수정 필요)
+│   │   └── ZR_FISCAL_YEAR (ADT 자동 생성 → 수정 필요)
 │   └── Consumption Views (ZC_*)
+│       ├── ZC_EACODE (ADT 자동 생성 → 개선 필요)
+│       ├── ZC_SETTING (ADT 자동 생성 → 개선 필요)
+│       └── ZC_FISCAL_YEAR (ADT 자동 생성 → 개선 필요)
 ├── Behavior Definitions
-│   ├── ZR_CODE
-│   ├── ZR_SETTING
-│   ├── ZR_FILE
-│   └── ZR_FISCAL_YEAR
+│   ├── ZR_EACODE.bdef (ADT 자동 생성 → 수정 필요)
+│   ├── ZC_EACODE.bdef (ADT 자동 생성)
+│   ├── ZR_SETTING.bdef (ADT 자동 생성 → 수정 필요)
+│   ├── ZC_SETTING.bdef (ADT 자동 생성)
+│   ├── ZR_FISCAL_YEAR.bdef (ADT 자동 생성 → 수정 필요)
+│   └── ZC_FISCAL_YEAR.bdef (ADT 자동 생성)
 ├── Behavior Implementations
-│   ├── ZBP_R_CODE
-│   ├── ZBP_R_SETTING
-│   ├── ZBP_R_FILE
-│   └── ZBP_R_FISCAL_YEAR
+│   ├── ZBP_R_EACODE (ADT 자동 생성 → locals_imp 구현 필요)
+│   ├── ZBP_C_EACODE (ADT 자동 생성)
+│   ├── ZBP_R_SETTING (ADT 자동 생성 → locals_imp 구현 필요)
+│   ├── ZBP_C_SETTING (ADT 자동 생성)
+│   ├── ZBP_R_FISCAL_YEAR (ADT 자동 생성 → locals_imp 구현 필요)
+│   └── ZBP_C_FISCAL_YEAR (ADT 자동 생성)
+├── Access Control (DCLS)
+│   ├── ZR_EACODE.dcls (ADT 자동 생성)
+│   ├── ZC_EACODE.dcls (ADT 자동 생성)
+│   ├── ZR_SETTING.dcls (ADT 자동 생성)
+│   ├── ZC_SETTING.dcls (ADT 자동 생성)
+│   ├── ZR_FISCAL_YEAR.dcls (ADT 자동 생성)
+│   └── ZC_FISCAL_YEAR.dcls (ADT 자동 생성)
+├── Metadata Extensions (DDLX)
+│   ├── ZC_EACODE.ddlx (ADT 자동 생성 → 개선 필요)
+│   ├── ZC_SETTING.ddlx (ADT 자동 생성 → 개선 필요)
+│   └── ZC_FISCAL_YEAR.ddlx (ADT 자동 생성 → 개선 필요)
 ├── Service Definitions
-│   └── ZUI_CMM_COMMON
+│   ├── ZUI_EACODE_O4 (ADT 자동 생성)
+│   ├── ZUI_SETTING_O4 (ADT 자동 생성)
+│   ├── ZUI_FISCAL_YEAR_O4 (ADT 자동 생성)
+│   └── ZUI_CMM_COMMON (통합 서비스 - 수동 생성 선택적)
 └── Service Bindings
-    └── ZUI_CMM_COMMON_O4
+    ├── ZUI_EACODE_O4 (ADT 자동 생성)
+    ├── ZUI_SETTING_O4 (ADT 자동 생성)
+    ├── ZUI_FISCAL_YEAR_O4 (ADT 자동 생성)
+    └── ZUI_CMM_COMMON_O4 (통합 서비스 - 수동 생성 선택적)
 ```
 
 ## Domain and Data Element Design
@@ -1135,12 +1481,12 @@ ENDCLASS.
 
 ### 공통코드 (Common Code)
 
-#### ZI_CODE (Interface View)
+#### ZI_EACODE (Interface View) - 수동 생성 필요
 
 ```abap
 @AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: '공통코드 - 인터페이스 뷰'
-define view entity ZI_CODE
+define view entity ZI_EACODE
   as select from zea_code
 {
   key code_id               as CodeId,              // 코드 ID
@@ -1167,15 +1513,15 @@ define view entity ZI_CODE
 }
 ```
 
-#### ZR_CODE (Root View)
+#### ZR_EACODE (Root View) - ADT 자동 생성 후 수정 필요
 
 ```abap
 @AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: '공통코드 - 루트 뷰'
 @Metadata.ignorePropagatedAnnotations: true
-define root view entity ZR_CODE
-  as select from ZI_CODE
-  association [0..1] to ZR_CODE as _ParentCode on $projection.ParentCodeId = _ParentCode.CodeId
+define root view entity ZR_EACODE
+  as select from ZI_EACODE  // ✅ Interface View 참조 (테이블 직접 참조 금지)
+  association [0..1] to ZR_EACODE as _ParentCode on $projection.ParentCodeId = _ParentCode.CodeId
 {
   key CodeId,
       CodeGroup,
@@ -1198,16 +1544,16 @@ define root view entity ZR_CODE
 }
 ```
 
-#### ZC_CODE (Consumption View)
+#### ZC_EACODE (Consumption View) - ADT 자동 생성 후 개선 필요
 
 ```abap
 @AccessControl.authorizationCheck: #CHECK
 @EndUserText.label: '공통코드 - 소비 뷰'
 @Metadata.allowExtensions: true
 @Search.searchable: true
-define root view entity ZC_CODE
+define root view entity ZC_EACODE
   provider contract transactional_query
-  as projection on ZR_CODE
+  as projection on ZR_EACODE
 {
   key CodeId,
       @Search.defaultSearchElement: true
@@ -1232,7 +1578,7 @@ define root view entity ZC_CODE
       LocalLastChangedAt,
 
       // 연관관계
-      _ParentCode : redirected to ZC_CODE
+      _ParentCode : redirected to ZC_EACODE
 }
 ```
 
