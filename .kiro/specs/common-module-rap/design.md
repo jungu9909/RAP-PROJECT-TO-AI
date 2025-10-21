@@ -793,6 +793,344 @@ define table zea_fiscal_year {
 }
 ```
 
+## RAP Object File Structure
+
+SAP RAP 개발 시 각 오브젝트 타입별로 생성해야 하는 파일 구조는 다음과 같습니다.
+
+### 기본 구조 개요
+
+SAP RAP은 크게 **BO 구조 (Business Object Structure)** 를 기준으로 아래 세 그룹의 오브젝트를 가집니다:
+
+| 구분             | 주요 오브젝트                                | 역할 요약                                          |
+| ---------------- | -------------------------------------------- | -------------------------------------------------- |
+| 데이터 정의 계층 | Table, Interface CDS, Projection CDS         | DB Table과 Entity 구조 정의                        |
+| 비헤이비어 계층  | Behavior Definition, Behavior Implementation | Create/Update/Delete/Draft 등 트랜잭션 로직 정의   |
+| 서비스 계층      | Service Definition, Service Binding          | 외부로 노출(API/Fiori App)할 Entity 정의 및 바인딩 |
+
+### 계층 간 연계 관계
+
+```
+DB Table
+   ↓
+Interface CDS (ZI_*)
+   ↓
+Root CDS (ZR_*) + Behavior Definition
+   ↓
+Behavior Implementation (Class)
+   ↓
+Consumption CDS (ZC_*)
+   ↓
+Service Definition
+   ↓
+Service Binding
+```
+
+### 1. Interface View (ZI\_\*)
+
+Interface View는 데이터베이스 테이블과 직접 매핑되는 기본 뷰입니다.
+
+**필수 파일:**
+
+- `{view_name}.ddls.asddls` - CDS View 소스 코드
+- `{view_name}.ddls.xml` - CDS View 메타데이터
+
+**파일 예시:**
+
+```
+zi_code.ddls.asddls    // CDS View 정의
+zi_code.ddls.xml       // 메타데이터 (DDLNAME, DDTEXT, SOURCE_TYPE)
+```
+
+**XML 메타데이터 구조:**
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_DDLS" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <DDLS>
+    <DDLNAME>ZI_CODE</DDLNAME>
+    <DDLANGUAGE>E</DDLANGUAGE>
+    <DDTEXT>공통코드 - 인터페이스 뷰</DDTEXT>
+    <SOURCE_TYPE>V</SOURCE_TYPE>
+   </DDLS>
+  </asx:values>
+ </asx:abap>
+</abapGit>
+```
+
+### 2. Root View (ZR\_\*)
+
+Root View는 비즈니스 로직과 연관관계를 정의하는 뷰입니다.
+
+**필수 파일:**
+
+- `{view_name}.ddls.asddls` - CDS View 소스 코드
+- `{view_name}.ddls.xml` - CDS View 메타데이터
+
+**파일 예시:**
+
+```
+zr_code.ddls.asddls    // CDS View 정의 (associations 포함)
+zr_code.ddls.xml       // 메타데이터
+```
+
+### 3. Consumption View (ZC\_\*)
+
+Consumption View는 UI에 노출되는 프로젝션 뷰입니다.
+
+**필수 파일:**
+
+- `{view_name}.ddls.asddls` - CDS View 소스 코드
+- `{view_name}.ddls.xml` - CDS View 메타데이터
+
+**파일 예시:**
+
+```
+zc_code.ddls.asddls    // Projection View 정의
+zc_code.ddls.xml       // 메타데이터
+```
+
+### 4. Behavior Definition (BDEF)
+
+Behavior Definition은 CRUD 작업, Validation, Determination, Action을 정의합니다.
+
+**필수 파일:**
+
+- `{view_name}.bdef.asddls` - Behavior Definition 소스 코드
+- `{view_name}.bdef.xml` - Behavior Definition 메타데이터
+
+**파일 예시:**
+
+```
+zr_code.bdef.asddls    // Behavior Definition
+zr_code.bdef.xml       // 메타데이터
+```
+
+**XML 메타데이터 구조:**
+
+```xml
+<?xml version="1.0" encoding="utf-8"?>
+<abapGit version="v1.0.0" serializer="LCL_OBJECT_BDEF" serializer_version="v1.0.0">
+ <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
+  <asx:values>
+   <BDEF>
+    <NAME>ZR_CODE</NAME>
+    <DESCRIPTION>공통코드 Behavior Definition</DESCRIPTION>
+   </BDEF>
+  </asx:values>
+ </asx:abap>
+</abapGit>
+```
+
+### 5. Behavior Implementation (ZBP\_\*)
+
+Behavior Implementation은 Validation, Determination, Action의 실제 로직을 구현하는 ABAP 클래스입니다.
+
+**필수 파일:**
+
+- `{class_name}.clas.abap` - 클래스 정의 및 구현
+- `{class_name}.clas.locals_imp.abap` - Local Implementation (선택적)
+- `{class_name}.clas.testclasses.abap` - Unit Test 클래스 (선택적)
+- `{class_name}.clas.xml` - 클래스 메타데이터
+
+**파일 예시:**
+
+```
+zbp_r_code.clas.abap              // Behavior Pool 클래스
+zbp_r_code.clas.locals_imp.abap   // Local Implementation
+zbp_r_code.clas.testclasses.abap  // Unit Tests
+zbp_r_code.clas.xml               // 메타데이터
+```
+
+### 6. Metadata Extension (DDLX)
+
+Metadata Extension은 UI Annotations를 정의합니다.
+
+**필수 파일:**
+
+- `{view_name}.ddlx.asddlxs` - Metadata Extension 소스 코드
+- `{view_name}.ddlx.xml` - Metadata Extension 메타데이터
+
+**파일 예시:**
+
+```
+zc_code.ddlx.asddlxs   // UI Annotations
+zc_code.ddlx.xml       // 메타데이터
+```
+
+### 7. Service Definition (SRVD)
+
+Service Definition은 OData 서비스에 노출할 엔티티를 정의합니다.
+
+**필수 파일:**
+
+- `{service_name}.srvd.srvdsrv` - Service Definition 소스 코드
+- `{service_name}.srvd.xml` - Service Definition 메타데이터
+
+**파일 예시:**
+
+```
+zui_cmm_common.srvd.srvdsrv   // Service Definition
+zui_cmm_common.srvd.xml       // 메타데이터
+```
+
+### 8. Service Binding (SRVB)
+
+Service Binding은 Service Definition을 OData 프로토콜에 바인딩합니다.
+
+**필수 파일:**
+
+- `{binding_name}.srvb.xml` - Service Binding 메타데이터
+
+**파일 예시:**
+
+```
+zui_cmm_common_o4.srvb.xml    // OData V4 Service Binding
+```
+
+### 파일 생성 체크리스트
+
+각 RAP 오브젝트를 생성할 때 다음 파일들이 모두 생성되었는지 확인해야 합니다:
+
+| 오브젝트 타입             | .asddls/.abap | .xml | .locals_imp.abap | .testclasses.abap | 비고                    |
+| ------------------------- | ------------- | ---- | ---------------- | ----------------- | ----------------------- |
+| Interface View (ZI\_\*)   | ✓             | ✓    | -                | -                 | 2개 파일                |
+| Root View (ZR\_\*)        | ✓             | ✓    | -                | -                 | 2개 파일                |
+| Consumption View (ZC\_\*) | ✓             | ✓    | -                | -                 | 2개 파일                |
+| Behavior Definition       | ✓             | ✓    | -                | -                 | 2개 파일                |
+| Behavior Implementation   | ✓             | ✓    | ✓ (선택)         | ✓ (선택)          | 최소 2개, 최대 4개 파일 |
+| Metadata Extension        | ✓             | ✓    | -                | -                 | 2개 파일                |
+| Service Definition        | ✓             | ✓    | -                | -                 | 2개 파일                |
+| Service Binding           | -             | ✓    | -                | -                 | 1개 파일                |
+
+### ADT 개발 순서 (권장)
+
+1. **데이터베이스 테이블 생성** (`ZEA_CODE`, `ZEA_CODE_D`)
+
+   - Active 테이블과 Draft 테이블 생성
+   - 필드 정의 및 키 설정
+
+2. **Interface CDS View 생성** (`ZI_CODE`)
+
+   - 테이블 기반 필드 매핑
+   - Semantics 어노테이션 추가
+
+3. **Root CDS View 생성** (`ZR_CODE`)
+
+   - Interface View 기반
+   - Association 정의
+
+4. **Behavior Definition 생성** (`ZR_CODE.bdef`)
+
+   - managed implementation 정의
+   - CRUD 작업, Validation, Determination, Action 정의
+   - Behavior Implementation 클래스 자동 생성됨
+
+5. **Behavior Implementation 구현** (`ZBP_R_CODE`)
+
+   - Global Class는 자동 생성됨
+   - `locals_imp.abap`에 실제 로직 구현
+   - Validation, Determination, Action 메서드 구현
+
+6. **Consumption CDS View 생성** (`ZC_CODE`)
+
+   - Root View 기반 Projection
+   - @Search 어노테이션 추가
+
+7. **Metadata Extension 생성** (선택적, `ZC_CODE.ddlx`)
+
+   - UI Annotations 정의
+   - @UI.lineItem, @UI.identification 등
+
+8. **Service Definition 생성** (`ZUI_CMM_COMMON`)
+
+   - Consumption View 노출
+
+9. **Service Binding 생성 및 Publish** (`ZUI_CMM_COMMON_O4`)
+   - OData V4 - UI 바인딩
+   - Publish 실행
+
+### Behavior Implementation 상세 구조
+
+Behavior Implementation 클래스는 다음과 같은 구조를 가집니다:
+
+#### zbp_r_code.clas.abap (Global Class)
+
+```abap
+CLASS zbp_r_code DEFINITION
+  PUBLIC
+  ABSTRACT
+  FINAL
+  FOR BEHAVIOR OF zr_code.
+
+ENDCLASS.
+
+CLASS zbp_r_code IMPLEMENTATION.
+ENDCLASS.
+```
+
+#### zbp_r_code.clas.locals_imp.abap (Local Implementation)
+
+```abap
+CLASS lhc_code DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    " Validation Methods
+    METHODS validateCodeGroup FOR VALIDATE ON SAVE
+      IMPORTING keys FOR Code~validateCodeGroup.
+
+    METHODS validateCodeValue FOR VALIDATE ON SAVE
+      IMPORTING keys FOR Code~validateCodeValue.
+
+    " Determination Methods
+    METHODS setDefaultValues FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR Code~setDefaultValues.
+
+    METHODS checkDuplicateCode FOR DETERMINE ON SAVE
+      IMPORTING keys FOR Code~checkDuplicateCode.
+
+    " Action Methods
+    METHODS setActive FOR MODIFY
+      IMPORTING keys FOR ACTION Code~setActive RESULT result.
+
+    METHODS setInactive FOR MODIFY
+      IMPORTING keys FOR ACTION Code~setInactive RESULT result.
+ENDCLASS.
+
+CLASS lhc_code IMPLEMENTATION.
+  METHOD validateCodeGroup.
+    " 코드 그룹 유효성 검증 로직
+  ENDMETHOD.
+
+  METHOD setDefaultValues.
+    " 기본값 설정 로직
+  ENDMETHOD.
+
+  METHOD setActive.
+    " 활성화 로직
+  ENDMETHOD.
+ENDCLASS.
+```
+
+#### zbp_r_code.clas.testclasses.abap (Unit Tests - 선택적)
+
+```abap
+CLASS ltcl_code DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    METHODS test_validate_code_group FOR TESTING.
+    METHODS test_set_default_values FOR TESTING.
+ENDCLASS.
+
+CLASS ltcl_code IMPLEMENTATION.
+  METHOD test_validate_code_group.
+    " 테스트 로직
+  ENDMETHOD.
+ENDCLASS.
+```
+
 ## CDS Views Design
 
 ### 공통코드 (Common Code)
@@ -1512,6 +1850,83 @@ annotate view ZC_FISCAL_YEAR with
 - 민감한 설정 값은 암호화 저장 (is_public=false)
 - 로그 데이터는 90일 후 자동 아카이브
 - 개인정보 포함 로그는 자동 마스킹
+
+## Data Initialization
+
+### ZCREATE_COMMON_DATA 클래스
+
+공통 모듈의 기초 데이터를 생성하는 유틸리티 클래스입니다.
+
+#### 패키지 정보
+
+- **Package**: ZEA_CORE
+- **Class Name**: ZCREATE_COMMON_DATA
+- **Description**: eAccounting Common or Core or Value Help
+
+#### 클래스 구조
+
+```abap
+CLASS zcreate_common_data DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC.
+
+  PUBLIC SECTION.
+    INTERFACES if_oo_adt_classrun.
+
+  PRIVATE SECTION.
+    METHODS:
+      insert_common_codes RAISING cx_uuid_error,
+      insert_system_settings RAISING cx_uuid_error,
+      insert_fiscal_years RAISING cx_uuid_error,
+      get_uuid RETURNING VALUE(rv_uuid) TYPE sysuuid_x16 RAISING cx_uuid_error.
+
+ENDCLASS.
+```
+
+#### 기능 설명
+
+1. **insert_common_codes**: 공통코드 기초 데이터 생성
+
+   - FILE_TYPE: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG
+   - SETTING_TYPE: STRING, NUMBER, BOOLEAN, JSON
+   - SETTING_CATEGORY: SYSTEM, DATABASE, UI, SECURITY, INTEGRATION
+   - LOG_LEVEL: ERROR, WARN, INFO, DEBUG, TRACE
+   - FISCAL_STATUS: OPEN, CLOSED, CURRENT, PLANNING
+
+2. **insert_system_settings**: 시스템 설정 기초 데이터 생성
+
+   - SYSTEM_INITIALIZED: 시스템 초기화 여부 (편집 불가)
+   - DEFAULT_LANGUAGE: 기본 언어 설정 (KO)
+   - DEFAULT_CURRENCY: 기본 통화 설정 (KRW)
+
+3. **insert_fiscal_years**: 회계연도 기초 데이터 생성
+
+   - 2024 회계연도 (현재)
+   - 2025 회계연도 (계획)
+
+4. **get_uuid**: UUID 생성 헬퍼 메서드
+   - cl_system_uuid=>create_uuid_x16_static() 사용
+
+#### 실행 방법
+
+F9 키를 눌러 if_oo_adt_classrun 인터페이스를 통해 실행합니다.
+
+#### 실행 결과
+
+```
+공통 모듈 기초 데이터 생성 시작...
+✓ 공통코드 데이터 생성 완료
+✓ 시스템 설정 데이터 생성 완료
+✓ 회계연도 데이터 생성 완료
+공통 모듈 기초 데이터 생성 완료!
+```
+
+#### 주의사항
+
+- 기존 데이터를 삭제하고 새로 생성합니다 (DELETE FROM 사용)
+- 프로덕션 환경에서는 신중하게 사용해야 합니다
+- 시스템 코드(is_system='X')로 생성되어 일반 사용자가 삭제할 수 없습니다
 
 ## Integration Points
 
