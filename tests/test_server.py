@@ -7,7 +7,15 @@ starting it. It checks configuration loading, logging setup, and tool registrati
 
 import sys
 import asyncio
+import pytest
 from src.server import initialize_server, register_tools
+
+
+@pytest.fixture
+def server():
+    """Fixture to initialize server for tests."""
+    server, config = initialize_server()
+    return server
 
 
 def test_server_initialization():
@@ -23,10 +31,11 @@ def test_server_initialization():
         print(f"  - Analysis depth: {config.analysis_depth}")
         print(f"  - Output format: {config.output_format}")
         
-        return server, config
+        assert server is not None
+        assert config is not None
     except Exception as e:
         print(f"✗ Server initialization failed: {e}")
-        sys.exit(1)
+        pytest.fail(f"Server initialization failed: {e}")
 
 
 def test_tool_registration(server):
@@ -43,7 +52,7 @@ def test_tool_registration(server):
         
     except Exception as e:
         print(f"✗ Tool registration failed: {e}")
-        sys.exit(1)
+        pytest.fail(f"Tool registration failed: {e}")
 
 
 async def test_tool_listing(server):
@@ -56,7 +65,7 @@ async def test_tool_listing(server):
         
     except Exception as e:
         print(f"✗ Tool listing failed: {e}")
-        sys.exit(1)
+        pytest.fail(f"Tool listing failed: {e}")
 
 
 def main():
