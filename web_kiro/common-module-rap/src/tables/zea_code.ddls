@@ -1,0 +1,29 @@
+@EndUserText.label : '공통코드'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zea_code {
+
+  key client              : abap.clnt not null;
+  key code_id             : sysuuid_x16 not null;
+  code_group              : ze_code_grp not null;
+  code_value              : ze_code_val not null;
+  code_name_ko            : ze_code_nm not null;
+  code_name_en            : ze_code_nm;
+  code_desc               : ze_code_txt;
+  @AbapCatalog.foreignKey.screenCheck : false
+  parent_code_id          : sysuuid_x16
+    with foreign key [0..*,0..1] zea_code
+      where client = zea_code.client
+        and code_id = zea_code.parent_code_id;
+  sort_order              : ze_disp_ord;
+  is_system               : ze_flag;
+  is_active               : ze_status not null;
+  created_by              : abp_creation_user;
+  created_at              : abp_creation_tstmpl;
+  last_changed_by         : abp_lastchange_user;
+  last_changed_at         : abp_lastchange_tstmpl;
+  local_last_changed_at   : abp_locinst_lastchange_tstmpl;
+
+}

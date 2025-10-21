@@ -1,0 +1,26 @@
+@EndUserText.label : '첨부파일'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #RESTRICTED
+define table zea_file {
+
+  key client              : abap.clnt not null;
+  key file_id             : sysuuid_x16 not null;
+  file_name               : abap.char(255) not null;
+  file_type               : ze_file_type not null;
+  file_size               : ze_file_size not null;
+  file_path               : ze_file_path not null;
+  mime_type               : abap.char(100);
+  entity_type             : abap.char(30);
+  entity_id               : sysuuid_x16;
+  version                 : abap.numc(3);
+  is_virus_scanned        : ze_flag;
+  is_active               : ze_status not null;
+  created_by              : abp_creation_user;
+  created_at              : abp_creation_tstmpl;
+  last_changed_by         : abp_lastchange_user;
+  last_changed_at         : abp_lastchange_tstmpl;
+  local_last_changed_at   : abp_locinst_lastchange_tstmpl;
+
+}
