@@ -8,7 +8,11 @@ define table zea_file {
   key client              : abap.clnt not null;
   key file_id             : sysuuid_x16 not null;
   file_name               : abap.char(255) not null;
-  file_type               : ze_file_type not null;
+  @AbapCatalog.foreignKey.screenCheck : false
+  file_type_code_id       : sysuuid_x16 not null
+    with foreign key [0..*,1] zea_code
+      where client = zea_code.client
+        and code_id = zea_code.code_id;
   file_size               : ze_file_size not null;
   file_path               : ze_file_path not null;
   mime_type               : abap.char(100);

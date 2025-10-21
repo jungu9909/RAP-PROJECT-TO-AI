@@ -29,29 +29,29 @@
     - ZEA_SETTING (Active 테이블) 생성
     - ZEA_SETTING_D (Draft 테이블) 생성
     - 유니크 인덱스 생성 (setting_key)
-    - setting_type은 도메인 Fixed Values 사용 (STRING/NUMBER/BOOLEAN/JSON)
-    - setting_category는 일반 CHAR 필드 (공통코드 참조 불필요)
+    - setting_type은 공통코드 참조 (CODE_GROUP='SETTING_TYPE')
+    - setting_category는 공통코드 참조 (CODE_GROUP='SETTING_CATEGORY')
     - _Requirements: 2.1, 2.2, 2.3_
 
   - [x] 2.3 첨부파일 테이블 생성
 
     - ZEA_FILE (Active 테이블) 생성
     - ZEA_FILE_D (Draft 테이블) 생성
-    - file_type은 도메인 Fixed Values 사용 (PDF/DOC/DOCX/XLS/XLSX/JPG/PNG)
+    - file_type은 공통코드 참조 (CODE_GROUP='FILE_TYPE')
     - _Requirements: 4.1, 4.2, 4.3_
 
-  - [ ] 2.4 로그 테이블 생성
+  - [x] 2.4 로그 테이블 생성
 
     - ZEA_LOG (읽기 전용 테이블) 생성
-    - log_level은 도메인 Fixed Values 사용 (ERROR/WARN/INFO/DEBUG)
+    - log_level은 공통코드 참조 (CODE_GROUP='LOG_LEVEL')
     - log_module은 일반 CHAR 필드 (모듈명 자유 입력)
     - 인덱스 생성 (created_at)
     - _Requirements: 5.1, 5.2, 5.3_
 
-  - [ ] 2.5 회계연도 테이블 생성
+  - [x] 2.5 회계연도 테이블 생성
 
     - ZEA_FISCAL_YEAR (Active 테이블) 생성
-    - fiscal_status는 도메인 Fixed Values 사용 (OPEN/CLOSED/CURRENT)
+    - fiscal_status는 공통코드 참조 (CODE_GROUP='FISCAL_STATUS')
     - 유니크 인덱스 생성 (fiscal_year)
     - _Requirements: 6.1, 6.2, 6.3_
 

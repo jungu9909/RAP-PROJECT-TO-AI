@@ -1,0 +1,21 @@
+@EndUserText.label : '시스템 로그'
+@AbapCatalog.enhancement.category : #NOT_EXTENSIBLE
+@AbapCatalog.tableCategory : #TRANSPARENT
+@AbapCatalog.deliveryClass : #A
+@AbapCatalog.dataMaintenance : #DISPLAY_ONLY
+define table zea_log {
+
+  key client              : abap.clnt not null;
+  key log_id              : sysuuid_x16 not null;
+  @AbapCatalog.foreignKey.screenCheck : false
+  log_level_code_id       : sysuuid_x16 not null
+    with foreign key [0..*,1] zea_code
+      where client = zea_code.client
+        and code_id = zea_code.code_id;
+  log_module              : ze_log_module not null;
+  log_message             : abap.char(500) not null;
+  log_detail              : abap.string(0);
+  user_id                 : syuname;
+  created_at              : abp_creation_tstmpl not null;
+
+}

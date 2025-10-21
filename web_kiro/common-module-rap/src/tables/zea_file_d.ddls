@@ -8,7 +8,7 @@ define table zea_file_d {
   key client              : abap.clnt not null;
   key file_id             : sysuuid_x16 not null;
   file_name               : abap.char(255);
-  file_type               : ze_file_type;
+  file_type_code_id       : sysuuid_x16;
   file_size               : ze_file_size;
   file_path               : ze_file_path;
   mime_type               : abap.char(100);

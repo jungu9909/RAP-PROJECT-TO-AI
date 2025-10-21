@@ -9,8 +9,8 @@ define table zea_setting_d {
   key setting_id          : sysuuid_x16 not null;
   setting_key             : ze_setting_key;
   setting_value           : ze_setting_val;
-  setting_type            : ze_setting_type;
-  setting_category        : ze_setting_cate;
+  setting_type_code_id    : sysuuid_x16;
+  setting_category_code_id : sysuuid_x16;
   setting_desc            : ze_desc;
   is_editable             : ze_flag;
   is_public               : ze_flag;
