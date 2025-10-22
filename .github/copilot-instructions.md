@@ -1,6 +1,544 @@
 # GitHub Copilot Instructions for SAP RAP Development
 
-> Auto-generated from Claude Code Skills
+> Auto-generated from Claude Code Skills and Kiro Steering Files
+
+## Core Guidelines
+
+# SAP RAP 개발 가이드
+
+이 문서는 SAP RAP (RESTFUL ABAP Programming) 개발 시 일관성과 품질을 보장하기 위한 핵심 가이드입니다.
+
+## 프로젝트 구조
+
+SAP RAP 프로젝트는 다음 3계층 아키텍처를 따릅니다:
+
+```
+Database Table(s) (ZEA_*)
+    ↓
+Interface View (ZI_*) - 재사용 가능한 데이터 모델
+    - 단일/다중 테이블 조인 가능
+    - Associations (표준, 텍스트, Value Help)
+    - 계산 필드 (CONCAT, CASE, CAST)
+    - WHERE 절 필터링
+    - Aggregations (선택적)
+    ↓
+Root View (ZR_*) - 트랜잭셔널 동작 레이어
+    - Interface View 참조
+    - Compositions (부모-자식)
+    - 비즈니스 로직 오케스트레이션
+    ↓
+Consumption View (ZC_*) - UI 프로젝션
+    - UI 전용 필드
+    - 리다이렉트된 연관
+```
+
+## 명명 규칙
+
+- **테이블**: `ZEA_[ENTITY]` (예: `ZEA_CODE`, `ZEA_SETTING`)
+- **Interface View**: `ZI_[ENTITY]` (예: `ZI_EACODE`, `ZI_SETTING`)
+- **Root View**: `ZR_[ENTITY]` (예: `ZR_EACODE`, `ZR_SETTING`)
+- **Consumption View**: `ZC_[ENTITY]` (예: `ZC_EACODE`, `ZC_SETTING`)
+- **Behavior Pool**: `ZBP_R_[ENTITY]` (예: `ZBP_R_EACODE`)
+- **Metadata Extension**: `ZC_[ENTITY]` (예: `ZC_EACODE.ddlx`)
+
+## 핵심 원칙
+
+### 1. CDS View 생성
+
+- Interface View는 재사용 가능한 데이터 모델 (BASIC/COMPOSITE/CONSUMPTION 타입)
+  - Associations 포함 가능
+  - 계산 필드, 조인, WHERE 절 사용 가능
+  - Compositions는 사용 불가 (Root View에서만)
+- Root View는 Interface View 참조
+  - Compositions (부모-자식 관계) 정의
+  - 추가 Associations 정의
+- Consumption View는 `as projection on` 사용, 연관은 `redirected to` 사용
+- 모든 레이블은 한글로 작성
+
+### 2. Behavior 구현
+
+- Validation은 `on save` 타이밍 사용
+- Determination은 `on modify` 타이밍 사용
+- 모든 EML 작업에 `IN LOCAL MODE` 사용 (Behavior Pool 내부)
+- 에러 메시지는 한글로 작성
+- `failed`와 `reported` 테이블 모두에 에러 보고
+
+### 3. UI Annotations
+
+- Metadata Extension 파일 사용 (`.ddlx`)
+- `@Metadata.layer: #CORE` 사용
+- 모든 사용자 대면 필드에 한글 레이블 추가
+- 관리 필드는 별도 섹션으로 그룹화
+- 기술 필드는 `@UI.hidden: true`로 숨김
+
+### 4. 에러 처리
+
+```abap
+" 에러 보고 패턴
+APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+APPEND VALUE #(
+  %tky = ls_entity-%tky
+  %msg = new_message_with_text(
+    severity = if_abap_behv_message=>severity-error
+    text = '한글 에러 메시지'
+  )
+  %element-field_name = if_abap_behv=>mk-on
+) TO reported-entity.
+```
+
+### 5. EML 작업
+
+```abap
+" READ 패턴
+READ ENTITIES OF zr_entity IN LOCAL MODE
+  ENTITY entity
+    FIELDS ( field1 field2 )
+    WITH CORRESPONDING #( keys )
+  RESULT DATA(lt_entities).
+
+" MODIFY 패턴
+MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+  ENTITY entity
+    UPDATE FIELDS ( field1 )
+    WITH VALUE #(
+      FOR ls_entity IN lt_entities (
+        %tky = ls_entity-%tky
+        field1 = 'NEW_VALUE'
+      )
+    ).
+```
+
+## 스킬 참조
+
+프로젝트에는 다음 전문 스킬 문서들이 있습니다:
+
+#[[file:.claude/skills/sap-cds-generator/SKILL.md]] #[[file:.claude/skills/sap-behavior-impl/SKILL.md]] #[[file:.claude/skills/sap-eml-operations/SKILL.md]] #[[file:.claude/skills/sap-korean-labels/SKILL.md]] #[[file:.claude/skills/sap-fiori-annotations/SKILL.md]] #[[file:.claude/skills/sap-rap-advanced/SKILL.md]] #[[file:.claude/skills/sap-test-generator/SKILL.md]]
+
+## 작업 흐름
+
+### 새 엔티티 생성 시:
+
+1. **CDS Views 생성** (sap-cds-generator 스킬 참조)
+
+   - Interface View (ZI\_\*)
+   - Root View (ZR\_\*)
+   - Consumption View (ZC\_\*)
+
+2. **Behavior Definition 생성** (sap-behavior-impl 스킬 참조)
+
+   - BDEF 파일 생성
+   - Validations, Determinations, Actions 정의
+
+3. **Behavior Implementation** (sap-eml-operations 스킬 참조)
+
+   - Behavior Pool 클래스 구현
+   - EML 작업으로 로직 구현
+
+4. **UI Annotations 추가** (sap-korean-labels 스킬 참조)
+
+   - Metadata Extension 생성
+   - 한글 레이블 추가
+   - Facets, LineItems 정의
+
+5. **Service Definition & Binding**
+   - Service Definition 생성
+   - Service Binding 생성 (OData V4)
+
+## 품질 체크리스트
+
+- [ ] 모든 CDS View에 한글 레이블 있음
+- [ ] Behavior Pool에서 IN LOCAL MODE 사용
+- [ ] 에러 메시지가 한글로 작성됨
+- [ ] 관리 필드가 읽기 전용으로 설정됨
+- [ ] 시스템 코드 보호 로직 구현됨
+- [ ] 필수 필드 검증 구현됨
+- [ ] 중복 체크 검증 구현됨 (필요 시)
+- [ ] UI에서 기술 필드가 숨겨짐
+
+## 코드 스타일
+
+- ABAP 코드는 소문자 사용
+- 변수명은 명확하고 설명적으로
+- 주석은 한글로 작성
+- 일관된 들여쓰기 사용
+- EML 작업은 명확한 구조로 작성
+
+---
+
+# SAP RAP 코드 패턴
+
+이 문서는 SAP RAP 코드 작성 시 자동으로 참조되는 패턴 가이드입니다.
+
+## Validation 패턴
+
+### 필수 필드 검증
+
+```abap
+METHOD validateRequired.
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( field_name )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  LOOP AT lt_entities INTO DATA(ls_entity)
+    WHERE field_name IS INITIAL.
+
+    APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+    APPEND VALUE #(
+      %tky = ls_entity-%tky
+      %msg = new_message_with_text(
+        severity = if_abap_behv_message=>severity-error
+        text = '필드는 필수입니다.'
+      )
+      %element-field_name = if_abap_behv=>mk-on
+    ) TO reported-entity.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+### 중복 체크 검증
+
+```abap
+METHOD validateDuplicate.
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( key_field )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  LOOP AT lt_entities INTO DATA(ls_entity).
+    SELECT SINGLE FROM ztable
+      FIELDS key_field
+      WHERE key_field = @ls_entity-key_field
+      INTO @DATA(lv_exists).
+
+    IF sy-subrc = 0.
+      APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-error
+          text = '중복된 값이 존재합니다.'
+        )
+      ) TO reported-entity.
+    ENDIF.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+### 시스템 코드 보호
+
+```abap
+METHOD validateSystemCode.
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( is_system )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  LOOP AT lt_entities INTO DATA(ls_entity)
+    WHERE is_system = abap_true.
+
+    APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+    APPEND VALUE #(
+      %tky = ls_entity-%tky
+      %msg = new_message_with_text(
+        severity = if_abap_behv_message=>severity-error
+        text = '시스템 코드는 수정/삭제할 수 없습니다.'
+      )
+    ) TO reported-entity.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+## Determination 패턴
+
+### 기본값 설정
+
+```abap
+METHOD setDefaultValues.
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( field1 field2 )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( field1 field2 )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          field1 = COND #( WHEN ls_entity-field1 IS INITIAL
+                          THEN 'DEFAULT_VALUE'
+                          ELSE ls_entity-field1 )
+          field2 = COND #( WHEN ls_entity-field2 IS INITIAL
+                          THEN abap_true
+                          ELSE ls_entity-field2 )
+        )
+      ).
+ENDMETHOD.
+```
+
+### 계산 필드 업데이트
+
+```abap
+METHOD calculateTotal.
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( quantity price )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( total )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          total = ls_entity-quantity * ls_entity-price
+        )
+      ).
+ENDMETHOD.
+```
+
+## Action 패턴
+
+### 상태 변경 액션
+
+```abap
+METHOD setActive.
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( is_active )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          is_active = abap_true
+        )
+      ).
+
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_result).
+
+  result = VALUE #(
+    FOR ls_result IN lt_result (
+      %tky = ls_result-%tky
+      %param = ls_result
+    )
+  ).
+ENDMETHOD.
+```
+
+## CDS View 패턴
+
+### Interface View 템플릿
+
+```cds
+// BASIC Interface View - 단순 테이블 노출
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '[한글 설명]'
+@VDM.viewType:#BASIC
+define view entity ZI_[ENTITY]
+  as select from [TABLE]
+
+  // Associations 사용 가능
+  association [0..1] to ZI_PARENT as _Parent
+    on $projection.ParentId = _Parent.Id
+{
+  key field1,
+  key field2,
+      field3,
+
+      // 계산 필드 사용 가능
+      @Semantics.text: true
+      concat(field1, field2) as DisplayText,
+
+      @Semantics.user.createdBy: true
+      created_by,
+      @Semantics.systemDateTime.createdAt: true
+      created_at,
+      @Semantics.user.lastChangedBy: true
+      last_changed_by,
+      @Semantics.systemDateTime.lastChangedAt: true
+      last_changed_at,
+
+      // Association 노출
+      _Parent
+}
+
+// COMPOSITE Interface View - 복잡한 비즈니스 로직
+// - 다중 테이블 조인 가능
+// - WHERE 절 사용 가능
+// - 중첩 association 접근 가능
+// - CASE, CAST, COALESCE 등 표현식 사용 가능
+```
+
+### Root View 템플릿
+
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '[한글 설명]'
+define root view entity ZR_[ENTITY]
+  as select from ZI_[ENTITY]
+
+  association [0..1] to ZI_PARENT as _Parent
+    on $projection.ParentId = _Parent.Id
+{
+  key field1,
+  key field2,
+      field3,
+
+      created_by,
+      created_at,
+      last_changed_by,
+      last_changed_at,
+
+      _Parent
+}
+```
+
+### Consumption View 템플릿
+
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '[한글 설명]'
+@Metadata.allowExtensions: true
+@Search.searchable: true
+
+define view entity ZC_[ENTITY]
+  as projection on ZR_[ENTITY]
+{
+      @Search.defaultSearchElement: true
+  key field1,
+  key field2,
+      field3,
+
+      created_by,
+      created_at,
+      last_changed_by,
+      last_changed_at,
+
+      _Parent : redirected to ZC_PARENT
+}
+```
+
+## Behavior Definition 패턴
+
+### Managed with Draft 템플릿
+
+```abap
+managed implementation in class zbp_r_[entity] unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZR_[ENTITY] alias [Entity]
+persistent table [TABLE]
+draft table [DRAFT_TABLE]
+lock master total etag last_changed_at
+authorization master ( instance )
+etag master local_last_changed_at
+{
+  create;
+  update;
+  delete;
+
+  draft action Edit;
+  draft action Activate;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare;
+
+  field ( readonly )
+    created_by,
+    created_at,
+    last_changed_by,
+    last_changed_at,
+    local_last_changed_at;
+
+  field ( mandatory )
+    field1,
+    field2;
+
+  validation validateField1 on save
+  {
+    field field1;
+    create;
+    update;
+  }
+
+  determination setDefaultValues on modify
+  {
+    create;
+  }
+
+  mapping for [TABLE]
+  {
+    field1 = field1;
+    field2 = field2;
+  }
+}
+```
+
+## Metadata Extension 패턴
+
+### 기본 구조
+
+```cds
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: '[엔티티명]',
+    typeNamePlural: '[엔티티명 복수]',
+    title: {
+      type: #STANDARD,
+      value: 'FieldName'
+    }
+  }
+}
+annotate view ZC_[ENTITY] with
+{
+  @UI.selectionField: [{ position: 10 }]
+  @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 10 }]
+  @EndUserText.label: '한글 레이블'
+  Field1;
+
+  @UI.facet: [
+    {
+      id: 'BasicInfo',
+      purpose: #STANDARD,
+      type: #IDENTIFICATION_REFERENCE,
+      label: '기본 정보',
+      position: 10
+    }
+  ]
+}
+```
+
+## 일반 원칙
+
+1. **항상 IN LOCAL MODE 사용** (Behavior Pool 내부)
+2. **에러는 failed와 reported 모두에 보고**
+3. **한글 메시지 사용**
+4. **%tky로 엔티티 키 참조**
+5. **CORRESPONDING #( keys ) 사용**
+6. **명확한 변수명 사용**
+7. **일관된 코드 스타일 유지**
+
+---
+
+## Detailed Skills
 
 # SAP Behavior Implementation Skill
 
@@ -420,53 +958,366 @@ This skill helps generate SAP RAP CDS Views following the standard 3-layer archi
 ## 3-Layer Architecture
 
 ```
-Database Table (ZEA_*)
+Database Table(s) (ZEA_*)
     ↓
-Interface View (ZI_*) - 1:1 mapping, no associations
+Interface View (ZI_*) - Reusable data model, can include:
+    - Single table OR joins
+    - Associations (standard, text, value help)
+    - Calculated fields (CONCAT, CASE, CAST)
+    - WHERE clauses for filtering
+    - Aggregations (optional)
     ↓
-Root View (ZR_*) - Business logic, associations, compositions
+Root View (ZR_*) - Transactional behavior layer
+    - References Interface View
+    - Adds compositions (parent-child)
+    - Business logic orchestration
     ↓
-Consumption View (ZC_*) - UI-specific, redirected associations
+Consumption View (ZC_*) - UI projection
+    - UI-specific fields
+    - Redirected associations
+```
+
+## Interface View Types (@VDM.viewType)
+
+### Type 1: BASIC Interface View
+**Purpose**: Foundation views with minimal transformation
+
+**When to use:**
+- Simple table exposure with basic associations
+- Foundation for other views
+- Direct field mapping with text retrieval
+
+**Example:**
+```cds
+@VDM.viewType:#BASIC
+@EndUserText.label: '스포츠 - Basic'
+define view entity ZI_SPORT
+  as select from zsport
+  association [1..1] to ZI_CategoryType as _CategoryType
+    on $projection.CategoryType = _CategoryType.CategoryTypeCode
+{
+  @ObjectModel.text.element: ['SportName']
+  key sport_id as SportID,
+
+  @Semantics.text: true
+  sport_name as SportName,
+
+  category_type as CategoryType,
+
+  // Access association field
+  _CategoryType.CategoryTypeText as CategoryTypeText,
+
+  // Expose association
+  _CategoryType
+}
+```
+
+### Type 2: COMPOSITE Interface View
+**Purpose**: Complex business logic and data composition
+
+**When to use:**
+- Join multiple tables
+- Include calculated fields
+- Complex associations
+- WHERE clause filtering
+- Business-centric data model
+
+**Example 1: Multiple Associations + Calculated Fields**
+```cds
+@VDM.viewType:#COMPOSITE
+@EndUserText.label: '선수 정보 - Composite'
+define view entity ZI_PLAYER
+  as select from zplayer as Player
+  association [1..1] to ZI_SPORT as _Sport
+    on $projection.SportID = _Sport.SportID
+  association [0..1] to ZI_TEAM as _Team
+    on $projection.TeamID = _Team.TeamID
+{
+  key Player.player_id as PlayerID,
+
+  Player.first_name as FirstName,
+  Player.last_name as LastName,
+
+  // Calculated field - CONCAT
+  @Semantics.text: true
+  @Semantics.name.fullName: true
+  concat(Player.last_name, Player.first_name) as PlayerName,
+
+  @ObjectModel.text.element: ['TeamName']
+  Player.team_id as TeamID,
+
+  // Access nested association
+  _Team.TeamName as TeamName,
+  _Team.TeamPictureAttachment as TeamPictureAttachment,
+
+  // CASE expression
+  @Semantics.imageUrl: true
+  case picture_url
+    when '' then cast('❌' as abap.char(1024))
+    else cast(picture_url as abap.char(1024))
+  end as PictureIcon,
+
+  // Associations
+  _Sport,
+  _Team
+}
+```
+
+**Example 2: Text Retrieval with Session Language**
+```cds
+@VDM.viewType:#COMPOSITE
+@EndUserText.label: '부서 정보'
+define view entity ZI_EA_COMM_DEPT
+  as select from zea_dept
+  association [1..1] to ZI_DEPT_TEXT as _DeptText
+    on  $projection.DeptId = _DeptText.DeptId
+    and _DeptText.Language = $session.system_language
+{
+  key dept_id as DeptId,
+
+  @Semantics.text: true
+  _DeptText.DeptName as DeptName,
+
+  // CAST for type conversion
+  cast('MGMT' as abap.char(10)) as DeptType,
+
+  // CASE expression for text mapping
+  case is_use
+    when 'Y' then '사용'
+    when 'N' then '미사용'
+    else ''
+  end as UseText,
+
+  _DeptText
+}
+```
+
+**Example 3: Child View with WHERE Clause**
+```cds
+@VDM.viewType:#COMPOSITE
+@EndUserText.label: '홈팀 선수'
+define view entity ZI_PLAYER_HOME
+  as select from zplayer_home as HomePlayer
+  association to parent ZR_MATCH as _Match
+    on $projection.MatchID = _Match.MatchID
+  association [0..1] to ZI_PLAYER as _Player
+    on $projection.PlayerID = _Player.PlayerID
+{
+  key match_id as MatchID,
+  key player_id as PlayerID,
+
+  _Match.HomeTeamID as HomeTeamID,
+  _Player.TeamPictureAttachment as HomeTeamAttachment,
+
+  _Match,
+  _Player
+}
+where
+  _Match.HomeTeamID = _Player.TeamID  // Filter logic
+```
+
+**Example 4: Inner Join**
+```cds
+@VDM.viewType:#COMPOSITE
+define view entity ZI_FLIGHT_WITH_CARRIER
+  as select from zdemo_carr as Carrier
+  inner join zdemo_flsch as Flight
+    on Carrier.carrid = Flight.carrid
+{
+  key Carrier.carrid as CarrierId,
+  Carrier.carrname as CarrierName,
+  Flight.cityfrom as CityFrom,
+  Flight.cityto as CityTo
+}
+```
+
+**Example 5: Aggregation**
+```cds
+@VDM.viewType:#COMPOSITE
+define view entity ZI_FLIGHT_STATS
+  as select from zdemo_fli
+{
+  key carrid as CarrierId,
+  currency as Currency,
+
+  @Semantics.amount.currencyCode: 'Currency'
+  sum(paymentsum) as TotalPayment,
+
+  avg(seatsocc as abap.dec(15,2)) as AvgSeatsOccupied,
+
+  min(seatsocc) as MinSeatsOccupied,
+  max(seatsocc) as MaxSeatsOccupied,
+
+  count(*) as FlightCount
+}
+group by
+  carrid,
+  currency
+```
+
+### Type 3: CONSUMPTION Interface View
+**Purpose**: Value Help views optimized for search
+
+**When to use:**
+- Value Help definitions
+- Union for fallback data
+- Search-optimized views
+
+**Example: Union with Domain Values**
+```cds
+@VDM.viewType:#CONSUMPTION
+@EndUserText.label: '부서 유형 - Value Help'
+define view entity ZI_DEPT_TYPE_VH
+  as select from DDCDS_CUSTOMER_DOMAIN_VALUE_T(p_domain_name: 'ZE_DEPT_TYPE')
+{
+  key domain_name as DomainName,
+  key value_position as ValuePosition,
+  value_low as DeptType,
+  text as DeptTypeName
+}
+where domain_name = 'ZE_DEPT_TYPE'
+  and language = $session.system_language
+
+// Union for fallback if domain doesn't exist
+union select from DD07T as DomainText
+{
+  key 'ZE_DEPT_TYPE' as DomainName,
+  key as_integer(DomainText.valpos) as ValuePosition,
+  DomainText.domvalue_l as DeptType,
+  DomainText.ddtext as DeptTypeName
+}
+where DomainText.domname = 'ZE_DEPT_TYPE'
+  and DomainText.ddlanguage = $session.system_language
+
+// Hardcoded fallback values
+union select from dd02l as Dummy
+{
+  key 'ZE_DEPT_TYPE' as DomainName,
+  key cast(1 as abap.int4) as ValuePosition,
+  cast('MGMT' as abap.char(10)) as DeptType,
+  cast('관리부서' as abap.char(40)) as DeptTypeName
+}
+where Dummy.tabname = 'DD02L'
 ```
 
 ## Generation Steps
 
-### Step 1: Analyze the Table
-1. Read the table structure
-2. Identify primary keys
-3. Identify foreign keys
-4. List all fields with their types
+### Step 1: Analyze Requirements
+1. Identify data source(s): Single table or multiple?
+2. Determine view type: BASIC, COMPOSITE, or CONSUMPTION?
+3. Check for:
+   - Foreign keys → Associations needed
+   - Text tables → Text retrieval needed
+   - Value helps → Value help views needed
+   - Calculations → Expressions needed
 
 ### Step 2: Generate Interface View (ZI_*)
-```cds
-@AccessControl.authorizationCheck: #NOT_REQUIRED
-@EndUserText.label: '[한글 테이블 설명]'
-define view entity ZI_[ENTITY_NAME]
-  as select from [TABLE_NAME]
-{
-  key field1,
-  key field2,
-      field3,
-      field4,
 
-      // Administrative fields
-      @Semantics.user.createdBy: true
-      created_by,
-      @Semantics.systemDateTime.createdAt: true
-      created_at,
-      @Semantics.user.lastChangedBy: true
-      last_changed_by,
-      @Semantics.systemDateTime.lastChangedAt: true
-      last_changed_at
+#### Pattern A: BASIC Interface View (Simple)
+```cds
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '공통코드 - Basic'
+@VDM.viewType:#BASIC
+@ObjectModel.usageType:{
+  serviceQuality: #X,
+  sizeCategory: #S,
+  dataClass: #MIXED
+}
+
+define view entity ZI_EACODE
+  as select from zea_code
+  association [0..1] to ZI_EACODE as _ParentCode
+    on $projection.ParentCode = _ParentCode.CodeValue
+{
+  @ObjectModel.text.element: ['CodeNameKo']
+  key code_group as CodeGroup,
+  key code_value as CodeValue,
+
+  @Semantics.text: true
+  code_name_ko as CodeNameKo,
+  code_name_en as CodeNameEn,
+
+  parent_code as ParentCode,
+  sort_order as SortOrder,
+  is_active as IsActive,
+
+  @Semantics.user.createdBy: true
+  created_by as CreatedBy,
+  @Semantics.systemDateTime.createdAt: true
+  created_at as CreatedAt,
+
+  // Expose association
+  _ParentCode
 }
 ```
 
-**Rules:**
-- No associations in Interface View
-- No business logic
-- 1:1 field mapping from table
-- Use Korean in @EndUserText.label
-- Add @Semantics annotations for standard fields
+#### Pattern B: COMPOSITE Interface View (Complex)
+```cds
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '매치 정보 - Composite'
+@VDM.viewType:#COMPOSITE
+@ObjectModel.usageType:{
+  serviceQuality: #X,
+  sizeCategory: #S,
+  dataClass: #MIXED
+}
+
+define view entity ZI_MATCH
+  as select from zmatch
+  association [1..1] to ZI_TEAM as _HomeTeam
+    on $projection.HomeTeamID = _HomeTeam.TeamID
+  association [1..1] to ZI_TEAM as _AwayTeam
+    on $projection.AwayTeamID = _AwayTeam.TeamID
+  association [1..1] to ZI_TOURNAMENT as _Tournament
+    on $projection.TournamentID = _Tournament.TournamentID
+{
+  key match_id as MatchID,
+
+  @ObjectModel.text.element: ['TournamentName']
+  tournament_id as TournamentID,
+  _Tournament.TournamentName as TournamentName,
+
+  @ObjectModel.text.element: ['HomeTeamName']
+  home_team_id as HomeTeamID,
+  @Semantics.text: true
+  _HomeTeam.TeamName as HomeTeamName,
+
+  @ObjectModel.text.element: ['AwayTeamName']
+  away_team_id as AwayTeamID,
+  @Semantics.text: true
+  _AwayTeam.TeamName as AwayTeamName,
+
+  match_date as MatchDate,
+
+  // Calculated field
+  concat(concat(_HomeTeam.TeamName, ' vs '), _AwayTeam.TeamName) as MatchTitle,
+
+  // CASE expression
+  case status
+    when 'S' then '예정'
+    when 'P' then '진행중'
+    when 'F' then '종료'
+    else ''
+  end as StatusText,
+
+  // Associations
+  _Tournament,
+  _HomeTeam,
+  _AwayTeam
+}
+```
+
+**Key Rules for Interface Views:**
+- ✅ CAN have associations
+- ✅ CAN have calculated fields (CONCAT, CASE, CAST)
+- ✅ CAN join multiple tables
+- ✅ CAN have WHERE clauses
+- ✅ CAN aggregate data (SUM, AVG, etc.)
+- ✅ CAN access nested associations
+- ❌ CANNOT have compositions (use Root View)
+- ❌ CANNOT have draft (use Root View)
 
 ### Step 3: Generate Root View (ZR_*)
 ```cds

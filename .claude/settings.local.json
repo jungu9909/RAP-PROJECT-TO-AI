@@ -16,7 +16,8 @@
       "Bash(git commit -m \"$(cat <<''EOF''\nAdd SAP RAP pattern analysis and reusable templates\n\n- 패턴분석요약.md: Comprehensive analysis of Table/CDS/Behavior patterns\n- cds_template.md: CDS View templates (Interface, Root, Consumption, Value Help)\n- table_template.ddls: Table definition templates (Standard, Draft, Text, Child)\n- behavior_template.bdef: Behavior Definition templates (Managed, Projection, Unmanaged)\n\nBased on zsport project analysis:\n- 43 tables, 53 CDS views, 6 behavior definitions analyzed\n- Naming conventions: Z*, ZI_*, ZR_*, ZC_* patterns documented\n- Complete templates for rapid RAP development\n\n🤖 Generated with [Claude Code](https://claude.com/claude-code)\n\nCo-Authored-By: Claude <noreply@anthropic.com>\nEOF\n)\")",
       "Bash(git push)",
       "Bash(git add analyze_zsport.py zsport_analysis_result.json zsport .claude/settings.local.json)",
-      "Bash(mkdir:*)"
+      "Bash(mkdir:*)",
+      "Bash(find:*)"
     ],
     "deny": [],
     "ask": []

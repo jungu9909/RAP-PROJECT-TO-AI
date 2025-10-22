@@ -49,18 +49,38 @@ def merge_skills_to_single_file(output_format='markdown'):
 def export_for_github_copilot():
     """GitHub Copilot용 instructions 생성"""
     skills_dir = Path('.claude/skills')
+    steering_dir = Path('.kiro/steering')
     output_file = '.github/copilot-instructions.md'
 
     os.makedirs('.github', exist_ok=True)
 
     with open(output_file, 'w', encoding='utf-8') as out:
         out.write("# GitHub Copilot Instructions for SAP RAP Development\n\n")
-        out.write("> Auto-generated from Claude Code Skills\n\n")
+        out.write("> Auto-generated from Claude Code Skills and Kiro Steering Files\n\n")
 
+        # Kiro Steering 파일들 먼저 추가 (핵심 가이드)
+        if steering_dir.exists():
+            out.write("## Core Guidelines\n\n")
+            for steering_file in sorted(steering_dir.glob('*.md')):
+                print(f"Processing steering: {steering_file.name}")
+                with open(steering_file, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                    # YAML front matter 제거
+                    if content.startswith('---'):
+                        parts = content.split('---', 2)
+                        if len(parts) >= 3:
+                            content = parts[2].strip()
+
+                    out.write(content)
+                    out.write("\n\n---\n\n")
+
+        # Skills 추가
+        out.write("## Detailed Skills\n\n")
         for skill_dir in sorted(skills_dir.iterdir()):
             if skill_dir.is_dir():
                 skill_md = skill_dir / 'SKILL.md'
                 if skill_md.exists():
+                    print(f"Processing skill: {skill_dir.name}")
                     with open(skill_md, 'r', encoding='utf-8') as f:
                         # YAML front matter 제거
                         content = f.read()
@@ -77,18 +97,38 @@ def export_for_github_copilot():
 def export_for_cursor():
     """Cursor용 .cursorrules 생성"""
     skills_dir = Path('.claude/skills')
+    steering_dir = Path('.kiro/steering')
     output_file = '.cursorrules'
 
     with open(output_file, 'w', encoding='utf-8') as out:
         out.write("# SAP RAP Development Rules for Cursor\n\n")
         out.write("You are an expert in SAP ABAP RAP (RESTful Application Programming Model) development.\n\n")
-        out.write("Follow these skills and patterns:\n\n")
+        out.write("Follow these core guidelines and skills:\n\n")
         out.write("---\n\n")
 
+        # Kiro Steering 파일들 먼저 추가 (핵심 가이드)
+        if steering_dir.exists():
+            out.write("## Core Guidelines\n\n")
+            for steering_file in sorted(steering_dir.glob('*.md')):
+                print(f"Processing steering: {steering_file.name}")
+                with open(steering_file, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                    # YAML front matter 제거
+                    if content.startswith('---'):
+                        parts = content.split('---', 2)
+                        if len(parts) >= 3:
+                            content = parts[2].strip()
+
+                    out.write(content)
+                    out.write("\n\n---\n\n")
+
+        # Skills 추가
+        out.write("## Detailed Skills\n\n")
         for skill_dir in sorted(skills_dir.iterdir()):
             if skill_dir.is_dir():
                 skill_md = skill_dir / 'SKILL.md'
                 if skill_md.exists():
+                    print(f"Processing skill: {skill_dir.name}")
                     with open(skill_md, 'r', encoding='utf-8') as f:
                         content = f.read()
                         # YAML front matter 제거
@@ -105,15 +145,34 @@ def export_for_cursor():
 def export_for_windsurf():
     """Windsurf용 .windsurfrules 생성"""
     skills_dir = Path('.claude/skills')
+    steering_dir = Path('.kiro/steering')
     output_file = '.windsurfrules'
 
     with open(output_file, 'w', encoding='utf-8') as out:
         out.write("# SAP RAP Development Rules for Windsurf\n\n")
 
+        # Kiro Steering 파일들 먼저 추가 (핵심 가이드)
+        if steering_dir.exists():
+            out.write("## Core Guidelines\n\n")
+            for steering_file in sorted(steering_dir.glob('*.md')):
+                print(f"Processing steering: {steering_file.name}")
+                with open(steering_file, 'r', encoding='utf-8') as f:
+                    content = f.read()
+                    if content.startswith('---'):
+                        parts = content.split('---', 2)
+                        if len(parts) >= 3:
+                            content = parts[2].strip()
+
+                    out.write(content)
+                    out.write("\n\n")
+
+        # Skills 추가
+        out.write("## Detailed Skills\n\n")
         for skill_dir in sorted(skills_dir.iterdir()):
             if skill_dir.is_dir():
                 skill_md = skill_dir / 'SKILL.md'
                 if skill_md.exists():
+                    print(f"Processing skill: {skill_dir.name}")
                     with open(skill_md, 'r', encoding='utf-8') as f:
                         content = f.read()
                         if content.startswith('---'):
