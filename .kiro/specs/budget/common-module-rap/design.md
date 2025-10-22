@@ -2287,3 +2287,869 @@ F9 키를 눌러 if_oo_adt_classrun 인터페이스를 통해 실행합니다.
 - 모든 모듈에서 공통코드 조회 API 사용
 - 모든 모듈에서 시스템 설정 조회 API 사용
 - 모든 모듈에서 회계연도 정보 조회 API 사용
+
+## Value Help Design
+
+### 개요
+
+SAP Fiori Elements에서 사용자 친화적인 데이터 입력을 위해 Value Help 기능을 제공합니다. Value Help는 사용자가 필드에 값을 입력할 때 검색 가능한 팝업을 통해 올바른 값을 선택할 수 있도록 지원합니다.
+
+### Value Help 설계 원칙
+
+1. **검색 가능성**: 모든 Value Help는 검색 기능을 제공해야 함
+2. **다국어 지원**: 한글과 영문 모두 검색 가능해야 함
+3. **컨텍스트 인식**: 상황에 맞는 필터링된 데이터 제공
+4. **성능 최적화**: 대량 데이터에 대한 페이지네이션 지원
+5. **사용자 경험**: 직관적인 컬럼 구성과 정렬 순서
+   설계
+   용 가능하도록alue Help 사: 키보드만으로도 V
+6. **접근성**패턴 사용p alue Hel V한 필드는 동일한**일관성**: 유사. 페이지네이션 적용
+   7\*: 대량 데이터는
+7. **성능 고려\*터는 미리 필터링링**: 불필요한 데이텍스트 필터
+8. **컨로 설정기본 검색 필드필드를 중요한 필드**: 가장
+9. **검색 정렬주 찾는 순서로가 가장 자*: 사용자서* **정렬 순
+10. 컬럼이 가장 이상적 수**: 3~5개*적절한 컬럼 * 사용 2.이블운 한글 레 이해하기 쉬블**: 사용자가\*\*명확한 컬럼 레이범 사례
+
+11. lue Help 모
+
+### Va시되지 않습니다.
+
+elp에 표e H터는 Valu한이 없는 데이사용자가 권
+
+```
+
+CHECKCheck: #ation.authorizrolsContcesbap
+@Ac`a
+``없음
+# 3. 권한
+
+### 않습니다.Help가 열리지면 Value 지 않으제공하터를 용자가 필수 필
+
+사p,
+```
+
+CodeGrouue: troryer.mandatlt.finsumptionp
+@Coba
+
+````a필터 누락필수  2.
+####`
+DIF.
+``tity.
+ENted-enO repor) T'
+    )
+  터가 없습니다= '선택 가능한 데이t     tex
+  informationy->severitessage=ap_behv_my = if_abseverit      text(
+_with_ssageg = new_me  %ms-%tky
+  ity_ent %tky = lsUE #(
+   PPEND VAL ATIAL.
+ elp IS INIF lt_value_hp
+I
+```aba
+elp 데이터 없음 1. Value H##리
+
+## 처lue Help 에러
+### Va니다.
+두에서 검색이 수행됩검색하면 두 필드 모또는 영문으로 자가 한글
+사용n,
+````
+
+ameE
+CodeNnking: #LOWarch.raSe
+@0.8eshold: essThrfuzzinue
+@Search.ment: trSearchEledefault
+
+@Search.ameKo,EDIUM
+CodeNnking: #Mearch.ra.8
+@SThreshold: 0ch.fuzzinesstrue
+@Searement: archElaultSech.defap
+@Sear지원
+
+````ab# 다국어 검색 ###
+
+En,
+```odeName: 'EN'
+C.languageicsemantameKo,
+
+@SdeN'
+Coe: 'KOguagantics.lano,
+
+@Sem
+CodeNameKs.text: true@Semantic``abap
+
+`용
+트 어노테이션 활 텍스###
+
+#elp 다국어 지원 Value H##
+#가?
+검증이 작동하는lp 사용 시 유효성 He 필드에서 Value  [ ] 필수 반영되는가?
+-이 올바르게 필드에한 값
+- [ ] 선택관적인가?의 컬럼 구성이 직팝업alue Help
+- [ ] V능이 양호한가? 성[ ] 대량 데이터에서?
+-  정렬 순서가 올바른가[ ]이 작동하는가?
+- 반 필터링스트 기컨텍 [ ] 색되는가?
+-문 모두 검과 영
+- [ ] 한글가 검색 가능한가?ue Help] 모든 Val
+
+- [  체크리스트e Help 테스트# Valu
+##``
+선순위
+` 검색 우         //      #HIGH      ranking:0)
+@Search..0 ~ 1. 임계값 (0     // 유사도    shold: 0.8 inessThreuzz
+@Search.f색 필드 // 기본 검  rue     ment: thEleSearcfault@Search.de``abap
+검색 최적화
+
+`### 3.
+````
+
+#0건10,00 // 최대 tegory: #M .sizeCael.resultSet
+@ObjectMod/ 최대 1,000건ory: #S /egsizeCatsultSet.del.rejectMo
+@Ob대 100건 최y: #XS //eCategoresultSet.sizdel.r
+@ObjectMo
+
+```abap Size 제한
+esult Set2. R
+####
+```
+
+);ives_actt_code_id, ide (paren_co ON zea_code~003zeaEX
+CREATE INDe);ue, is_activode_valup, cgroode_code (cON zea_de~002 ea_coDEX zINe);
+CREATE is_activode_group, zea_code (c~001 ONDEX zea_code IN
+CREATEDE 테이블 인덱스 ZEA_CO`sql
+--``활용
+
+인덱스 #### 1.
+
+Help 성능 최적화## Value 함께 표시
+
+#. 회계연도 설명과 연도부터 표시
+3 최신시 2.태의 회계연도만 표는 CURRENT 상EN 또에서 OP*VHSCAL_YEARFI ZI_CURRENT*면:
+
+1. 필드를 클릭하
+
+사용자가 회계연도) (회계연도 선택lue Help5: 동적 필터링 Va### 시나리오 #으로 표시
+이름표시 3. 한글, JSON 옵션 EANMBER, BOOLING, NU표시 2. STR 코드 PE' 그룹의ING*TY'SETTH에서 BY_GROUP_V_EACODE*릭하면:
+
+1. ZI 필드를 클
+   사용자가 설정 타입)
+   p (설정 타입 선택lue Hel메인 고정값 Va오 4: 도나리#### 시코드만 표시
+
+룹 내의 3. 현재 코드 그과 함께 표시
+상위 코드 이름 2.조 표시\_VH에서 계층 구EACODE_TREE면:
+
+1. ZI\_를 클릭하드 필드 상위 코
+   사용자가위 코드 선택)
+   (상Help e 형 Valu 시나리오 3: 계층 정렬
+
+#### 기준→ 코드 값순서 만 표시
+
+3. 정렬 해당 그룹의 코드Y_GROUP_VH에서\_EACODE_B링
+4. ZI 기준으로 필터 선택된 코드 그룹을. 이미 클릭하면:
+   1가 코드 값 필드를사용자 값 선택)
+
+Help (코드e Valu텍스트 기반 : 컨나리오 2
+
+#### 시기준 오름차순 정렬
+
+3. 코드 그룹 색 가능영문 검글/목록 표시
+4. 한룹 코드 그 활성 모든CODE_VH에서EA면:
+5. ZI\_ 그룹 필드를 클릭하가 코드
+
+사용자그룹 선택)(코드 Help 1: 단순 Value 시나리오 리오
+
+####p 사용 시나## Value Hel`
+
+#}
+``hangedAt;
+alLastC true
+LocUI.hidden: @At;
+
+Changedtrue
+Lasthidden: @UI.dBy;
+
+gehanue
+LastC: tr @UI.hiddentedAt;
+
+true
+Creahidden:
+@UI.eatedBy;
+
+Cren: true
+@UI.hidd
+IsSystem;: true
+UI.hiddene;
+
+@tiv부'
+IsAc '사용 여Text.label:EndUser
+}
+@ ]ition: 20 }os [ { ponField:ectiel,
+stion: 70 } ]n: [ { posientificatio ],
+idH }rtance: #HIG60, impon: [ { positiom: eIte lin  
+ : { @UI;
+
+SortOrder 순서''정렬el: serText.lab
+@EndU ]
+}ion: 60 } [ { positcation:tifiden],
+i} tion: 50 em: [ { posilineIt: {
+
+@UIntCodeId;Pare }
+]
+]
+}
+]
+EM }
+AS_LINEIType: # { t ons: [
+zati visuali ],
+}
+SC tion: #Airecder', dby: 'SortOr { r: [
+sortOrde {
+t: [
+ationVariansent
+pre ],R }
+FILTEp', usage: #Grount: 'Coderoup', elemement: 'CodeGlEle { loca : [
+Bindingtional addi},
+
+      d': 'CodeInt     elemeH',
+
+REE_VI_EACODE_T 'Z name: {
+entity:  
+ {
+ition: [efineHelpDn.valutioConsump상위 코드'
+@abel: 'Text.l @EndUser
+}
+55 } ]tion:[ { posication: dentifi: {
+i@UI
+sc;
+eDe'설명'
+Codl: abeUserText.l@End
+} ]
+}position: 50: [ { ionificatident: {
+
+@UIodeNameEn;
+름'
+C영문 이 'Text.label: @EndUser }
+]
+sition: 40 }: [ { potification iden,
+]n: 40 } [ { positiotem:
+lineI
+@UI: {eNameKo;
+름'
+Codlabel: '코드 이rText.}
+@EndUse: 30 } ]
+on positi [ {tification:idenH } ],
+ance: #HIG30, import{ position: em: [ lineIt@UI: {
+ue;
+
+CodeVal }
+]
+
+    ]  }
+      ]
+               NEITEM }
+
+AS_LI { type: # [
+s: ation visualiz
+],}
+ion: #ASC rect', di'CodeValue { by: ,
+C }ASction: # diretOrder',{ by: 'Sor rder: [
+sortO {
+nt: [
+nVariasentatio pre ],
+
+}e: #FILTERp', usagGroument: 'Code eleeGroup',ent: 'CodocalElem { l
+inding: [onalB additi },
+
+CodeValue'nt: 'meele
+Y_GROUP_VH',ACODE_BZI_E name: 'y: {
+tit
+en {: [
+ionpDefinitalueHeltion.v @Consump 값'
+'코드t.label:erTex@EndUs} ]
+}
+20 position: on: [ { dentificati i } ],
+ce: #HIGH20, importann: itiopos: [ { ineItemI: {
+l;
+
+@Uroup ]
+CodeG]
+}
+}
+]
+}
+NEITEM: #AS_LIpe { ty  
+ : [ualizations vis ],
+ASC }
+direction: #p', 'CodeGrou { by:
+tOrder: [ sor  
+ {  
+ onVariant: [ntatise pre ,
+p'
+}Grou: 'Codelement
+eCODE_VH','ZI_EA name: {
+ntity: e
+{
+n: [lpDefinitiovalueHensumption.드 그룹'
+@Cobel: '코erText.laEndUs }
+@ 10 } ]
+{ position:ionField: [ct],
+sele} osition: 10 tion: [ { pntifica],
+ide#HIGH } : rtance 10, imposition: potem: [ {neI{
+li @UI: ;
+
+CodeIdruehidden: t ]
+
+@UI.}
+on: 10
+ositi,
+pl: '기본 정보' labe
+ENCE,EFERTION_RICA #IDENTIFpe: tyDARD,
+ose: #STAN purpo',
+Inferal id: 'Gen  
+ {
+facet: [h
+{
+@UI.ODE wit view ZC_EACateot }
+}
+ann
+NameKo' }lue: 'CodeDARD, va#STANype: title: { t드 목록',
+'공통코l: ura typeNamePl '공통코드',
+typeName:
+{ headerInfo:{
+UI:
+@ayer: #CORE
+@Metadata.l
+
+````abapp 컬럼 정의
+Value Hel서 xtension에 Metadata E 최적화
+
+####p UI# Value Hel``
+
+##edAt
+}
+`calLastChang
+      LodAt,astChangeBy,
+      LChangedLast
+   edAt,      CreatedBy,
+      Creatription,
+ Desc
+     rrent,   IsCu   ,
+
+tusscalSta]
+      Fi }
+         ]
+             }
+ AL_STATUS' 'FISCalue: nstantVcoroup',  'CodeG  { element:       ue' },
+   odeValement: 'C, elscalStatus''FialElement:    { loc        : [
+ indingonalB      additi    },
+    e'
+      odeValu element: 'C         OUP_VH',
+  Y_GR_EACODE_B: 'ZIme          nay: {
+  ntit   e {
+       [
+       ition: lpDefinvalueHeonsumption.
+      @CEndDate,
+
+      artDate,     St
+
+ Year,      Fiscalhold: 0.8
+inessThres.fuzz  @Searche
+    : trumentultSearchEleSearch.defa   @
+
+ lYearId,cay Fis
+  keEAR
+{L_Y on ZR_FISCAprojectiony
+  as onal_quersactitract tranvider conpro  ISCAL_YEAR
+y ZC_Fentite root view true
+definarchable: earch.seue
+@Sions: trnslowExteMetadata.al 소비 뷰'
+@연도 -'회계xt.label: UserTe
+@EndHECKnCheck: #Ctiol.authorizassControAcce
+@abapw)
+
+``` VieonsumptionEAR (회계연도 CISCAL_Y_F#### ZC
+}
+````
+
+stChangedAtLaLocal dAt,
+LastChange dBy,
+astChange LtedAt,
+
+      CreatedBy,
+      Creative,  IsAc
+    ublic,sP Ible,
+     Edita
+      IsettingDesc,   S,
+
+gory SettingCate.8
+Threshold: 0ssuzzineearch.fue
+@St: trmenchEleearh.defaultSrcSea @
+]
+} }
+
+         ngCategory'timent: 'Setele
+
+_VH',EGORYG_CATSETTIN'ZI_: name ntity: {
+e {
+: [
+pDefinitionvalueHelnsumption.
+@Co
+ettingType,
+S ] }
+]
+E' }
+SETTING_TYPlue: 'tantVa, consCodeGroup'ement: ' { el },
+alue': 'CodeVe', elementgTyp 'SettinalElement: { loc  
+ ding: [inalBtion addi,
+}
+Value'ent: 'Code elem
+\_VH',\_GROUPDE_BYACO_E name: 'ZI entity: {
+{
+
+     ition: [lpDefinon.valueHesumpti    @Conalue,
+
+gV Settin
+gKey,
+Settind: 0.8
+holzzinessThresh.fuSearc
+@et: truemenarchElSerch.defaultSea
+
+      @d,y SettingI{
+
+ke
+TINGn on ZR_SETojectioas pr
+ery_quionalransactntract t provider co
+C_SETTINGew entity Zoot viine rue
+deftrhable: earch.searcns: true
+@Sensio.allowExt
+@Metadata- 소비 뷰'설정 '시스템 rText.label:@EndUse
+heck: #CHECKorizationCthol.auAccessContr```abap
+@
+
+ew)tion Vi 설정 Consump (시스템 ZC_SETTING
+####``CODE
+}`\_EActed to ZC : redireode_ParentC 관관계
+// 연
+
+tChangedAt,LasLocal ChangedAt,
+
+      LastedBy,astChang  L,
+    reatedAtBy,
+      C     CreatedActive,
+    Isem,
+     IsSyst  er,
+     SortOrd
+
+ntCodeId,
+re Pa ]
+}
+]
+Id' }
+'Code: elementCodeId',: 'ParentementlocalEl { ,
+: #FILTER }roup', usagement: 'CodeGoup', ele'CodeGralElement: oc { l g: [
+lBindin additiona },
+'
+t: 'CodeId elemen \_VH',
+ODE_TREEme: 'ZI_EAC na : {
+entity {
+inition: [
+DefHelpaluetion.vsump@Con sc,
+
+    DeCode   meEn,
+       CodeNa,
+
+CodeNameKo 0.8
+Threshold:zziness@Search.fu
+t: truearchElemenaultSe.defarch @Se
+
+    CodeValue,     0.8
+
+sThreshold: h.fuzzinesrc @Sea true
+ment:SearchEleultefa @Search.d]
+}
+
+            ]alue' }
+
+CodeV element: 'ue',eVal 'Codlement:ocalE { l},
+LTER #FI usage: Group',ent: 'CodelemeGroup', e 'CodalElement: { loc[
+Binding: onal additi },
+deValue'
+ement: 'Co el \_VH',
+E_BY_GROUP: 'ZI_EACOD name y: {
+entit {
+ition: [
+HelpDefinion.valuempt @Consu,
+
+    oup CodeGr.8
+     old: 0essThreshfuzzinrch. @Sea
+     ment: truerchEleultSeach.defa @Sear    ]
+          }
+     ]
+
+' }
+: 'CodeGroupelementeGroup', ment: 'Cod{ localEle inding: [
+itionalB add
+},roup'
+deGelement: 'Co  
+ H',DE_V 'ZI_EACO name: entity: {
+
+              {tion: [
+
+DefinilueHelption.vaonsump @C,
+
+Id key Code{
+R_EACODE
+ction on Zje
+as proery_qualsactionontract tranrovider cDE
+pty ZC_EACOot view enti
+define roe: trueablrchrch.searue
+@Seasions: txtena.allowE'
+@Metadat'공통코드 - 소비 뷰: abelt.l@EndUserTexHECK
+#C: nCheckauthorizatiossControl.ap
+@Acce```abn View)
+
+ptionsumDE (공통코드 CoCO# ZC_EA 적용
+
+###어노테이션 Value Help ###```
+
+ENT'
+'CURRus = alStat'
+or Fiscatus = 'OPENalSt
+Fiscewhertion
+}
+Descrip : true
+xttics.te @Seman
+
+     tatus,alS      FiscdDate,
+
+      En StartDate,ar,
+
+         FiscalYe
+
+ue.text: trics @Semant #HIGH
+anking:@Search.r0.8
+Threshold: fuzzinessearch. @S t: true
+chElemenearch.defaultS
+@SearYearId,
+y Fiscal#HIGH
+keg: h.rankinrc @Sea: 0.8
+sThreshold.fuzzines @Searchent: true
+emSearchElfaultearch.de
+{
+@SFISCAL_YEARect from ZI_el
+as sR_VHAL_YEAURRENT_FISCtity ZI_Cew envie #XS
+defintegory:Set.sizeCaltodel.resu@ObjectMle: true
+h.searchab'
+@Searcelp연도 Value H'현재 회계: labelerText.dUs@EnECK
+#CHck:ionChel.authorizatAccessContro
+@```abap니다.
+
+alue Help입회계연도만 표시하는 V
+현재 활성화된 p)
+Value Hel (현재 회계연도 SCAL*YEAR_VH_FINTCURREZI*. #### 6`
+
+n
+}
+``scriptio De
+text: truentics. @Semarent,
+
+IsCur
+tus,FiscalSta
+,ate EndDStartDate,
+
+      calYear,
+      Fis
+
+truecs.text: anti @Sem
+#HIGHng:earch.ranki @Sld: 0.8
+hreshozinessTearch.fuz @S
+nt: truechEleme.defaultSearearch @SarId,
+
+lYesca Fi#HIGH
+keyanking: h.rarc
+@Sed: 0.8resholinessThh.fuzz @Searc
+ent: truechElem.defaultSear @Search_YEAR
+{
+I_FISCALom Z fras selectH
+AL_YEAR_V ZI_FISCew entity vine #XS
+defiategory:et.sizeCel.resultSjectMod
+@Obe: true.searchablchelp'
+@Sear연도 Value H.label: '회계serTextHECK
+@EndUheck: #CrizationCthorol.aussCont
+@Acce
+
+```abapHelp입니다.
+Value 위한 택을 회계연도 선elp)
+
+Value H_VH (회계연도 _FISCAL_YEAR# 5. ZI``
+
+###gCategory
+`tin Set
+group by
+  'Y'IsActive =where
+  yCount
+}
+as Categor count(*)
+ory,
+ingCateg  key Sette
+ext: truics.tmant
+      @Seing: #HIGHarch.rank@Se     .8
+ d: 0sholhreuzzinessT@Search.f
+      nt: trueemeultSearchElSearch.defa   @   TING
+{
+ETrom ZI_S select f as_VH
+ ING_CATEGORYZI_SETTntity ine view e
+defategory: #XSeCt.sizultSeodel.restMtrue
+@Objecle: earchabh.s
+@Searc' Value Help: '설정 카테고리t.labelrTexECK
+@EndUseCheck: #CHuthorizationtrol.acessCon@Ac``abap
+입니다.
+
+`alue Help리 선택을 위한 V시스템 설정 카테고Help)
+
+alue 정 카테고리 VY_VH (설EGORETTING_CAT## 4. ZI_S'
+```
+
+##tive = 'YIsAc
+Code.re
+whee
+}tive.IsAc Codder,
+Or Code.Sort ,
+
+CodeNamearentNameKo as Pt.Code_Paren true
+: tics.textSeman
+
+      @arentCodeId,e.Pod,
+      CDesc Code.Code    deNameEn,
+
+Code.Co
+
+o,deNameK Code.Co true
+t:ntics.tex
+@Sema: #MEDIUMarch.ranking @Se.8
+shold: 0Thre.fuzzinessearchue
+@Snt: trrchElemeSeach.default @Sear
+Value,
+Code.CodeIGH
+ng: #HSearch.ranki8
+@d: 0.ssThresholh.fuzzine @Searc
+ement: truearchEl.defaultSearch@Se p,
+
+de.CodeGrou CoId,
+
+dee.Co Cod
+keying: #HIGHch.rankSear @
+ld: 0.8shohreuzzinessT@Search.frue
+lement: thErcefaultSeaarch.dSe @ d
+{
+rent.CodeId = \_PaentCodeI.Parodeent on Cas \_Par_EACODE .1] to ZIociation [0. assde
+as Co_EACODE ZIt from
+as selecE_VHODE_TREity ZI_EACne view entXS
+defiory: #izeCateg.s.resultSetjectModel
+@Obtruesearchable: arch.@Sep'
+el드 Value H층형 공통코bel: '계rText.laK
+@EndUse#CHECheck: onCati.authorizccessControlabap
+@A다.
+
+```e Help입니표시하는 Valu계층형 코드를 계를 가진 식 관
+
+부모-자Value Help) 코드 층형EE_VH (계_EACODE_TR## 3. ZI
+```
+
+##'Y'ive = ere
+IsAct
+whActive
+}
+IsortOrder,
+SDesc, Code
+
+ameEn,
+CodeNW#LOanking: @Search.r
+0.8d:olshinessThrearch.fuzz @Se
+: truementltSearchEleearch.defau @S
+
+meKo, CodeNat: true
+mantics.tex @SeIUM
+ing: #MEDank @Search.r0.8
+hreshold: nessTearch.fuzzi
+@Sment: trueSearchElech.default
+@Searalue,
+odeVIGH
+C: #Hking.ran @Search 0.8
+reshold:essThch.fuzzinear@S  
+ t: truehElemenSearcdefaultrch. @Sea
+
+     roup,
+      CodeG truetory:r.manda.filteonsumption @C,
+
+       key CodeIding: #HIGH
+
+rank @Search.: 0.8
+sholdreuzzinessTh @Search.f
+ement: trueSearchElh.defaultearc
+@S_EACODE
+{from ZI as select \_GROUP_VH
+EACODE_BYentity ZI_e view #XS
+defineCategory: sultSet.siztModel.re@Objecue
+le: trh.searchabarc Help'
+@Sealue그룹별 공통코드 V코드 abel: 'Text.lser
+@EndUk: #CHECKionCheczatrithool.aussContrap
+@Acce.
+
+````abHelp입니다alue 기반 V표시하는 컨텍스트 그룹에 속한 코드만
+특정 코드 ue Help)
+룹별 ValH (코드 그UP_VACODE_BY_GRO_E ZI`
+
+#### 2.ve = 'Y'
+``
+  IsActieree
+}
+whivsAct     Irder,
+       SortOId,
+arentCode
+      Pesc,odeD  C
+
+    odeNameEn,      C: #LOW
+anking   @Search.r0.8
+   : oldinessThresh@Search.fuzz
+      rue: tentearchElem.defaultS@Search     ameKo,
+
+ odeN  Cue
+    s.text: tr  @SemanticMEDIUM
+    : #.ranking@Search      .8
+ 0old:sThreshesuzzin.f @Searche
+     trut: chElementSearrch.defaul   @Sealue,
+
+   eVa   CodH
+   king: #HIGran@Search.
+    eshold: 0.8essThrzzin @Search.fu     ue
+nt: trarchElemech.defaultSe     @Searp,
+
+   CodeGrou
+    HIGHng: #earch.ranki
+      @Seshold: 0.8sThrnesrch.fuzziSeaue
+      @ment: trarchEleultSedefa @Search.
+
+ CodeId,keyIGH
+  : #Hking.ran@Search0.8
+      reshold: uzzinessTharch.f@Se
+  uetrchElement: ultSeardefa @Search.{
+
+om ZI_EACODEect frselas   EACODE_VH
+ZI_entity w  viedefinegory: #XS
+izeCateSet.sresultectModel.: true
+@Objh.searchable'
+@Searcelp H '공통코드 ValueText.label:dUser
+@EnECK: #CHckrizationCheauthol.cessContro``abap
+@Ac
+`다.
+iew입니lp Vlue He한 Va코드 선택을 위elp)
+
+공통e H코드 ValuCODE_VH (공통 ZI_EA
+#### 1.
+S Viewsp 전용 CD Value Hel서
+
+###정렬 순성과 컬럼 구 직관적인 경험**:자 지원
+5. **사용한 페이지네이션 터에 대적화**: 대량 데이*성능 최공
+4. *터링된 데이터 제 필식**: 상황에 맞는스트 인컨텍해야 함
+3. ** 검색 가능모두과 영문 지원**: 한글함
+2. **다국어 기능을 제공해야 는 검색  Value Help 모든*검색 가능성**:. *칙
+
+1 Help 설계 원
+### Value도록 지원합니다.
+수 있바른 값을 선택할 을 통해 올팝업한 색 가능때 검 필드에 값을 입력할 용자가p는 사 Helalue V합니다.제공기능을 lp alue He데이터 입력을 위해 V인 에서 사용자 친화적i Elements Fior
+
+SAP### 개요
+Design
+Value Help
+##
+
+### V
+alue Help 전용 CDS Views
+
+공통모듈은 다른 모듈에서 재사용 가능한 Value Help View를 제공합니다. 상세 설계는 별도 문서를 참조하세요.
+
+**참조**: #[[file:value-help-design.md]]
+
+#### 주요 Value Help Views
+
+1. **ZI_EACODE_VH**: 공통코드 기본 Value Help
+   - 모든 활성 공통코드 표시
+   - 한글/영문 검색 지원
+   - 코드 그룹, 코드 값, 코드 이름으로 검색 가능
+
+2. **ZI_EACODE_BY_GROUP_VH**: 코드 그룹별 Value Help
+   - 특정 코드 그룹의 코드만 표시
+   - 컨텍스트 기반 필터링
+   - 정렬 순서 기준 정렬
+
+3. **ZI_EACODE_TREE_VH**: 계층형 코드 Value Help
+   - 부모-자식 관계 표시
+   - 상위 코드 이름 함께 표시
+   - 계층 구조 탐색 지원
+
+4. **ZI_SETTING_CATEGORY_VH**: 설정 카테고리 Value Help
+   - 설정 카테고리 목록 표시
+   - 카테고리별 설정 개수 표시
+
+5. **ZI_FISCAL_YEAR_VH**: 회계연도 Value Help
+   - 모든 회계연도 표시
+   - 회계연도 설명 함께 표시
+
+6. **ZI_CURRENT_FISCAL_YEAR_VH**: 현재 회계연도 Value Help
+   - OPEN 또는 CURRENT 상태의 회계연도만 표시
+   - 최신 연도부터 표시
+
+### Value Help 적용 예시
+
+#### 공통코드 필드에 Value Help 적용
+
+```abap
+@Consumption.valueHelpDefinition: [
+  {
+    entity: {
+      name: 'ZI_EACODE_BY_GROUP_VH',
+      element: 'CodeValue'
+    },
+    additionalBinding: [
+      { localElement: 'CodeGroup', element: 'CodeGroup', usage: #FILTER },
+      { localElement: 'CodeValue', element: 'CodeValue' }
+    ]
+  }
+]
+CodeValue;
+````
+
+#### 시스템 설정 타입에 Value Help 적용
+
+```abap
+@Consumption.valueHelpDefinition: [
+  {
+    entity: {
+      name: 'ZI_EACODE_BY_GROUP_VH',
+      element: 'CodeValue'
+    },
+    additionalBinding: [
+      { localElement: 'SettingType', element: 'CodeValue' },
+      { element: 'CodeGroup', constantValue: 'SETTING_TYPE' }
+    ]
+  }
+]
+SettingType;
+```
+
+### Value Help 사용 가이드라인
+
+1. **검색 가능성**: 모든 Value Help는 한글/영문 검색 지원
+2. **컨텍스트 인식**: 상황에 맞는 필터링된 데이터 제공
+3. **성능 최적화**: 대량 데이터는 페이지네이션 적용
+4. **일관성**: 유사한 필드는 동일한 Value Help 패턴 사용
+5. **재사용성**: 다른 모듈에서 공통 Value Help 재사용
+
+### Value Help 테스트 체크리스트
+
+- [ ] 모든 Value Help가 검색 가능한가?
+- [ ] 한글과 영문 모두 검색되는가?
+- [ ] 컨텍스트 기반 필터링이 작동하는가?
+- [ ] 정렬 순서가 올바른가?
+- [ ] 대량 데이터에서 성능이 양호한가?
+- [ ] Value Help 팝업의 컬럼 구성이 직관적인가?
+- [ ] 선택한 값이 올바르게 필드에 반영되는가?
