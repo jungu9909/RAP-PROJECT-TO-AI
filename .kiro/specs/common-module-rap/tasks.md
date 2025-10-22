@@ -5,15 +5,21 @@
 - [x] 1. 패키지 및 도메인/데이터 엘리먼트 생성 ✅
 - [x] 2. 데이터베이스 테이블 생성 ✅
 - [x] 3. ADT Generate ABAP Repository Objects 실행 - 공통코드 ✅
+- [x] 4. Interface View 생성 - 공통코드 ✅
+- [x] 5. Root View 수정 - 공통코드 ✅
+- [x] 6. Consumption View 수정 - 공통코드 ✅
+- [x] 7. Behavior Definition 수정 - 공통코드 ✅
+- [x] 8. Metadata Extension 수정 - 공통코드 ✅
+- [x] 9. Service Definition 수정 - 공통코드 ✅
 - [x] 16. 기초 데이터 생성 클래스 구현 ✅
 
 ## 미구현 항목
 
-### Phase 1: 공통코드 (ZEA_CODE) RAP 구현 완성
+### Phase 1: 공통코드 (ZEA_CODE) RAP 구현 완성 ✅
 
-- [-] 4. Interface View 생성 - 공통코드
+- [ ] 4. Interface View 생성 - 공통코드 ✅
 
-  - [-] 4.1 ZI_EACODE (Interface View) 신규 생성
+  - [ ] 4.1 ZI_EACODE (Interface View) 신규 생성 ✅
 
     - ZEA_CODE 테이블 기반 필드 매핑
     - 필드 주석 한글로 작성
@@ -21,9 +27,9 @@
     - **필수 파일**: zi_eacode.ddls.asddls, zi_eacode.ddls.xml
     - _Requirements: 1.1, 11.1_
 
-- [ ] 5. Root View 수정 - 공통코드
+- [ ] 5. Root View 수정 - 공통코드 ✅
 
-  - [ ] 5.1 ZR_EACODE 수정
+  - [ ] 5.1 ZR_EACODE 수정 ✅
     - 테이블 직접 참조 제거: `as select from ZEA_CODE` 삭제
     - Interface View 참조로 변경: `as select from ZI_EACODE`
     - 상위 코드 연관관계 정의 (\_ParentCode)
@@ -31,17 +37,17 @@
     - **수정 파일**: zr_eacode.ddls.asddls
     - _Requirements: 1.1, 11.2_
 
-- [ ] 6. Consumption View 수정 - 공통코드
+- [ ] 6. Consumption View 수정 - 공통코드 ✅
 
-  - [ ] 6.1 ZC_EACODE 수정 (선택적)
+  - [ ] 6.1 ZC_EACODE 수정 ✅
     - @Search 어노테이션 추가 (CodeGroup, CodeValue, CodeNameKo)
-    - 불필요한 필드 제거 (필요시)
+    - ParentCodeName 필드 추가
     - **수정 파일**: zc_eacode.ddls.asddls
     - _Requirements: 1.1, 11.3, 13.1_
 
-- [ ] 7. Behavior Definition 수정 - 공통코드
+- [ ] 7. Behavior Definition 수정 - 공통코드 ✅
 
-  - [ ] 7.1 ZR_EACODE Behavior Definition 수정
+  - [ ] 7.1 ZR_EACODE Behavior Definition 수정 ✅
 
     - Validation 메서드 선언 추가
       - validateCodeGroup on save
@@ -57,49 +63,50 @@
     - **수정 파일**: zr_eacode.bdef.asbdef
     - _Requirements: 1.1, 12.1, 12.2, 12.3, 12.4, 12.5_
 
-  - [ ] 7.2 Validation 메서드 구현 (locals_imp.abap)
+  - [ ] 7.2 Validation 메서드 구현 (locals_imp.abap) ✅
 
     - Local Handler Class 확인 (lhc_zr_eacode)
-    - validateCodeGroup 구현: 코드 그룹 유효성 검증
-    - validateCodeValue 구현: 코드 값 유효성 검증
-    - validateParentCode 구현: 상위 코드 순환 참조 방지
+    - validateCodeGroup 구현: 코드 그룹 유효성 검증 (필수값, 길이 30자)
+    - validateCodeValue 구현: 코드 값 유효성 검증 (필수값, 길이 30자)
+    - validateParentCode 구현: 상위 코드 순환 참조 방지, 존재 여부 확인
     - validateSystemCode 구현: 시스템 코드 삭제 방지
-    - 에러 메시지 처리 (reported-zreacode 사용)
+    - 에러 메시지 처리 (reported-zreacode 사용, 한글 메시지)
     - **수정 파일**: zbp_r_eacode.clas.locals_imp.abap
     - _Requirements: 1.1, 1.4, 1.5, 12.3_
 
-  - [ ] 7.3 Determination 메서드 구현 (locals_imp.abap)
+  - [ ] 7.3 Determination 메서드 구현 (locals_imp.abap) ✅
 
-    - setDefaultValues 구현: UUID 생성, 기본값 설정
+    - setDefaultValues 구현: 정렬 순서=0, 활성화=true 기본값 설정
     - checkDuplicateCode 구현: 코드 그룹+값 중복 검증
     - **수정 파일**: zbp_r_eacode.clas.locals_imp.abap (기존 파일에 추가)
     - _Requirements: 1.2, 12.4_
 
-  - [ ] 7.4 Action 메서드 구현 (locals_imp.abap)
-    - setActive 구현: IsActive = 'Y' 설정
-    - setInactive 구현: IsActive = 'N' 설정
+  - [ ] 7.4 Action 메서드 구현 (locals_imp.abap) ✅
+    - setActive 구현: IsActive = abap_true 설정
+    - setInactive 구현: IsActive = abap_false 설정
     - result 반환 처리
     - **수정 파일**: zbp_r_eacode.clas.locals_imp.abap (기존 파일에 추가)
     - _Requirements: 1.8, 12.5_
 
-- [ ] 8. Metadata Extension 수정 - 공통코드
+- [ ] 8. Metadata Extension 수정 - 공통코드 ✅
 
-  - [ ] 8.1 ZC_EACODE Metadata Extension 개선
+  - [ ] 8.1 ZC_EACODE Metadata Extension 개선 ✅
     - 필드 레이블 한글로 변경
     - @UI.headerInfo 개선 (typeName: '공통코드', title: CodeNameKo)
-    - @UI.facet 그룹화 개선
-    - @UI.lineItem 중요도 설정 (importance: #HIGH)
-    - @UI.selectionField 필터 필드 최적화 (CodeGroup, IsActive만)
-    - 불필요한 필드 제거 (CreatedBy, CreatedAt 등은 lineItem에서 제거)
+    - @UI.facet 그룹화 개선 (기본 정보, 관리 정보)
+    - @UI.lineItem 중요도 설정 (importance: #HIGH, #MEDIUM, #LOW)
+    - @UI.selectionField 필터 필드 최적화 (CodeGroup, CodeValue, IsActive)
+    - 관리 필드는 fieldGroup으로 분리
     - **수정 파일**: zc_eacode.ddlx.asddlxs
     - _Requirements: 11.5, 13.1, 13.2, 13.3, 13.4, 13.5_
 
-- [ ] 9. Service Definition 수정 - 공통코드
+- [ ] 9. Service Definition 수정 - 공통코드 ✅
 
-  - [ ] 9.1 ZUI_EACODE_O4 Service Definition 확인
+  - [ ] 9.1 ZUI_EACODE_O4 Service Definition 확인 ✅
 
     - ZC_EACODE 노출 확인
     - Alias 추가 (expose ZC_EACODE as Code)
+    - 한글 레이블 추가 ('공통코드 관리 서비스')
     - **수정 파일**: zui_eacode_o4.srvd.srvdsrv
     - _Requirements: 13.1_
 
@@ -108,6 +115,7 @@
     - Publish 실행
     - Fiori Elements Preview 테스트
     - _Requirements: 13.1-13.5_
+    - **Note**: ADT에서 수동 작업 필요
 
 ### Phase 2: 시스템 설정 (ZEA_SETTING) RAP 구현
 
