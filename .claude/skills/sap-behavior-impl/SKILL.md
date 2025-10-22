@@ -154,6 +154,10 @@ METHOD setDefaultValues.
       WITH CORRESPONDING #( keys )
     RESULT DATA(lt_entities).
 
+  " Remove entities where values are already set
+  DELETE lt_entities WHERE field1 IS NOT INITIAL.
+  CHECK lt_entities IS NOT INITIAL.
+
   " Set default values
   MODIFY ENTITIES OF zr_entity IN LOCAL MODE
     ENTITY entity
@@ -161,19 +165,33 @@ METHOD setDefaultValues.
       WITH VALUE #(
         FOR ls_entity IN lt_entities (
           %tky = ls_entity-%tky
-          field1 = COND #( WHEN ls_entity-field1 IS INITIAL
-                          THEN 'DEFAULT_VALUE'
-                          ELSE ls_entity-field1 )
-          field2 = COND #( WHEN ls_entity-field2 IS INITIAL
-                          THEN abap_true
-                          ELSE ls_entity-field2 )
+          field1 = 'DEFAULT_VALUE'
+          field2 = abap_true
         )
-      ).
+      )
+    REPORTED DATA(update_reported).
+
+  " Set the changing parameter
+  reported = CORRESPONDING #( DEEP update_reported ).
 ENDMETHOD.
+```
+
+### Draft Determine Action Prepare
+When using draft, validations and determinations must be executed before activation:
+
+**Definition in BDEF:**
+```abap
+draft determine action Prepare
+{
+  validation validateField1;
+  validation validateField2;
+  determination setDefaultValues;
+}
 ```
 
 ### 3. Actions
 
+#### A. Simple Action (No Parameter)
 **Definition in BDEF:**
 ```abap
 action setActive result [1] $self;
@@ -182,40 +200,170 @@ action setActive result [1] $self;
 **Implementation in Behavior Pool:**
 ```abap
 METHOD setActive.
-  " Read entities
-  READ ENTITIES OF zr_entity IN LOCAL MODE
-    ENTITY entity
-      ALL FIELDS
-      WITH CORRESPONDING #( keys )
-    RESULT DATA(lt_entities).
-
-  " Update is_active flag
+  " Modify entities
   MODIFY ENTITIES OF zr_entity IN LOCAL MODE
     ENTITY entity
       UPDATE FIELDS ( is_active )
       WITH VALUE #(
-        FOR ls_entity IN lt_entities (
-          %tky = ls_entity-%tky
+        FOR key IN keys (
+          %tky = key-%tky
           is_active = abap_true
         )
       )
-    MAPPED DATA(ls_mapped)
-    FAILED DATA(ls_failed)
-    REPORTED DATA(ls_reported).
+    FAILED failed
+    REPORTED reported.
 
-  " Return result
+  " Read changed data for action result
   READ ENTITIES OF zr_entity IN LOCAL MODE
     ENTITY entity
-      ALL FIELDS
-      WITH CORRESPONDING #( keys )
-    RESULT DATA(lt_result).
+      ALL FIELDS WITH
+      CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
 
+  " Set the action result parameter
   result = VALUE #(
-    FOR ls_result IN lt_result (
-      %tky = ls_result-%tky
-      %param = ls_result
+    FOR ls_entity IN lt_entities (
+      %tky = ls_entity-%tky
+      %param = ls_entity
     )
   ).
+ENDMETHOD.
+```
+
+#### B. Action with Parameter
+**Abstract Entity for Parameter:**
+```cds
+@EndUserText.label: 'Discount Parameters'
+define abstract entity ZD_DiscountParams
+{
+  discount_percent : abap.int1;
+}
+```
+
+**Definition in BDEF:**
+```abap
+action deductDiscount parameter ZD_DiscountParams result [1] $self;
+```
+
+**Implementation in Behavior Pool:**
+```abap
+METHOD deductDiscount.
+  DATA travels_for_update TYPE TABLE FOR UPDATE zr_travel.
+  DATA(keys_with_valid_discount) = keys.
+
+  " Check and handle invalid discount values
+  LOOP AT keys_with_valid_discount ASSIGNING FIELD-SYMBOL(<key>)
+    WHERE %param-discount_percent IS INITIAL
+       OR %param-discount_percent > 100
+       OR %param-discount_percent <= 0.
+
+    " Report invalid discount value
+    APPEND VALUE #( %tky = <key>-%tky ) TO failed-travel.
+    APPEND VALUE #(
+      %tky = <key>-%tky
+      %msg = new_message_with_text(
+        severity = if_abap_behv_message=>severity-error
+        text = '할인율은 0보다 크고 100 이하여야 합니다.'
+      )
+      %element-TotalPrice = if_abap_behv=>mk-on
+      %op-%action-deductDiscount = if_abap_behv=>mk-on
+    ) TO reported-travel.
+
+    " Remove invalid entry
+    DELETE keys_with_valid_discount.
+  ENDLOOP.
+
+  " Check valid discount values exist
+  CHECK keys_with_valid_discount IS NOT INITIAL.
+
+  " Read relevant travel instance data
+  READ ENTITIES OF zr_travel IN LOCAL MODE
+    ENTITY travel
+      FIELDS ( BookingFee )
+      WITH CORRESPONDING #( keys_with_valid_discount )
+    RESULT DATA(lt_travels).
+
+  LOOP AT lt_travels ASSIGNING FIELD-SYMBOL(<travel>).
+    DATA(discount_percent) =
+      keys_with_valid_discount[ KEY draft %tky = <travel>-%tky ]-%param-discount_percent.
+    DATA(percentage) = discount_percent / 100.
+    DATA(reduced_fee) = <travel>-BookingFee * ( 1 - percentage ).
+
+    APPEND VALUE #(
+      %tky = <travel>-%tky
+      BookingFee = reduced_fee
+    ) TO travels_for_update.
+  ENDLOOP.
+
+  " Update data with reduced fee
+  MODIFY ENTITIES OF zr_travel IN LOCAL MODE
+    ENTITY travel
+      UPDATE FIELDS ( BookingFee )
+      WITH travels_for_update.
+
+  " Read changed data for action result
+  READ ENTITIES OF zr_travel IN LOCAL MODE
+    ENTITY travel
+      ALL FIELDS WITH CORRESPONDING #( lt_travels )
+    RESULT DATA(lt_travels_with_discount).
+
+  " Set action result
+  result = VALUE #(
+    FOR travel IN lt_travels_with_discount (
+      %tky = travel-%tky
+      %param = travel
+    )
+  ).
+ENDMETHOD.
+```
+
+#### C. Factory Action (Copy Instance)
+**Definition in BDEF:**
+```abap
+factory action copyTravel [1];
+```
+
+**Implementation in Behavior Pool:**
+```abap
+METHOD copyTravel.
+  DATA travels TYPE TABLE FOR CREATE zr_travel\\travel.
+
+  " Remove travel instances with initial %cid
+  READ TABLE keys WITH KEY %cid = '' INTO DATA(key_with_initial_cid).
+  ASSERT key_with_initial_cid IS INITIAL.
+
+  " Read the data from the travel instances to be copied
+  READ ENTITIES OF zr_travel IN LOCAL MODE
+    ENTITY travel
+      ALL FIELDS WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_travel_read)
+    FAILED failed.
+
+  LOOP AT lt_travel_read ASSIGNING FIELD-SYMBOL(<travel>).
+    " Fill in travel container for creating new travel instance
+    APPEND VALUE #(
+      %cid = keys[ KEY entity %key = <travel>-%key ]-%cid
+      %is_draft = keys[ KEY entity %key = <travel>-%key ]-%param-%is_draft
+      %data = CORRESPONDING #( <travel> EXCEPT TravelID )
+    ) TO travels ASSIGNING FIELD-SYMBOL(<new_travel>).
+
+    " Adjust the copied travel instance data
+    <new_travel>-BeginDate = cl_abap_context_info=>get_system_date( ).
+    <new_travel>-EndDate = cl_abap_context_info=>get_system_date( ) + 30.
+    <new_travel>-OverallStatus = 'O'. "Open
+  ENDLOOP.
+
+  " Create new BO instance
+  MODIFY ENTITIES OF zr_travel IN LOCAL MODE
+    ENTITY travel
+      CREATE FIELDS ( AgencyID CustomerID BeginDate EndDate
+                      BookingFee TotalPrice CurrencyCode
+                      OverallStatus Description )
+        WITH travels
+    MAPPED DATA(mapped_create).
+
+  " Set the new BO instances
+  mapped-travel = mapped_create-travel.
 ENDMETHOD.
 ```
 
