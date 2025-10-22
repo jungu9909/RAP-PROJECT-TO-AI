@@ -25,5 +25,11 @@
     ],
     "deny": [],
     "ask": []
-  }
+  },  
+  "statusLine": {
+    "type": "command",
+    "command": "~/.claude/statusline.sh",
+    "padding": 0 // 선택사항: 상태 표시줄이 가장자리까지 가도록 0으로 설정
+  },
+  "cleanupPeriodDays" : 20
 }

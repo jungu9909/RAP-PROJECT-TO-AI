@@ -53,44 +53,252 @@
 └─────────────────────────────────────────────────────────────┘
 ```
 
-### RAP 3-Layer 아키텍처 원칙
+### RAP 3-Layer 아키텍처 원칙 (공식 RAP100/110 기준)
 
-#### 1. Interface View (ZI\_\*) - 데이터 계층
+#### 1. Interface View (ZI\_\*) - 데이터 모델 계층
 
-- **목적**: 데이터베이스 테이블과 1:1 매핑
-- **책임**:
-  - 필드명 변환 (snake_case → PascalCase)
-  - Semantics 어노테이션 정의
-  - 순수 데이터 매핑만 수행
-- **금지사항**:
-  - Association 정의 금지
-  - 비즈니스 로직 금지
-  - 계산 필드 금지
+Interface View는 @VDM.viewType에 따라 3가지 패턴으로 구분됩니다.
+
+##### Pattern A: @VDM.viewType:#BASIC (기본 - 가장 많이 사용)
+
+**목적**: 단일 테이블 매핑 + 기본 Association
+
+**허용사항**:
+
+- ✅ Association 정의 (Text, Value Help, 참조 엔티티)
+- ✅ @ObjectModel.text.element
+- ✅ @Semantics 어노테이션 (user.createdBy, systemDateTime.createdAt 등)
+- ✅ 필드명 변환 (snake_case → PascalCase)
+
+**금지사항**:
+
+- ❌ Composition (Root View에서만 정의)
+- ❌ Draft 관련 어노테이션
+- ❌ Behavior 연결
+- ❌ Calculated fields (COMPOSITE에서 사용)
+- ❌ WHERE 절 (COMPOSITE 또는 CONSUMPTION에서)
+
+**사용 시기**: 단일 테이블 기본 매핑 (90% 케이스)
+
+**예제 코드**:
+
+```abap
+@VDM.viewType: #BASIC
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '공통코드 - 인터페이스 뷰'
+define view entity ZI_EACODE
+  as select from zea_code
+
+  // ✅ Association 정의 가능! (Text, Value Help, 참조 엔티티)
+  association [0..1] to ZI_EACODE as _ParentCode
+    on $projection.ParentCodeId = _ParentCode.CodeId
+
+  // ✅ Text association (다국어 지원)
+  association [0..*] to ZI_EACODE_TEXT as _Text
+    on $projection.CodeId = _Text.CodeId
+{
+  key code_id as CodeId,
+
+  // ✅ @ObjectModel.text.element 사용 가능
+  @ObjectModel.text.element: ['CodeNameKo']
+  code_value as CodeValue,
+
+  // ✅ @Semantics 어노테이션
+  @Semantics.text: true
+  code_name_ko as CodeNameKo,
+
+  code_name_en as CodeNameEn,
+  code_desc as CodeDesc,
+  parent_code_id as ParentCodeId,
+  sort_order as SortOrder,
+  is_system as IsSystem,
+  is_active as IsActive,
+
+  @Semantics.user.createdBy: true
+  created_by as CreatedBy,
+  @Semantics.systemDateTime.createdAt: true
+  created_at as CreatedAt,
+  @Semantics.user.lastChangedBy: true
+  last_changed_by as LastChangedBy,
+  @Semantics.systemDateTime.lastChangedAt: true
+  last_changed_at as LastChangedAt,
+  @Semantics.systemDateTime.localInstanceLastChangedAt: true
+  local_last_changed_at as LocalLastChangedAt,
+
+  // ✅ Association 노출
+  _ParentCode,
+  _Text
+}
+```
+
+---
+
+##### Pattern B: @VDM.viewType:#COMPOSITE (복합)
+
+**목적**: 복잡한 비즈니스 로직, 다중 테이블 JOIN
+
+**허용사항**:
+
+- ✅ BASIC의 모든 기능
+- ✅ Calculated fields (CASE, CAST, CONCAT)
+- ✅ WHERE 절
+- ✅ 다중 테이블 JOIN
+- ✅ Aggregation (SUM, AVG, COUNT, MAX, MIN)
+- ✅ 세션 변수 ($session.system_language, $session.user)
+
+**사용 시기**:
+
+- 다중 테이블 JOIN 필요
+- 복잡한 계산 필드 필요
+- 비즈니스 로직이 복잡한 경우
+
+**예제 코드**:
+
+```abap
+@VDM.viewType: #COMPOSITE
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '시스템 설정 - 인터페이스 뷰'
+define view entity ZI_SETTING
+  as select from zea_setting
+
+  // ✅ 다중 Association
+  association [1..1] to ZI_SETTING_TEXT as _Text
+    on  $projection.SettingKey = _Text.SettingKey
+    and _Text.Language = $session.system_language  // ✅ 세션 변수
+
+  association [0..1] to ZI_EACODE as _TypeCode
+    on  _TypeCode.CodeGroup = 'SETTING_TYPE'
+    and _TypeCode.CodeValue = $projection.SettingType
+{
+  key setting_id as SettingId,
+
+  // ✅ Calculated fields
+  @Semantics.text: true
+  _Text.SettingName as SettingName,
+
+  // ✅ CASE expression
+  case setting_type
+    when 'STRING' then '문자열'
+    when 'NUMBER' then '숫자'
+    when 'BOOLEAN' then '부울'
+    when 'JSON' then 'JSON'
+    else '알 수 없음'
+  end as SettingTypeText,
+
+  // ✅ CAST
+  cast('DEFAULT' as abap.char(10)) as DefaultCategory,
+
+  // ✅ CONCAT
+  concat_with_space(_Text.SettingName, concat('(', concat(setting_key, ')')), 1) as FullName,
+
+  setting_key as SettingKey,
+  setting_value as SettingValue,
+  setting_type as SettingType,
+  setting_category as SettingCategory,
+  setting_desc as SettingDesc,
+  is_editable as IsEditable,
+  is_public as IsPublic,
+  is_active as IsActive,
+
+  @Semantics.user.createdBy: true
+  created_by as CreatedBy,
+  @Semantics.systemDateTime.createdAt: true
+  created_at as CreatedAt,
+  @Semantics.user.lastChangedBy: true
+  last_changed_by as LastChangedBy,
+  @Semantics.systemDateTime.lastChangedAt: true
+  last_changed_at as LastChangedAt,
+  @Semantics.systemDateTime.localInstanceLastChangedAt: true
+  local_last_changed_at as LocalLastChangedAt,
+
+  // ✅ Associations 노출
+  _Text,
+  _TypeCode
+}
+```
+
+---
+
+##### Pattern C: @VDM.viewType:#CONSUMPTION (Value Help 전용)
+
+**목적**: Value Help 최적화
+
+**허용사항**:
+
+- ✅ UNION
+- ✅ Domain 고정값 조회
+- ✅ Aggregation
+- ✅ WHERE 절 (필터링)
+- ✅ @Search 어노테이션
+
+**사용 시기**: Value Help 전용 View
+
+**예제 코드**:
+
+```abap
+@VDM.viewType: #CONSUMPTION
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '공통코드 Value Help'
+@Search.searchable: true
+@ObjectModel.resultSet.sizeCategory: #XS
+define view entity ZI_EACODE_VH
+  as select from ZI_EACODE
+{
+  @Search.defaultSearchElement: true
+  @Search.fuzzinessThreshold: 0.90
+  @Search.ranking: #HIGH
+  key CodeId,
+
+  @Search.defaultSearchElement: true
+  @Search.fuzzinessThreshold: 0.90
+  @Search.ranking: #HIGH
+  CodeValue,
+
+  @Semantics.text: true
+  CodeNameKo,
+
+  CodeGroup,
+  SortOrder
+}
+where IsActive = 'Y'
+```
+
+---
 
 #### 2. Root View (ZR\_\*) - 비즈니스 로직 계층
 
-- **목적**: 비즈니스 로직과 연관관계 정의
-- **책임**:
-  - Interface View 참조 (테이블 직접 참조 금지)
-  - Association 정의 (부모-자식, 참조 관계)
-  - Composition 정의 (부모-자식 강한 결합)
-  - Value Help 정의
-  - Behavior Definition 연결
-- **원칙**:
-  - 반드시 Interface View를 참조해야 함
-  - 모든 연관관계는 이 레벨에서만 정의
+**목적**: Behavior Definition 연결, Composition 정의
+
+**책임**:
+
+- ✅ Interface View 참조 (테이블 직접 참조 금지!)
+- ✅ Composition 정의 (부모-자식 강한 결합)
+- ✅ Association 추가 정의 가능
+- ✅ Behavior Definition 연결
+- ✅ @ObjectModel.representativeKey (업데이트된 어노테이션)
+
+**원칙**:
+
+- 반드시 Interface View를 참조
+- Composition은 이 레벨에서만 정의
+
+---
 
 #### 3. Consumption View (ZC\_\*) - 프레젠테이션 계층
 
-- **목적**: UI 노출 및 사용자 인터페이스
-- **책임**:
-  - Root View Projection
-  - UI 노출용 필드 선택
-  - @Search 어노테이션
-  - "redirected to" 구문으로 연관관계 리디렉션
-- **원칙**:
-  - 새로운 Association 정의 금지
-  - Root View의 Association을 redirected to로만 사용
+**목적**: UI 노출 및 OData 서비스
+
+**책임**:
+
+- ✅ Root View Projection
+- ✅ UI 노출용 필드 선택
+- ✅ @Search 어노테이션
+- ✅ "redirected to" 구문으로 연관관계 리디렉션
+
+**원칙**:
+
+- 새로운 Association 정의 금지
+- Root View의 Association을 redirected to로만 사용
 
 ### ADT 자동 생성 후 수정 프로세스
 
@@ -1755,6 +1963,360 @@ define root view entity ZC_FISCAL_YEAR
       LocalLastChangedAt
 }
 ```
+
+## Numbering Strategy
+
+### Overview
+
+SAP RAP에서는 엔티티의 키 필드 생성 방식에 따라 두 가지 Numbering 전략을 제공합니다. 각 전략은 비즈니스 요구사항과 사용자 경험에 따라 선택해야 합니다.
+
+### External vs Early Numbering 비교
+
+| 구분             | External Numbering                  | Early Numbering                          |
+| ---------------- | ----------------------------------- | ---------------------------------------- |
+| **정의**         | 사용자가 직접 키 값을 입력          | 시스템이 자동으로 키 값 생성             |
+| **BDEF 선언**    | `early numbering` 없음 (기본값)     | `early numbering` 명시                   |
+| **키 필드 특성** | 생성 시 입력 가능, 수정 시 readonly | 항상 readonly                            |
+| **Draft 처리**   | Draft 생성 시 키 필요               | Draft 생성 시 자동 할당                  |
+| **구현 복잡도**  | 낮음 (중복 검증만 필요)             | 중간 (earlynumbering_create 메서드 구현) |
+| **사용자 경험**  | 의미 있는 키 입력 가능              | 자동 생성으로 편리                       |
+| **검색 친화성**  | 높음 (의미 있는 키)                 | 낮음 (UUID/숫자)                         |
+| **중복 위험**    | 있음 (검증 필요)                    | 없음 (시스템 보장)                       |
+| **적용 사례**    | 공통코드, 설정, 회계연도            | 첨부파일, 로그, 트랜잭션                 |
+
+### Common Module 엔티티별 추천 전략
+
+| 엔티티                         | 전략            | 키 타입            | 이유                                                             |
+| ------------------------------ | --------------- | ------------------ | ---------------------------------------------------------------- |
+| **ZEA_CODE** (공통코드)        | External        | CHAR(20)           | 사용자 친화적 키 필요 (예: `BUDGET_TYPE`, `STATUS_OPEN`)         |
+| **ZEA_SETTING** (시스템 설정)  | External        | CHAR(50)           | 의미 있는 설정 키 필요 (예: `DEFAULT_LANGUAGE`, `MAX_FILE_SIZE`) |
+| **ZEA_FISCAL_YEAR** (회계연도) | External        | NUMC(4)            | 연도 기반 키 (예: `2024`, `2025`)                                |
+| **ZEA_FILE** (첨부파일)        | Early Numbering | UUID (sysuuid_x16) | 보안 및 자동 생성 필요                                           |
+| **ZEA_LOG** (로그)             | Early Numbering | UUID (sysuuid_x16) | 순차적 로그 엔트리 자동 생성                                     |
+
+### 구현 예제
+
+#### 1. External Numbering (공통코드, 시스템 설정, 회계연도)
+
+**특징:**
+
+- 사용자가 의미 있는 ID를 직접 입력
+- 생성 시에만 입력 가능, 수정 시 readonly
+- 중복 검증 필수
+
+**Behavior Definition:**
+
+```abap
+managed implementation in class zbp_r_eacode unique;
+strict ( 2 );
+with draft;
+// early numbering 없음 = External Numbering
+
+define behavior for ZR_EACODE alias Code
+persistent table zea_code
+draft table zeacode_d
+lock master total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+  delete;
+
+  // 생성 시 입력 가능, 수정 시 readonly
+  field ( readonly : update ) CodeId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+  field ( mandatory ) CodeId, CodeGroup, CodeValue, CodeNameKo, IsActive;
+
+  // 중복 검증 필수
+  validation validateCodeId on save { field CodeId; }
+  validation validateCodeGroup on save { field CodeGroup; }
+  validation validateCodeValue on save { field CodeValue; }
+
+  determination setDefaultValues on modify { create; }
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for zea_code
+  {
+    CodeId = code_id;
+    CodeGroup = code_group;
+    CodeValue = code_value;
+    CodeNameKo = code_name_ko;
+    CodeNameEn = code_name_en;
+    CodeDesc = code_desc;
+    ParentCodeId = parent_code_id;
+    SortOrder = sort_order;
+    IsSystem = is_system;
+    IsActive = is_active;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+```
+
+**Behavior Implementation (중복 검증):**
+
+```abap
+CLASS lhc_eacode DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS validateCodeId FOR VALIDATE ON SAVE
+      IMPORTING keys FOR eacode~validateCodeId.
+ENDCLASS.
+
+CLASS lhc_eacode IMPLEMENTATION.
+  METHOD validateCodeId.
+    " 1. Read entities
+    READ ENTITIES OF zr_eacode IN LOCAL MODE
+      ENTITY eacode
+        FIELDS ( CodeId )
+        WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_codes).
+
+    " 2. Check for duplicates in database
+    SELECT code_id
+      FROM zea_code
+      FOR ALL ENTRIES IN @lt_codes
+      WHERE code_id = @lt_codes-CodeId
+      INTO TABLE @DATA(lt_existing_codes).
+
+    " 3. Report errors for duplicates
+    LOOP AT lt_codes INTO DATA(ls_code).
+      IF line_exists( lt_existing_codes[ code_id = ls_code-CodeId ] ).
+        APPEND VALUE #( %tky = ls_code-%tky ) TO failed-eacode.
+        APPEND VALUE #(
+          %tky = ls_code-%tky
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = |코드 ID { ls_code-CodeId }는 이미 존재합니다.|
+          )
+          %element-CodeId = if_abap_behv=>mk-on
+        ) TO reported-eacode.
+      ENDIF.
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+**장점:**
+
+- ✅ 사용자가 의미 있는 ID 입력 가능 (예: `BUDGET_TYPE`, `STATUS_OPEN`)
+- ✅ 관리 및 검색 용이
+- ✅ 비즈니스 로직에서 키 값 직접 참조 가능
+- ✅ 구현 복잡도 낮음
+
+**단점:**
+
+- ❌ 중복 검증 필요
+- ❌ 사용자 입력 의존
+- ❌ 명명 규칙 필요
+
+---
+
+#### 2. Early Numbering (첨부파일, 로그)
+
+**특징:**
+
+- 시스템이 자동으로 UUID 또는 순차 번호 생성
+- Draft 생성 시에도 안전하게 처리
+- 중복 불가능 (시스템 보장)
+
+**Behavior Definition:**
+
+```abap
+managed implementation in class zbp_r_file unique;
+strict ( 2 );
+with draft;
+early numbering;  // ⬅️ Early Numbering 활성화
+
+define behavior for ZR_FILE alias File
+persistent table zea_file
+draft table zea_file_d
+lock master total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+  delete;
+
+  // 키 필드는 항상 readonly
+  field ( readonly ) FileId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+  field ( mandatory ) FileName, MimeType;
+
+  determination setDefaultValues on modify { create; }
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for zea_file
+  {
+    FileId = file_id;
+    FileName = file_name;
+    MimeType = mime_type;
+    FileContent = file_content;
+    EntityType = entity_type;
+    EntityId = entity_id;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+```
+
+**Behavior Implementation (RAP110 패턴):**
+
+```abap
+CLASS lhc_file DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS earlynumbering_create FOR NUMBERING
+      IMPORTING entities FOR CREATE file.
+ENDCLASS.
+
+CLASS lhc_file IMPLEMENTATION.
+  METHOD earlynumbering_create.
+    " 1. Ensure ID is not set yet (idempotent - for draft)
+    DATA(entities_wo_id) = entities.
+    DELETE entities_wo_id WHERE FileId IS NOT INITIAL.
+    CHECK entities_wo_id IS NOT INITIAL.
+
+    " 2. Get UUID for each entity
+    TRY.
+        " UUID 생성 (Option A: UUID 방식)
+        DATA(lt_uuid) = cl_system_uuid=>create_uuid_x16_static(
+          iv_number = lines( entities_wo_id )
+        ).
+
+        " 3. Assign UUIDs to entities
+        LOOP AT entities_wo_id INTO DATA(entity).
+          DATA(lv_index) = sy-tabix.
+
+          APPEND VALUE #(
+            %cid = entity-%cid
+            %key = entity-%key
+            %is_draft = entity-%is_draft
+            FileId = lt_uuid[ lv_index ]
+          ) TO mapped-file.
+        ENDLOOP.
+
+      CATCH cx_uuid_error INTO DATA(lx_uuid).
+        " UUID 생성 실패 시 에러 처리
+        LOOP AT entities_wo_id INTO entity.
+          APPEND VALUE #( %cid = entity-%cid ) TO failed-file.
+          APPEND VALUE #(
+            %cid = entity-%cid
+            %msg = new_message_with_text(
+              severity = if_abap_behv_message=>severity-error
+              text = 'UUID 생성에 실패했습니다.'
+            )
+          ) TO reported-file.
+        ENDLOOP.
+    ENDTRY.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+**Alternative: 순차 번호 방식 (로그 엔티티)**
+
+```abap
+METHOD earlynumbering_create.
+  " 1. Ensure ID is not set yet
+  DATA(entities_wo_id) = entities.
+  DELETE entities_wo_id WHERE LogId IS NOT INITIAL.
+  CHECK entities_wo_id IS NOT INITIAL.
+
+  " 2. Check both active and draft tables
+  SELECT MAX( log_id ) FROM zea_log INTO @DATA(max_active).
+  SELECT MAX( log_id ) FROM zea_log_d INTO @DATA(max_draft).
+
+  " 3. Use the higher value
+  DATA(max_id) = COND #( WHEN max_draft > max_active
+                         THEN max_draft
+                         ELSE max_active ).
+
+  " 4. Assign sequential IDs
+  LOOP AT entities_wo_id INTO DATA(entity).
+    max_id += 1.
+
+    APPEND VALUE #(
+      %cid = entity-%cid
+      %key = entity-%key
+      %is_draft = entity-%is_draft
+      LogId = |{ max_id ALPHA = IN }|  " Zero-padded: 0000000001
+    ) TO mapped-log.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+**장점:**
+
+- ✅ 자동 ID 생성으로 사용자 편의성 높음
+- ✅ Draft 환경에서 안전
+- ✅ 중복 불가능 (시스템 보장)
+- ✅ 보안성 높음 (UUID 사용 시)
+
+**단점:**
+
+- ❌ ID가 의미 없음 (UUID 또는 숫자)
+- ❌ 검색 시 불편
+- ❌ 구현 복잡도 중간
+
+---
+
+### 선택 가이드
+
+다음 질문에 답하여 적절한 Numbering 전략을 선택하세요:
+
+1. **사용자가 키 값을 알아야 하는가?**
+
+   - YES → External Numbering
+   - NO → Early Numbering
+
+2. **키 값이 비즈니스 의미를 가지는가?**
+
+   - YES → External Numbering
+   - NO → Early Numbering
+
+3. **검색 시 키 값으로 찾는가?**
+
+   - YES → External Numbering
+   - NO → Early Numbering
+
+4. **대량 생성이 빈번한가?**
+
+   - YES → Early Numbering
+   - NO → External Numbering
+
+5. **보안이 중요한가?**
+   - YES → Early Numbering (UUID)
+   - NO → External Numbering
+
+### 마이그레이션 고려사항
+
+기존 External Numbering에서 Early Numbering으로 변경 시:
+
+1. **기존 데이터 보존**: 기존 키 값은 유지
+2. **BDEF 수정**: `early numbering` 추가
+3. **Implementation 추가**: `earlynumbering_create` 메서드 구현
+4. **UI 수정**: 키 필드 입력 제거
+5. **테스트**: Draft 시나리오 철저히 테스트
+
+반대 방향 변경은 권장하지 않습니다 (데이터 일관성 문제).
+
+---
 
 ## Behavior Definitions
 
