@@ -1,0 +1,18 @@
+
+task 1 :
+
+목적 : 설계 검토
+요청 내용 : 
+- 사용을 시작하고 superpowers로 설계되어 있는 보안하고 싶다. 
+- 적절한 Value Help구성이 되어있는지 확인. 
+- 목적에 부함되는 적절한 fiori element type 사용하고 설계가 되어 있는지 확인한다. 
+참고 : .kiro\specs\fiori_element_type.md
+
+--설계문서 확인. 
+     ☒ Fiori Element Type 참고 문서 읽기
+     ☐ Budget 설계문서들 파악
+     ☐ 현재 프로젝트의 CDS Views 및 Metadata Extensions 파악
+     ☐ 설계문서와 실제 구현 간 의존성 분석
+     ☐ Value Help 구성 검토
+     ☐ Fiori Element Type 적절성 검토
+     ☐ 검토 결과 및 개선 사항 정리
