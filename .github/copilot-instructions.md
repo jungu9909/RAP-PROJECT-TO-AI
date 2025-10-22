@@ -1,0 +1,3551 @@
+# GitHub Copilot Instructions for SAP RAP Development
+
+> Auto-generated from Claude Code Skills
+
+# SAP Behavior Implementation Skill
+
+This skill helps generate SAP RAP Behavior Definitions and their implementations following SAP best practices.
+
+## When to Use
+
+- User asks to create Behavior Definition for an entity
+- User wants to add Validations, Determinations, or Actions
+- User needs to implement business logic in RAP
+- User asks for managed or unmanaged behavior implementation
+
+## Behavior Definition Structure
+
+### Managed Implementation (with Draft)
+```abap
+managed implementation in class zbp_r_[entity] unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZR_[ENTITY] alias [Entity]
+persistent table [TABLE_NAME]
+draft table [DRAFT_TABLE]
+lock master total etag last_changed_at
+authorization master ( instance )
+etag master local_last_changed_at
+{
+  // Standard operations
+  create;
+  update;
+  delete;
+
+  // Draft operations
+  draft action Edit;
+  draft action Activate;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare;
+
+  // Field properties
+  field ( readonly )
+    created_by,
+    created_at,
+    last_changed_by,
+    last_changed_at,
+    local_last_changed_at;
+
+  field ( mandatory )
+    field1,
+    field2;
+
+  // Validations
+  validation validateField1 on save
+  {
+    field field1;
+    create;
+    update;
+  }
+
+  // Determinations
+  determination setDefaultValues on modify
+  {
+    create;
+  }
+
+  // Actions
+  action ( features : instance ) setActive result [1] $self;
+
+  // Associations
+  association _Child { create; with draft; }
+
+  // Mapping
+  mapping for [TABLE_NAME]
+  {
+    field1 = field1;
+    field2 = field2;
+  }
+}
+```
+
+## Implementation Components
+
+### 1. Validations
+
+**Definition in BDEF:**
+```abap
+validation validateFieldName on save
+{
+  field field_name;
+  create;
+  update;
+}
+```
+
+**Implementation in Behavior Pool:**
+```abap
+METHOD validateFieldName.
+  " Read entities
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( field_name )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  LOOP AT lt_entities INTO DATA(ls_entity).
+    " Validation logic
+    IF ls_entity-field_name IS INITIAL.
+      " Report error
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %state_area = 'VALIDATE_FIELD'
+      ) TO reported-entity.
+
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %state_area = 'VALIDATE_FIELD'
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-error
+          text = '필드명은 필수입니다.'
+        )
+        %element-field_name = if_abap_behv=>mk-on
+      ) TO reported-entity.
+
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %state_area = 'VALIDATE_FIELD'
+      ) TO failed-entity.
+    ENDIF.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+### 2. Determinations
+
+**Definition in BDEF:**
+```abap
+determination setDefaultValues on modify
+{
+  create;
+}
+```
+
+**Implementation in Behavior Pool:**
+```abap
+METHOD setDefaultValues.
+  " Read entities
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( field1 field2 )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " Set default values
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( field1 field2 )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          field1 = COND #( WHEN ls_entity-field1 IS INITIAL
+                          THEN 'DEFAULT_VALUE'
+                          ELSE ls_entity-field1 )
+          field2 = COND #( WHEN ls_entity-field2 IS INITIAL
+                          THEN abap_true
+                          ELSE ls_entity-field2 )
+        )
+      ).
+ENDMETHOD.
+```
+
+### 3. Actions
+
+**Definition in BDEF:**
+```abap
+action setActive result [1] $self;
+```
+
+**Implementation in Behavior Pool:**
+```abap
+METHOD setActive.
+  " Read entities
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " Update is_active flag
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( is_active )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          is_active = abap_true
+        )
+      )
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  " Return result
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_result).
+
+  result = VALUE #(
+    FOR ls_result IN lt_result (
+      %tky = ls_result-%tky
+      %param = ls_result
+    )
+  ).
+ENDMETHOD.
+```
+
+## Common Validation Patterns
+
+### 1. Required Field Validation
+```abap
+IF ls_entity-field_name IS INITIAL.
+  APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+  APPEND VALUE #(
+    %tky = ls_entity-%tky
+    %msg = new_message_with_text(
+      severity = if_abap_behv_message=>severity-error
+      text = '필드는 필수입니다.'
+    )
+    %element-field_name = if_abap_behv=>mk-on
+  ) TO reported-entity.
+ENDIF.
+```
+
+### 2. Duplicate Check Validation
+```abap
+SELECT FROM ztable
+  FIELDS field1, field2
+  WHERE field1 = @ls_entity-field1
+    AND field2 = @ls_entity-field2
+  INTO @DATA(ls_duplicate).
+ENDSELECT.
+
+IF sy-subrc = 0.
+  " Duplicate found
+  APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+  APPEND VALUE #(
+    %tky = ls_entity-%tky
+    %msg = new_message_with_text(
+      severity = if_abap_behv_message=>severity-error
+      text = '중복된 값이 존재합니다.'
+    )
+  ) TO reported-entity.
+ENDIF.
+```
+
+### 3. System Code Protection
+```abap
+IF ls_entity-is_system = abap_true.
+  APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+  APPEND VALUE #(
+    %tky = ls_entity-%tky
+    %msg = new_message_with_text(
+      severity = if_abap_behv_message=>severity-error
+      text = '시스템 코드는 삭제할 수 없습니다.'
+    )
+  ) TO reported-entity.
+ENDIF.
+```
+
+### 4. Foreign Key Validation
+```abap
+SELECT SINGLE FROM zi_parent
+  FIELDS id
+  WHERE id = @ls_entity-parent_id
+  INTO @DATA(lv_parent_id).
+
+IF sy-subrc <> 0.
+  APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+  APPEND VALUE #(
+    %tky = ls_entity-%tky
+    %msg = new_message_with_text(
+      severity = if_abap_behv_message=>severity-error
+      text = '존재하지 않는 상위 코드입니다.'
+    )
+    %element-parent_id = if_abap_behv=>mk-on
+  ) TO reported-entity.
+ENDIF.
+```
+
+## Common Determination Patterns
+
+### 1. Set Default Values on Create
+```abap
+field1 = COND #( WHEN ls_entity-field1 IS INITIAL
+                THEN 'DEFAULT'
+                ELSE ls_entity-field1 )
+```
+
+### 2. Auto-numbering
+```abap
+TRY.
+    cl_numberrange_runtime=>number_get(
+      EXPORTING
+        nr_range_nr = '01'
+        object = 'Z_ENTITY'
+      IMPORTING
+        number = DATA(lv_number)
+    ).
+    field_id = lv_number.
+  CATCH cx_number_ranges INTO DATA(lx_error).
+    " Handle error
+ENDTRY.
+```
+
+### 3. Calculate Derived Fields
+```abap
+total_amount = line_amount * quantity.
+```
+
+### 4. Update Current Flag
+```abap
+" Reset all other records
+UPDATE ztable
+  SET is_current = abap_false
+  WHERE is_current = abap_true.
+
+" Set current record
+is_current = abap_true.
+```
+
+## Behavior Implementation Class Structure
+
+```abap
+CLASS lhc_entity DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    " Validations
+    METHODS validateField1 FOR VALIDATE ON SAVE
+      IMPORTING keys FOR entity~validateField1.
+
+    " Determinations
+    METHODS setDefaultValues FOR DETERMINE ON MODIFY
+      IMPORTING keys FOR entity~setDefaultValues.
+
+    " Actions
+    METHODS setActive FOR MODIFY
+      IMPORTING keys FOR ACTION entity~setActive RESULT result.
+ENDCLASS.
+
+CLASS lhc_entity IMPLEMENTATION.
+  " Method implementations here
+ENDCLASS.
+```
+
+## Error Message Best Practices
+
+### 1. Use Korean Messages
+```abap
+text = '필드는 필수입니다.'
+text = '중복된 값이 존재합니다.'
+text = '시스템 코드는 삭제할 수 없습니다.'
+```
+
+### 2. Mark Specific Fields
+```abap
+%element-field_name = if_abap_behv=>mk-on
+```
+
+### 3. Use Appropriate Severity
+```abap
+severity = if_abap_behv_message=>severity-error    " Error (blocks save)
+severity = if_abap_behv_message=>severity-warning  " Warning (allows save)
+severity = if_abap_behv_message=>severity-information  " Info
+```
+
+## Output Format
+
+When generating behavior implementation:
+1. Create `.bdef` file for Behavior Definition
+2. Create `.clas.locals_imp.abap` for implementation
+3. Organize methods by type: Validations, Determinations, Actions
+4. Add Korean comments and messages
+5. Follow SAP naming conventions
+
+## Example Usage
+
+User: "Add validation to check if CodeGroup is not empty for ZR_EACODE"
+
+Assistant should:
+1. Add validation definition to zr_eacode.bdef
+2. Implement validateCodeGroup method in zbp_r_eacode.clas.locals_imp.abap
+3. Use Korean error messages
+4. Mark the CodeGroup field in error
+
+## Important Notes
+
+- Always use `IN LOCAL MODE` for READ/MODIFY ENTITIES
+- Report errors to both `failed` and `reported` tables
+- Use `%tky` for entity keys in operations
+- Use Korean for all user-facing messages
+- Follow strict(2) syntax rules
+- Handle draft operations for managed scenarios
+
+---
+
+# SAP CDS Generator Skill
+
+This skill helps generate SAP RAP CDS Views following the standard 3-layer architecture pattern.
+
+## When to Use
+
+- User asks to create CDS views for a table
+- User requests Interface View (ZI_*), Root View (ZR_*), or Consumption View (ZC_*)
+- User wants to follow SAP RAP best practices for CDS views
+- User needs to generate value help views
+
+## 3-Layer Architecture
+
+```
+Database Table (ZEA_*)
+    ↓
+Interface View (ZI_*) - 1:1 mapping, no associations
+    ↓
+Root View (ZR_*) - Business logic, associations, compositions
+    ↓
+Consumption View (ZC_*) - UI-specific, redirected associations
+```
+
+## Generation Steps
+
+### Step 1: Analyze the Table
+1. Read the table structure
+2. Identify primary keys
+3. Identify foreign keys
+4. List all fields with their types
+
+### Step 2: Generate Interface View (ZI_*)
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '[한글 테이블 설명]'
+define view entity ZI_[ENTITY_NAME]
+  as select from [TABLE_NAME]
+{
+  key field1,
+  key field2,
+      field3,
+      field4,
+
+      // Administrative fields
+      @Semantics.user.createdBy: true
+      created_by,
+      @Semantics.systemDateTime.createdAt: true
+      created_at,
+      @Semantics.user.lastChangedBy: true
+      last_changed_by,
+      @Semantics.systemDateTime.lastChangedAt: true
+      last_changed_at
+}
+```
+
+**Rules:**
+- No associations in Interface View
+- No business logic
+- 1:1 field mapping from table
+- Use Korean in @EndUserText.label
+- Add @Semantics annotations for standard fields
+
+### Step 3: Generate Root View (ZR_*)
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '[한글 엔티티 설명]'
+define root view entity ZR_[ENTITY_NAME]
+  as select from ZI_[ENTITY_NAME]
+
+  // Associations
+  association [0..1] to ZI_PARENT as _Parent
+    on $projection.ParentId = _Parent.Id
+{
+  key field1,
+  key field2,
+      field3,
+      field4,
+
+      // Administrative fields
+      created_by,
+      created_at,
+      last_changed_by,
+      last_changed_at,
+
+      // Associations
+      _Parent
+}
+```
+
+**Rules:**
+- Reference Interface View (not table directly)
+- Define all Associations here
+- Define all Compositions here (for parent-child)
+- Add value help definitions
+- Keep Korean labels
+
+### Step 4: Generate Consumption View (ZC_*)
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '[한글 UI 설명]'
+@Metadata.allowExtensions: true
+
+@Search.searchable: true
+define view entity ZC_[ENTITY_NAME]
+  as projection on ZR_[ENTITY_NAME]
+{
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+  key field1,
+
+  key field2,
+      field3,
+      field4,
+
+      // Administrative fields (read-only in UI)
+      created_by,
+      created_at,
+      last_changed_by,
+      last_changed_at,
+
+      // Redirected associations
+      _Parent : redirected to ZC_PARENT
+}
+```
+
+**Rules:**
+- Use `as projection on ZR_*`
+- Add @Search annotations for searchable fields
+- Use `redirected to` for all associations
+- Add @Metadata.allowExtensions for UI annotations
+- Keep Korean labels
+
+### Step 5: Generate Value Help View (if needed)
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@EndUserText.label: '[한글] Value Help'
+
+@Search.searchable: true
+define view entity ZI_[ENTITY_NAME]_VH
+  as select from ZI_[ENTITY_NAME]
+{
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+  key field1,
+
+      @Search.defaultSearchElement: true
+      field2,
+
+      field3
+}
+```
+
+## Naming Conventions
+
+- **Interface View**: `ZI_[ENTITY_NAME]` (e.g., `ZI_EACODE`, `ZI_SETTING`)
+- **Root View**: `ZR_[ENTITY_NAME]` (e.g., `ZR_EACODE`, `ZR_SETTING`)
+- **Consumption View**: `ZC_[ENTITY_NAME]` (e.g., `ZC_EACODE`, `ZC_SETTING`)
+- **Value Help View**: `ZI_[ENTITY_NAME]_VH` (e.g., `ZI_EACODE_VH`)
+
+## Common Annotations
+
+### Semantic Annotations
+```cds
+@Semantics.user.createdBy: true
+@Semantics.systemDateTime.createdAt: true
+@Semantics.user.lastChangedBy: true
+@Semantics.systemDateTime.lastChangedAt: true
+@Semantics.amount.currencyCode: 'Currency'
+@Semantics.quantity.unitOfMeasure: 'Unit'
+```
+
+### Search Annotations
+```cds
+@Search.searchable: true
+@Search.defaultSearchElement: true
+@Search.fuzzinessThreshold: 0.8
+@Search.ranking: #HIGH
+```
+
+### Value Help Annotations (in Root View)
+```cds
+@Consumption.valueHelpDefinition: [
+  {
+    entity: {
+      name: 'ZI_PARENT_VH',
+      element: 'Id'
+    },
+    additionalBinding: [
+      { localElement: 'Name', element: 'Name' }
+    ]
+  }
+]
+```
+
+## Output Format
+
+When generating CDS views, create separate files:
+1. `zi_[entity_name].ddls` - Interface View
+2. `zr_[entity_name].ddls` - Root View
+3. `zc_[entity_name].ddls` - Consumption View
+4. `zi_[entity_name]_vh.ddls` - Value Help View (if needed)
+
+Use Write tool to create each file with proper ABAP CDS syntax.
+
+## Example Usage
+
+User: "Create CDS views for ZEA_CODE table"
+
+Assistant should:
+1. Read ZEA_CODE table structure
+2. Generate ZI_EACODE (Interface View)
+3. Generate ZR_EACODE (Root View with associations)
+4. Generate ZC_EACODE (Consumption View with search)
+5. Generate ZI_EACODE_VH (Value Help if needed)
+
+## Important Notes
+
+- Always use Korean in @EndUserText.label
+- Never reference tables directly in Root/Consumption views
+- All associations defined in Root View only
+- Use "redirected to" in Consumption View
+- Add @Metadata.allowExtensions to Consumption View for UI
+- Follow the exact 3-layer pattern: Table → Interface → Root → Consumption
+
+---
+
+# SAP EML Operations Skill
+
+This skill helps you use ABAP Entity Manipulation Language (EML) to interact with RAP Business Objects.
+
+## When to Use
+
+- User asks to read or modify RAP BO instances
+- Implementing Validation, Determination, or Action methods
+- User mentions "EML", "MODIFY ENTITIES", "READ ENTITIES"
+- Working with the RAP transactional buffer
+- Need to perform CRUD operations within behavior pool
+
+## EML Overview
+
+**EML (Entity Manipulation Language)** is a subset of ABAP for accessing RAP Business Object data in the transactional buffer.
+
+### Key Concepts
+
+- **Transactional Buffer**: Storage for RAP BO data during an SAP LUW
+- **%cid**: Content ID for CREATE operations (temporary ID)
+- **%tky**: Transactional Key for UPDATE/DELETE operations
+- **IN LOCAL MODE**: Bypass validations and authorization checks
+- **MAPPED**: Contains keys of created instances
+- **FAILED**: Contains keys of failed operations
+- **REPORTED**: Contains error messages
+
+## EML Operation Patterns
+
+### 1. CREATE Operations
+
+#### Basic CREATE (Short Form)
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    CREATE FIELDS ( field1 field2 field3 )
+    WITH VALUE #(
+      ( %cid = 'CID1'
+        field1 = 'VALUE1'
+        field2 = 'VALUE2'
+        field3 = 'VALUE3' )
+      ( %cid = 'CID2'
+        field1 = 'VALUE_A'
+        field2 = 'VALUE_B'
+        field3 = 'VALUE_C' )
+    )
+  MAPPED DATA(ls_mapped)
+  FAILED DATA(ls_failed)
+  REPORTED DATA(ls_reported).
+```
+
+#### CREATE with AUTO FILL CID
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    CREATE AUTO FILL CID
+    FIELDS ( field1 field2 )
+    WITH VALUE #(
+      ( field1 = 'VALUE1' field2 = 'VALUE2' )
+      ( field1 = 'VALUE3' field2 = 'VALUE4' )
+    )
+  MAPPED DATA(ls_mapped).
+```
+
+#### CREATE in Behavior Pool (IN LOCAL MODE)
+```abap
+METHOD create_child_records.
+  " Create child entities
+  MODIFY ENTITIES OF zr_parent IN LOCAL MODE
+    ENTITY parent
+      CREATE BY \_child
+      FIELDS ( field1 field2 )
+      WITH VALUE #(
+        FOR key IN keys (
+          %cid_ref = key-%cid_ref
+          %tky = key-%tky
+          %target = VALUE #(
+            ( %cid = |CHILD1_{ sy-index }|
+              field1 = 'VALUE1'
+              field2 = 'VALUE2' )
+          )
+        )
+      )
+    MAPPED DATA(ls_mapped).
+ENDMETHOD.
+```
+
+### 2. UPDATE Operations
+
+#### UPDATE Specific Fields
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    UPDATE FIELDS ( field1 field2 )
+    WITH VALUE #(
+      ( %tky = ls_entity-%tky
+        field1 = 'NEW_VALUE1'
+        field2 = 'NEW_VALUE2' )
+    )
+  MAPPED DATA(ls_mapped)
+  FAILED DATA(ls_failed)
+  REPORTED DATA(ls_reported).
+```
+
+#### UPDATE in Behavior Pool
+```abap
+METHOD setDefaultValues.
+  " Read current data
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( field1 field2 )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " Update with default values
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( field1 field2 )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          field1 = COND #( WHEN ls_entity-field1 IS INITIAL
+                          THEN 'DEFAULT'
+                          ELSE ls_entity-field1 )
+          field2 = abap_true
+        )
+      ).
+ENDMETHOD.
+```
+
+#### UPDATE with %control
+```abap
+" Explicit control which fields to update
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    UPDATE FROM VALUE #(
+      ( %tky = ls_entity-%tky
+        field1 = 'NEW_VALUE'
+        field2 = 'ANOTHER_VALUE'
+        %control-field1 = if_abap_behv=>mk-on  " Update this field
+        %control-field2 = if_abap_behv=>mk-on  " Update this field
+        %control-field3 = if_abap_behv=>mk-off " Do NOT update
+      )
+    ).
+```
+
+### 3. DELETE Operations
+
+#### DELETE by Key
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    DELETE FROM VALUE #(
+      ( %tky = ls_entity1-%tky )
+      ( %tky = ls_entity2-%tky )
+    )
+  MAPPED DATA(ls_mapped)
+  FAILED DATA(ls_failed)
+  REPORTED DATA(ls_reported).
+```
+
+#### DELETE in Behavior Pool
+```abap
+METHOD delete_records.
+  " Read entities to verify before delete
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( is_system )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " Delete non-system records only
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      DELETE FROM VALUE #(
+        FOR ls_entity IN lt_entities
+          WHERE ( is_system = abap_false )
+          ( %tky = ls_entity-%tky )
+      )
+    FAILED failed
+    REPORTED reported.
+
+  " Report error for system records
+  LOOP AT lt_entities INTO DATA(ls_entity)
+    WHERE is_system = abap_true.
+
+    APPEND VALUE #(
+      %tky = ls_entity-%tky
+    ) TO failed-entity.
+
+    APPEND VALUE #(
+      %tky = ls_entity-%tky
+      %msg = new_message_with_text(
+        severity = if_abap_behv_message=>severity-error
+        text = '시스템 코드는 삭제할 수 없습니다.'
+      )
+    ) TO reported-entity.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+### 4. READ Operations
+
+#### READ All Fields
+```abap
+READ ENTITIES OF zr_entity
+  ENTITY entity
+    ALL FIELDS
+    WITH VALUE #(
+      ( %tky = ls_entity-%tky )
+    )
+  RESULT DATA(lt_result)
+  FAILED DATA(ls_failed).
+```
+
+#### READ Specific Fields
+```abap
+READ ENTITIES OF zr_entity
+  ENTITY entity
+    FIELDS ( field1 field2 field3 )
+    WITH VALUE #(
+      ( %tky = ls_entity1-%tky )
+      ( %tky = ls_entity2-%tky )
+    )
+  RESULT DATA(lt_result).
+```
+
+#### READ in Behavior Pool (IN LOCAL MODE)
+```abap
+METHOD validateField.
+  " Read entities
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( field1 field2 )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " Validate and report errors
+  LOOP AT lt_entities INTO DATA(ls_entity).
+    IF ls_entity-field1 IS INITIAL.
+      APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-error
+          text = '필드는 필수입니다.'
+        )
+        %element-field1 = if_abap_behv=>mk-on
+      ) TO reported-entity.
+    ENDIF.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+### 5. READ BY ASSOCIATION
+
+#### Read Associated Entities
+```abap
+READ ENTITIES OF zr_parent
+  ENTITY parent
+    BY \_child
+    ALL FIELDS
+    WITH VALUE #(
+      ( %tky = ls_parent-%tky )
+    )
+  RESULT DATA(lt_children).
+```
+
+#### Read with Association Filter
+```abap
+READ ENTITIES OF zr_parent
+  ENTITY parent
+    BY \_child
+    FIELDS ( field1 field2 )
+    WITH VALUE #(
+      ( %tky = ls_parent-%tky
+        %control-field1 = if_abap_behv=>mk-on )
+    )
+  RESULT DATA(lt_children)
+  LINK DATA(lt_links).
+```
+
+### 6. EXECUTE Actions
+
+#### Execute Action (No Parameters)
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    EXECUTE setActive
+    FROM VALUE #(
+      ( %tky = ls_entity-%tky )
+    )
+  MAPPED DATA(ls_mapped)
+  FAILED DATA(ls_failed)
+  REPORTED DATA(ls_reported)
+  RESULT DATA(lt_result).
+```
+
+#### Execute Action (With Parameters)
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    EXECUTE calculateTotal
+    FROM VALUE #(
+      ( %tky = ls_entity-%tky
+        %param-discount = 10
+        %param-tax_rate = 7 )
+    )
+  RESULT DATA(lt_result).
+```
+
+#### Action Implementation in Behavior Pool
+```abap
+METHOD setActive.
+  " Read current data
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " Update is_active flag
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( is_active )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          is_active = abap_true
+        )
+      ).
+
+  " Return updated data
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_result).
+
+  result = VALUE #(
+    FOR ls_result IN lt_result (
+      %tky = ls_result-%tky
+      %param = ls_result
+    )
+  ).
+ENDMETHOD.
+```
+
+### 7. COMMIT and ROLLBACK
+
+#### COMMIT ENTITIES (Persist to Database)
+```abap
+" Perform modifications
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    CREATE FIELDS ( field1 field2 )
+    WITH VALUE #( ( %cid = 'CID1' field1 = 'VALUE1' field2 = 'VALUE2' ) ).
+
+" Commit to database
+COMMIT ENTITIES
+  RESPONSE OF zr_entity
+  FAILED DATA(ls_commit_failed)
+  REPORTED DATA(ls_commit_reported).
+
+IF ls_commit_failed IS INITIAL.
+  " Success
+  MESSAGE 'Data saved successfully' TYPE 'S'.
+ELSE.
+  " Handle commit failure
+  MESSAGE 'Save failed' TYPE 'E'.
+ENDIF.
+```
+
+#### ROLLBACK ENTITIES
+```abap
+" In case of error, rollback transaction
+ROLLBACK ENTITIES.
+```
+
+## Combining Multiple Operations
+
+### Multiple Operations in One Request
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    " Create new records
+    CREATE FIELDS ( field1 field2 )
+    WITH VALUE #(
+      ( %cid = 'CID1' field1 = 'NEW1' field2 = 'VALUE1' )
+    )
+    " Update existing records
+    UPDATE FIELDS ( field2 )
+    WITH VALUE #(
+      ( %tky = ls_existing-%tky field2 = 'UPDATED' )
+    )
+    " Delete records
+    DELETE FROM VALUE #(
+      ( %tky = ls_todelete-%tky )
+    )
+  MAPPED DATA(ls_mapped)
+  FAILED DATA(ls_failed)
+  REPORTED DATA(ls_reported).
+```
+
+## Deep Create (Parent + Child)
+
+```abap
+MODIFY ENTITIES OF zr_parent
+  ENTITY parent
+    CREATE FIELDS ( parent_field1 parent_field2 )
+    WITH VALUE #(
+      ( %cid = 'PARENT1'
+        parent_field1 = 'VALUE1'
+        parent_field2 = 'VALUE2' )
+    )
+    " Create child entities via composition
+    CREATE BY \_child
+    FIELDS ( child_field1 child_field2 )
+    WITH VALUE #(
+      ( %cid_ref = 'PARENT1'
+        %target = VALUE #(
+          ( %cid = 'CHILD1'
+            child_field1 = 'CHILD_VALUE1'
+            child_field2 = 'CHILD_VALUE2' )
+          ( %cid = 'CHILD2'
+            child_field1 = 'CHILD_VALUE3'
+            child_field2 = 'CHILD_VALUE4' )
+        )
+      )
+    )
+  MAPPED DATA(ls_mapped).
+```
+
+## IN LOCAL MODE Addition
+
+**When to use IN LOCAL MODE:**
+- Inside Behavior Pool methods
+- Skip authorization checks
+- Skip feature control
+- Skip validations (except current method)
+
+```abap
+" Without IN LOCAL MODE (normal mode)
+" - Authorization checks executed
+" - Feature control applied
+" - All validations triggered
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    CREATE FIELDS ( field1 )
+    WITH VALUE #( ( %cid = 'CID1' field1 = 'VALUE' ) ).
+
+" With IN LOCAL MODE
+" - NO authorization checks
+" - NO feature control
+" - NO validations
+MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+  ENTITY entity
+    CREATE FIELDS ( field1 )
+    WITH VALUE #( ( %cid = 'CID1' field1 = 'VALUE' ) ).
+```
+
+## Error Handling Patterns
+
+### Check FAILED Table
+```abap
+MODIFY ENTITIES OF zr_entity
+  ENTITY entity
+    UPDATE FIELDS ( field1 )
+    WITH VALUE #( ( %tky = ls_entity-%tky field1 = 'VALUE' ) )
+  FAILED DATA(ls_failed)
+  REPORTED DATA(ls_reported).
+
+IF ls_failed-entity IS NOT INITIAL.
+  " Operation failed
+  LOOP AT ls_reported-entity INTO DATA(ls_error).
+    " Handle error message
+    DATA(lv_message) = ls_error-%msg->if_message~get_text( ).
+  ENDLOOP.
+ENDIF.
+```
+
+### Report Custom Errors
+```abap
+" Add to failed table
+APPEND VALUE #(
+  %tky = ls_entity-%tky
+  %fail-cause = if_abap_behv=>cause-unauthorized
+) TO failed-entity.
+
+" Add to reported table
+APPEND VALUE #(
+  %tky = ls_entity-%tky
+  %msg = new_message_with_text(
+    severity = if_abap_behv_message=>severity-error
+    text = '권한이 없습니다.'
+  )
+  %element-field_name = if_abap_behv=>mk-on
+) TO reported-entity.
+```
+
+## BDEF Derived Types
+
+### Declare Variables with BDEF Types
+```abap
+" Type for CREATE
+DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+
+" Type for UPDATE
+DATA lt_update TYPE TABLE FOR UPDATE zr_entity.
+
+" Type for DELETE
+DATA lt_delete TYPE TABLE FOR DELETE zr_entity.
+
+" Type for READ result
+DATA lt_result TYPE TABLE FOR READ RESULT zr_entity.
+
+" Type for action parameters
+DATA lt_action_param TYPE TABLE FOR ACTION IMPORT zr_entity~actionName.
+```
+
+## Common EML Patterns in Behavior Pool
+
+### Pattern 1: Read → Validate → Report
+```abap
+METHOD validateField.
+  " 1. Read
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( field_to_validate )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " 2. Validate
+  LOOP AT lt_entities INTO DATA(ls_entity)
+    WHERE field_to_validate IS INITIAL.
+
+    " 3. Report Error
+    APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+    APPEND VALUE #(
+      %tky = ls_entity-%tky
+      %msg = new_message_with_text(
+        severity = if_abap_behv_message=>severity-error
+        text = '필드는 필수입니다.'
+      )
+      %element-field_to_validate = if_abap_behv=>mk-on
+    ) TO reported-entity.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+### Pattern 2: Read → Calculate → Update
+```abap
+METHOD calculateTotal.
+  " 1. Read
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( quantity price )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " 2. Calculate & Update
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( total )
+      WITH VALUE #(
+        FOR ls_entity IN lt_entities (
+          %tky = ls_entity-%tky
+          total = ls_entity-quantity * ls_entity-price
+        )
+      ).
+ENDMETHOD.
+```
+
+### Pattern 3: Read → Check → Modify → Report
+```abap
+METHOD setActive.
+  " 1. Read
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " 2. Check permissions
+  LOOP AT lt_entities INTO DATA(ls_entity).
+    IF ls_entity-is_system = abap_true.
+      " 4. Report Error
+      APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
+      APPEND VALUE #(
+        %tky = ls_entity-%tky
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-error
+          text = '시스템 코드는 수정할 수 없습니다.'
+        )
+      ) TO reported-entity.
+      DELETE lt_entities WHERE %tky = ls_entity-%tky.
+    ENDIF.
+  ENDLOOP.
+
+  " 3. Modify allowed entities
+  MODIFY ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      UPDATE FIELDS ( is_active )
+      WITH VALUE #(
+        FOR ls_ent IN lt_entities (
+          %tky = ls_ent-%tky
+          is_active = abap_true
+        )
+      ).
+ENDMETHOD.
+```
+
+## Important Notes
+
+- **Always use IN LOCAL MODE inside Behavior Pool methods**
+- **Use %cid for CREATE operations**
+- **Use %tky for UPDATE/DELETE operations**
+- **Check FAILED table after operations**
+- **Report errors to REPORTED table**
+- **Mark specific fields with %element-[field] = if_abap_behv=>mk-on**
+- **Use CORRESPONDING #( keys ) when keys are passed as parameters**
+- **COMMIT ENTITIES only in external API calls, not inside Behavior Pool**
+- **ROLLBACK ENTITIES to cancel transaction**
+
+## When NOT to Use EML
+
+- Don't use EML for direct database access (use SELECT instead)
+- Don't use COMMIT ENTITIES inside Behavior Pool (framework handles it)
+- Don't mix EML with database modifications in same LUW
+
+## Reference
+
+Based on: `abap-cheat-sheets/08_EML_ABAP_for_RAP.md`
+
+---
+
+# SAP Fiori Annotations Reference Skill
+
+This skill provides comprehensive UI annotation patterns for SAP Fiori Elements.
+
+## When to Use
+
+- User wants advanced UI features beyond basic labels
+- User asks about charts, criticality, or visual indicators
+- Need complex value helps or navigation
+- Implementing KPI tiles or analytical features
+- User mentions Fiori Elements features
+
+## 1. List Report Annotations
+
+### Selection Variant (Pre-filter)
+```cds
+@UI.selectionVariant: [
+  {
+    qualifier: 'ActiveOnly',
+    text: '활성 항목만',
+    filter: 'IsActive eq true'
+  },
+  {
+    qualifier: 'ThisMonth',
+    text: '이번 달',
+    filter: 'CreatedAt ge 2024-01-01'
+  }
+]
+```
+
+### Presentation Variant (Sorting & Visualization)
+```cds
+@UI.presentationVariant: [
+  {
+    sortOrder: [
+      {
+        by: 'Priority',
+        direction: #DESC
+      },
+      {
+        by: 'CreatedAt',
+        direction: #DESC
+      }
+    ],
+    visualizations: [
+      {
+        type: #AS_LINEITEM
+      },
+      {
+        type: #AS_CHART,
+        qualifier: 'StatusChart'
+      }
+    ],
+    requestAtLeast: [ 'Status', 'Priority' ],
+    maxItems: 50
+  }
+]
+```
+
+### Line Item with Actions
+```cds
+@UI.lineItem: [
+  {
+    position: 10,
+    importance: #HIGH,
+    label: '상태'
+  },
+  {
+    type: #FOR_ACTION,
+    dataAction: 'approve',
+    label: '승인',
+    position: 100
+  },
+  {
+    type: #FOR_ACTION,
+    dataAction: 'reject',
+    label: '거부',
+    position: 110,
+    criticality: 'Criticality',
+    criticalityRepresentation: #WITH_ICON
+  }
+]
+Status;
+```
+
+## 2. Criticality (Status Colors)
+
+### Field-Level Criticality
+```cds
+// Criticality values:
+// 0 = Grey (Neutral)
+// 1 = Red (Negative)
+// 2 = Yellow (Critical)
+// 3 = Green (Positive)
+// 5 = Blue (Information)
+
+@UI.lineItem: [
+  {
+    position: 20,
+    criticality: 'Criticality',
+    criticalityRepresentation: #WITH_ICON
+  }
+]
+Status;
+
+// Criticality field (virtual or calculated)
+@UI.hidden: true
+Criticality : Integer;
+```
+
+### Calculation-Based Criticality
+```cds
+@UI.lineItem: [
+  {
+    position: 30,
+    criticality: 'StockCriticality',
+    criticalityRepresentation: #WITH_ICON
+  }
+]
+StockLevel;
+
+// In CDS View
+case
+  when StockLevel < 10 then 1  // Red
+  when StockLevel < 50 then 2  // Yellow
+  else 3                        // Green
+end as StockCriticality
+```
+
+### Data Point with Criticality
+```cds
+@UI.dataPoint: {
+  title: '재고 수준',
+  criticality: 'StockCriticality',
+  criticalityCalculation: {
+    improvementDirection: #MAXIMIZE,
+    deviationRangeLowValue: 10,
+    toleranceRangeLowValue: 50
+  }
+}
+StockLevel;
+```
+
+## 3. Charts
+
+### Basic Chart Definition
+```cds
+@UI.chart: [
+  {
+    qualifier: 'StatusChart',
+    title: '상태별 분포',
+    chartType: #DONUT,
+    dimensions: [ 'Status' ],
+    measures: [ 'Count' ],
+    measureAttributes: [
+      {
+        measure: 'Count',
+        role: #AXIS_1
+      }
+    ]
+  }
+]
+```
+
+### Chart Types
+```cds
+// Donut Chart
+@UI.chart: [{
+  chartType: #DONUT,
+  dimensions: [ 'Category' ],
+  measures: [ 'Amount' ]
+}]
+
+// Bar Chart
+@UI.chart: [{
+  chartType: #BAR,
+  dimensions: [ 'Month' ],
+  measures: [ 'Revenue', 'Cost' ]
+}]
+
+// Line Chart
+@UI.chart: [{
+  chartType: #LINE,
+  dimensions: [ 'Date' ],
+  measures: [ 'Sales' ]
+}]
+
+// Column Chart
+@UI.chart: [{
+  chartType: #COLUMN,
+  dimensions: [ 'Product' ],
+  measures: [ 'Quantity' ]
+}]
+
+// Bubble Chart
+@UI.chart: [{
+  chartType: #BUBBLE,
+  dimensions: [ 'Region' ],
+  measures: [ 'Revenue', 'Profit', 'Employees' ]
+}]
+```
+
+## 4. Value Help (Advanced)
+
+### Text Arrangement
+```cds
+@UI.textArrangement: #TEXT_FIRST  // "Code Name (CODE)"
+@UI.textArrangement: #TEXT_LAST   // "Code (CODE) Name"
+@UI.textArrangement: #TEXT_ONLY   // "Code Name"
+@UI.textArrangement: #TEXT_SEPARATE  // Separate columns
+@ObjectModel.text.element: ['CodeName']
+CodeValue;
+```
+
+### Value Help with Additional Binding
+```cds
+@Consumption.valueHelpDefinition: [
+  {
+    entity: {
+      name: 'ZI_CUSTOMER_VH',
+      element: 'CustomerId'
+    },
+    additionalBinding: [
+      {
+        localElement: 'CustomerName',
+        element: 'Name',
+        usage: #RESULT
+      },
+      {
+        localElement: 'Country',
+        element: 'Country',
+        usage: #FILTER_AND_RESULT
+      }
+    ],
+    label: '고객 선택'
+  }
+]
+CustomerId;
+```
+
+### Dependent Value Helps
+```cds
+// Parent field
+@Consumption.valueHelpDefinition: [{
+  entity: { name: 'ZI_COUNTRY_VH', element: 'Country' }
+}]
+Country;
+
+// Child field (depends on Country)
+@Consumption.valueHelpDefinition: [
+  {
+    entity: { name: 'ZI_CITY_VH', element: 'City' },
+    additionalBinding: [
+      {
+        localElement: 'Country',
+        element: 'Country',
+        usage: #FILTER
+      }
+    ]
+  }
+]
+City;
+```
+
+## 5. Object Page Structure
+
+### Facets with Collections
+```cds
+@UI.facet: [
+  // Header facet (above content)
+  {
+    id: 'HeaderInfo',
+    purpose: #HEADER,
+    type: #DATAPOINT_REFERENCE,
+    targetQualifier: 'Priority',
+    position: 10
+  },
+
+  // Collection facet (grouping)
+  {
+    id: 'BasicInfoCollection',
+    purpose: #STANDARD,
+    type: #COLLECTION,
+    label: '기본 정보',
+    position: 10
+  },
+
+  // Identification inside collection
+  {
+    id: 'BasicInfo',
+    parentId: 'BasicInfoCollection',
+    purpose: #STANDARD,
+    type: #IDENTIFICATION_REFERENCE,
+    position: 10
+  },
+
+  // Field group inside collection
+  {
+    id: 'AdditionalInfo',
+    parentId: 'BasicInfoCollection',
+    purpose: #STANDARD,
+    type: #FIELDGROUP_REFERENCE,
+    targetQualifier: 'Additional',
+    label: '추가 정보',
+    position: 20
+  },
+
+  // Child items (composition/association)
+  {
+    id: 'Items',
+    purpose: #STANDARD,
+    type: #LINEITEM_REFERENCE,
+    label: '항목',
+    targetElement: '_Items',
+    position: 20
+  },
+
+  // Contact facet
+  {
+    id: 'Contact',
+    purpose: #STANDARD,
+    type: #CONTACT_REFERENCE,
+    targetElement: '_Contact',
+    position: 30
+  }
+]
+```
+
+### Header Facets (KPIs)
+```cds
+// Header data point
+@UI.facet: [{
+  id: 'HeaderAmount',
+  purpose: #HEADER,
+  type: #DATAPOINT_REFERENCE,
+  targetQualifier: 'Amount',
+  position: 10
+}]
+
+// Data point definition
+@UI.dataPoint: {
+  qualifier: 'Amount',
+  title: '총액',
+  criticality: 'AmountCriticality',
+  criticalityRepresentation: #WITH_ICON,
+  visualization: #NUMBER
+}
+TotalAmount;
+```
+
+### Micro Chart in Header
+```cds
+@UI.facet: [{
+  id: 'HeaderChart',
+  purpose: #HEADER,
+  type: #CHART_REFERENCE,
+  targetQualifier: 'TrendChart',
+  position: 20
+}]
+
+@UI.chart: [{
+  qualifier: 'TrendChart',
+  title: '추세',
+  chartType: #LINE,
+  dimensions: [ 'Month' ],
+  measures: [ 'Amount' ]
+}]
+```
+
+## 6. Navigation
+
+### External Navigation
+```cds
+@UI.lineItem: [
+  {
+    position: 90,
+    type: #FOR_INTENT_BASED_NAVIGATION,
+    semanticObjectAction: 'manage',
+    label: '상세보기'
+  }
+]
+@Consumption.semanticObject: 'Customer'
+CustomerId;
+```
+
+### Internal Navigation
+```cds
+// Association-based navigation
+association [1..1] to ZC_CUSTOMER as _Customer
+  on $projection.CustomerId = _Customer.CustomerId;
+
+@UI.lineItem: [{
+  position: 15,
+  type: #WITH_INTENT_BASED_NAVIGATION,
+  label: '고객'
+}]
+@Consumption.semanticObject: 'Customer'
+CustomerId;
+```
+
+## 7. Field Properties
+
+### Hidden Fields
+```cds
+@UI.hidden: true
+TechnicalField;
+```
+
+### Read-Only Fields
+```cds
+@UI.readonly: true
+CalculatedField;
+```
+
+### Multi-Line Text
+```cds
+@UI.multiLineText: true
+Description;
+```
+
+### Field Grouping
+```cds
+@UI.fieldGroup: [
+  {
+    qualifier: 'Pricing',
+    position: 10,
+    label: '단가'
+  }
+]
+Price;
+
+@UI.fieldGroup: [
+  {
+    qualifier: 'Pricing',
+    position: 20,
+    label: '수량'
+  }
+]
+Quantity;
+
+@UI.fieldGroup: [
+  {
+    qualifier: 'Pricing',
+    position: 30,
+    label: '합계'
+  }
+]
+Total;
+```
+
+## 8. Contact Information
+```cds
+@UI.facet: [{
+  id: 'ContactInfo',
+  purpose: #STANDARD,
+  type: #CONTACT_REFERENCE,
+  targetElement: '_Contact',
+  label: '연락처'
+}]
+
+// Contact annotation in associated entity
+@Communication.contact: {
+  fn: 'Name',
+  tel: [
+    {
+      type: #WORK,
+      uri: 'PhoneNumber'
+    }
+  ],
+  email: [
+    {
+      type: #WORK,
+      address: 'Email'
+    }
+  ],
+  adr: [
+    {
+      type: #WORK,
+      street: 'Street',
+      locality: 'City',
+      code: 'PostalCode',
+      country: 'Country'
+    }
+  ]
+}
+annotate entity ZC_CONTACT with { }
+```
+
+## 9. Semantic Object Mapping
+
+```cds
+@Consumption.semanticObject: 'SalesOrder'
+annotate entity ZC_ORDER with {
+  @ObjectModel.semanticKey: [ 'OrderId' ]
+  OrderId;
+
+  @Consumption.semanticObjectMapping: [
+    {
+      localElement: 'CustomerId',
+      element: 'BusinessPartner'
+    }
+  ]
+  CustomerId;
+}
+```
+
+## 10. Quick View
+
+```cds
+@UI.lineItem: [{
+  position: 20,
+  type: #AS_FIELDGROUP,
+  qualifier: 'QuickView'
+}]
+CustomerId;
+
+@UI.fieldGroup: [
+  {
+    qualifier: 'QuickView',
+    label: '고객 정보',
+    type: #AS_CONTACT,
+    value: '_Customer'
+  }
+]
+annotate view ZC_ORDER with { }
+```
+
+## 11. Rating & Progress
+
+### Rating Indicator
+```cds
+@UI.dataPoint: {
+  title: '평점',
+  visualization: #RATING,
+  targetValue: 5
+}
+Rating;
+```
+
+### Progress Indicator
+```cds
+@UI.dataPoint: {
+  title: '진행률',
+  visualization: #PROGRESS,
+  targetValue: 100
+}
+CompletionPercentage;
+```
+
+## 12. Placeholder Text
+
+```cds
+@UI.placeholder: '값을 입력하세요'
+InputField;
+```
+
+## 13. Importance Levels
+
+```cds
+importance: #HIGH    " Always visible
+importance: #MEDIUM  " Visible in standard view
+importance: #LOW     " Hidden by default, user can show
+```
+
+## 14. Complete Metadata Extension Example
+
+```cds
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: '주문',
+    typeNamePlural: '주문 목록',
+    title: {
+      type: #STANDARD,
+      value: 'OrderId'
+    },
+    description: {
+      type: #STANDARD,
+      value: 'CustomerName'
+    }
+  },
+  presentationVariant: [{
+    sortOrder: [{
+      by: 'OrderDate',
+      direction: #DESC
+    }],
+    visualizations: [{
+      type: #AS_LINEITEM
+    }]
+  }]
+}
+annotate view ZC_ORDER with
+{
+  // Selection fields
+  @UI.selectionField: [{ position: 10 }]
+  @Consumption.valueHelpDefinition: [{ entity: { name: 'ZI_CUSTOMER_VH', element: 'CustomerId' } }]
+  CustomerId;
+
+  @UI.selectionField: [{ position: 20 }]
+  OrderDate;
+
+  @UI.selectionField: [{ position: 30 }]
+  Status;
+
+  // Line items
+  @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 10 }]
+  OrderId;
+
+  @UI.lineItem: [{
+    position: 20,
+    importance: #HIGH,
+    criticality: 'StatusCriticality',
+    criticalityRepresentation: #WITH_ICON
+  }]
+  @UI.identification: [{ position: 20 }]
+  Status;
+
+  @UI.lineItem: [{ position: 30, importance: #MEDIUM }]
+  @UI.dataField: [{ position: 30 }]
+  TotalAmount;
+
+  // Facets
+  @UI.facet: [
+    {
+      id: 'BasicInfo',
+      purpose: #STANDARD,
+      type: #IDENTIFICATION_REFERENCE,
+      label: '기본 정보',
+      position: 10
+    },
+    {
+      id: 'Items',
+      purpose: #STANDARD,
+      type: #LINEITEM_REFERENCE,
+      label: '주문 항목',
+      targetElement: '_Items',
+      position: 20
+    }
+  ]
+}
+```
+
+## Important Notes
+
+- Test annotations in Fiori Elements App Preview
+- Use criticality for visual feedback
+- Provide value helps for better UX
+- Group related fields with facets
+- Use charts for analytical insights
+- Follow consistent naming patterns
+- Always provide Korean labels
+
+## Reference
+
+Based on: `abap-platform-fiori-feature-showcase` project
+
+---
+
+# SAP Korean Labels Skill
+
+This skill helps add Korean labels and UI annotations to SAP RAP objects.
+
+## When to Use
+
+- User asks to add Korean labels to CDS views
+- User wants to create or update Metadata Extensions
+- User needs to improve UI annotations
+- User asks to make the Fiori app more user-friendly
+
+## Metadata Extension Structure
+
+### Basic Structure
+```cds
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: '[엔티티 한글명]',
+    typeNamePlural: '[엔티티 한글명 복수형]',
+    title: {
+      type: #STANDARD,
+      value: 'FieldName'
+    }
+  }
+}
+annotate view ZC_[ENTITY] with
+{
+  // Field annotations here
+}
+```
+
+## UI Annotation Patterns
+
+### 1. Header Info
+```cds
+@UI.headerInfo: {
+  typeName: '공통코드',
+  typeNamePlural: '공통코드 목록',
+  title: {
+    type: #STANDARD,
+    value: 'CodeNameKo'
+  },
+  description: {
+    type: #STANDARD,
+    value: 'CodeValue'
+  }
+}
+```
+
+### 2. Facets (Sections)
+```cds
+@UI.facet: [
+  {
+    id: 'BasicInfo',
+    purpose: #STANDARD,
+    type: #IDENTIFICATION_REFERENCE,
+    label: '기본 정보',
+    position: 10
+  },
+  {
+    id: 'AdminInfo',
+    purpose: #STANDARD,
+    type: #FIELDGROUP_REFERENCE,
+    label: '관리 정보',
+    targetQualifier: 'AdminInfo',
+    position: 20
+  }
+]
+```
+
+### 3. Line Items (List View)
+```cds
+@UI.lineItem: [
+  {
+    position: 10,
+    importance: #HIGH,
+    label: '코드 그룹'
+  }
+]
+@UI.selectionField: [
+  {
+    position: 10
+  }
+]
+CodeGroup;
+```
+
+### 4. Field Groups
+```cds
+@UI.fieldGroup: [
+  {
+    qualifier: 'AdminInfo',
+    position: 10,
+    label: '생성자'
+  }
+]
+CreatedBy;
+```
+
+### 5. Identification (Object Page Header)
+```cds
+@UI.identification: [
+  {
+    position: 10,
+    label: '코드 그룹'
+  }
+]
+CodeGroup;
+```
+
+## Field-Level Annotations
+
+### 1. Labels
+```cds
+@EndUserText.label: '코드 그룹'
+@EndUserText.quickInfo: '공통 코드 그룹 식별자'
+CodeGroup;
+```
+
+### 2. Hidden Fields
+```cds
+@UI.hidden: true
+TechnicalField;
+```
+
+### 3. Read-Only Fields
+```cds
+@UI.readonly: true
+CreatedAt;
+```
+
+### 4. Mandatory Fields
+```cds
+@UI.mandatory: true
+CodeGroup;
+```
+
+### 5. Multi-Line Text
+```cds
+@UI.multiLineText: true
+Description;
+```
+
+## Common Korean Labels by Field Type
+
+### Administrative Fields
+```
+created_by: '생성자'
+created_at: '생성일시'
+last_changed_by: '최종 변경자'
+last_changed_at: '최종 변경일시'
+local_last_changed_at: '로컬 최종 변경일시'
+```
+
+### Common Business Fields
+```
+id: 'ID'
+uuid: 'UUID'
+name: '명칭'
+name_ko: '한글명'
+name_en: '영문명'
+code: '코드'
+value: '값'
+description: '설명'
+is_active: '활성화 여부'
+is_system: '시스템 코드'
+sort_order: '정렬 순서'
+parent_id: '상위 ID'
+```
+
+### Accounting Fields
+```
+fiscal_year: '회계년도'
+start_date: '시작일'
+end_date: '종료일'
+amount: '금액'
+currency: '통화'
+quantity: '수량'
+unit: '단위'
+```
+
+### Organization Fields
+```
+company_code: '회사 코드'
+department: '부서'
+employee: '직원'
+position: '직급'
+```
+
+## Complete Metadata Extension Example
+
+```cds
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: '공통코드',
+    typeNamePlural: '공통코드 목록',
+    title: {
+      type: #STANDARD,
+      value: 'CodeNameKo'
+    },
+    description: {
+      type: #STANDARD,
+      value: 'CodeValue'
+    }
+  },
+  presentationVariant: [{
+    sortOrder: [{
+      by: 'CodeGroup',
+      direction: #ASC
+    }, {
+      by: 'SortOrder',
+      direction: #ASC
+    }],
+    visualizations: [{
+      type: #AS_LINEITEM
+    }]
+  }]
+}
+annotate view ZC_EACODE with
+{
+  // Selection Fields (Filters)
+  @UI.selectionField: [{ position: 10 }]
+  @EndUserText.label: '코드 그룹'
+  CodeGroup;
+
+  @UI.selectionField: [{ position: 20 }]
+  @EndUserText.label: '코드 값'
+  CodeValue;
+
+  @UI.selectionField: [{ position: 30 }]
+  @EndUserText.label: '활성화'
+  IsActive;
+
+  // Line Items (List View)
+  @UI.lineItem: [{ position: 10, importance: #HIGH }]
+  @UI.identification: [{ position: 10 }]
+  @EndUserText.label: '코드 그룹'
+  CodeGroup;
+
+  @UI.lineItem: [{ position: 20, importance: #HIGH }]
+  @UI.identification: [{ position: 20 }]
+  @EndUserText.label: '코드 값'
+  CodeValue;
+
+  @UI.lineItem: [{ position: 30, importance: #HIGH }]
+  @UI.identification: [{ position: 30 }]
+  @EndUserText.label: '코드명(한글)'
+  CodeNameKo;
+
+  @UI.lineItem: [{ position: 40, importance: #MEDIUM }]
+  @UI.identification: [{ position: 40 }]
+  @EndUserText.label: '코드명(영문)'
+  CodeNameEn;
+
+  @UI.lineItem: [{ position: 50, importance: #MEDIUM }]
+  @UI.identification: [{ position: 50 }]
+  @EndUserText.label: '정렬 순서'
+  SortOrder;
+
+  @UI.lineItem: [{ position: 60, importance: #MEDIUM }]
+  @UI.identification: [{ position: 60 }]
+  @EndUserText.label: '활성화'
+  IsActive;
+
+  // Field Groups (Object Page Sections)
+  @UI.fieldGroup: [{ qualifier: 'AdminInfo', position: 10 }]
+  @EndUserText.label: '생성자'
+  CreatedBy;
+
+  @UI.fieldGroup: [{ qualifier: 'AdminInfo', position: 20 }]
+  @EndUserText.label: '생성일시'
+  CreatedAt;
+
+  @UI.fieldGroup: [{ qualifier: 'AdminInfo', position: 30 }]
+  @EndUserText.label: '최종 변경자'
+  LastChangedBy;
+
+  @UI.fieldGroup: [{ qualifier: 'AdminInfo', position: 40 }]
+  @EndUserText.label: '최종 변경일시'
+  LastChangedAt;
+
+  // Hidden fields
+  @UI.hidden: true
+  LocalLastChangedAt;
+}
+```
+
+## UI Facet Patterns
+
+### Standard Facets
+```cds
+@UI.facet: [
+  // Identification section (default first section)
+  {
+    id: 'Identification',
+    purpose: #STANDARD,
+    type: #IDENTIFICATION_REFERENCE,
+    label: '기본 정보',
+    position: 10
+  },
+
+  // Field group section
+  {
+    id: 'AdditionalInfo',
+    purpose: #STANDARD,
+    type: #FIELDGROUP_REFERENCE,
+    label: '추가 정보',
+    targetQualifier: 'AdditionalInfo',
+    position: 20
+  },
+
+  // Association section (child entities)
+  {
+    id: 'ChildItems',
+    purpose: #STANDARD,
+    type: #LINEITEM_REFERENCE,
+    label: '하위 항목',
+    targetElement: '_ChildItems',
+    position: 30
+  },
+
+  // Administrative section
+  {
+    id: 'AdminInfo',
+    purpose: #STANDARD,
+    type: #FIELDGROUP_REFERENCE,
+    label: '관리 정보',
+    targetQualifier: 'AdminInfo',
+    position: 90
+  }
+]
+```
+
+## Importance Levels
+
+```cds
+importance: #HIGH    // Always visible
+importance: #MEDIUM  // Visible in standard layout
+importance: #LOW     // Hidden by default, user can show
+```
+
+## Quick Info (Tooltips)
+
+```cds
+@EndUserText.quickInfo: '공통 코드를 그룹화하는 식별자입니다.'
+CodeGroup;
+
+@EndUserText.quickInfo: '공통 코드의 고유 값입니다.'
+CodeValue;
+
+@EndUserText.quickInfo: '사용자 인터페이스에 표시되는 한글 명칭입니다.'
+CodeNameKo;
+```
+
+## Output Format
+
+When adding Korean labels:
+1. Create `.ddlx` file for Metadata Extension
+2. Add @UI.headerInfo for entity display
+3. Add @UI.facet for page structure
+4. Add field-level annotations (@UI.lineItem, @UI.identification, @UI.fieldGroup)
+5. Add @EndUserText.label for all fields
+6. Add @EndUserText.quickInfo for important fields
+7. Use Korean throughout
+
+## Example Usage
+
+User: "Add Korean labels to ZC_EACODE"
+
+Assistant should:
+1. Create zc_eacode.ddlx.asddlxs file
+2. Add header info with Korean labels
+3. Define facets for sections
+4. Add line items for list view
+5. Add field groups for object page
+6. Label all fields in Korean
+
+## Important Notes
+
+- Use @Metadata.layer: #CORE (or #CUSTOMER for customer extensions)
+- Always add Korean labels to user-facing fields
+- Hide technical fields with @UI.hidden: true
+- Group related fields using field groups
+- Set appropriate importance levels
+- Add quick info for complex fields
+- Follow consistent Korean terminology
+- Use @UI.selectionField for filter fields
+- Administrative fields should be in separate section
+
+---
+
+# SAP RAP Advanced Features Skill
+
+This skill covers advanced RAP implementation patterns for complex business scenarios.
+
+## When to Use
+
+- User asks about Late or Early Numbering
+- User wants to implement Side Effects
+- User mentions Business Events
+- Need Dynamic Feature Control
+- Working with Virtual Elements
+- Implementing Additional Save
+
+## 1. Late Numbering
+
+**When to use:** Primary keys assigned during SAVE sequence (after point of no return)
+
+### BDEF Definition
+```abap
+define behavior for ZR_ENTITY
+persistent table ztable
+with late numbering
+{
+  // other definitions
+}
+```
+
+### Implementation (adjust_numbers in Saver Class)
+```abap
+CLASS lsc_entity DEFINITION INHERITING FROM cl_abap_behavior_saver.
+  PROTECTED SECTION.
+    METHODS adjust_numbers REDEFINITION.
+ENDCLASS.
+
+CLASS lsc_entity IMPLEMENTATION.
+  METHOD adjust_numbers.
+    DATA travel_id_max TYPE /dmo/travel_id.
+
+    " Generate numbers for root entity
+    IF mapped-entity IS NOT INITIAL.
+      TRY.
+          " Get numbers from number range
+          cl_numberrange_runtime=>number_get(
+            EXPORTING
+              nr_range_nr       = '01'
+              object            = 'ZOBJECT'
+              quantity          = CONV #( lines( mapped-entity ) )
+            IMPORTING
+              number            = DATA(number_range_key)
+              returncode        = DATA(number_range_return_code)
+              returned_quantity = DATA(number_range_returned_quantity)
+          ).
+        CATCH cx_number_ranges INTO DATA(lx_number_ranges).
+          RAISE SHORTDUMP TYPE cx_number_ranges
+            EXPORTING previous = lx_number_ranges.
+      ENDTRY.
+
+      " Assign keys
+      ASSERT number_range_returned_quantity = lines( mapped-entity ).
+      travel_id_max = number_range_key - number_range_returned_quantity.
+
+      LOOP AT mapped-entity ASSIGNING FIELD-SYMBOL(<entity>).
+        travel_id_max += 1.
+        <entity>-EntityId = travel_id_max.
+      ENDLOOP.
+    ENDIF.
+
+    " Generate numbers for child entities (created by association)
+    IF mapped-child IS NOT INITIAL.
+      " Read parent keys
+      READ ENTITIES OF zr_entity IN LOCAL MODE
+        ENTITY child BY \_parent
+          FROM VALUE #( FOR child IN mapped-child WHERE ( %tmp-ParentId IS INITIAL )
+                                                       ( %pid = child-%pid
+                                                         %key = child-%tmp ) )
+        LINK DATA(child_to_parent_links).
+
+      " Assign parent keys
+      LOOP AT mapped-child ASSIGNING FIELD-SYMBOL(<child>).
+        <child>-ParentId =
+          COND #( WHEN <child>-%tmp-ParentId IS INITIAL
+                  THEN mapped-entity[ %pid = child_to_parent_links[ source-%pid = <child>-%pid ]-target-%pid ]-EntityId
+                  ELSE <child>-%tmp-ParentId ).
+      ENDLOOP.
+
+      " Assign child keys
+      LOOP AT mapped-child INTO DATA(mapped_child) GROUP BY mapped_child-ParentId.
+        SELECT MAX( child_id ) FROM ztable_child
+          WHERE parent_id = @mapped_child-ParentId
+          INTO @DATA(max_child_id).
+
+        LOOP AT GROUP mapped_child ASSIGNING <child>.
+          max_child_id += 10.
+          <child>-ChildId = max_child_id.
+        ENDLOOP.
+      ENDLOOP.
+    ENDIF.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+## 2. Early Numbering
+
+**When to use:** Primary keys assigned immediately after CREATE request
+
+### BDEF Definition
+```abap
+define behavior for ZR_ENTITY
+persistent table ztable
+early numbering
+{
+  // other definitions
+}
+```
+
+### Implementation (FOR NUMBERING method in Handler Class)
+```abap
+CLASS lhc_entity DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS earlynumbering_create FOR NUMBERING
+      IMPORTING entities FOR CREATE entity.
+ENDCLASS.
+
+CLASS lhc_entity IMPLEMENTATION.
+  METHOD earlynumbering_create.
+    DATA entity_id_max TYPE entity_id_type.
+
+    " Get number range
+    TRY.
+        cl_numberrange_runtime=>number_get(
+          EXPORTING
+            nr_range_nr = '01'
+            object = 'ZOBJECT'
+            quantity = CONV #( lines( entities ) )
+          IMPORTING
+            number = DATA(number_range_key)
+            returned_quantity = DATA(returned_quantity)
+        ).
+      CATCH cx_number_ranges.
+        " Handle error
+    ENDTRY.
+
+    " Assign numbers immediately
+    entity_id_max = number_range_key - returned_quantity.
+
+    LOOP AT entities ASSIGNING FIELD-SYMBOL(<entity>).
+      entity_id_max += 1.
+
+      APPEND VALUE #(
+        %cid = <entity>-%cid
+        entity_id = entity_id_max
+      ) TO mapped-entity.
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+## 3. Side Effects
+
+**Purpose:** Automatically refresh UI fields when data changes
+
+### BDEF Definition
+```abap
+define behavior for ZR_ENTITY
+{
+  // Refresh fields when specific field changes
+  side effects
+  {
+    field Quantity affects field TotalAmount;
+    field Price affects field TotalAmount;
+
+    // Refresh all fields of association
+    field CustomerId affects entity _Customer;
+
+    // Refresh specific associated field
+    field StatusCode affects field $self.StatusText;
+
+    // Multiple source fields
+    field ( StartDate, EndDate ) affects field Duration;
+  }
+}
+```
+
+### Common Patterns
+
+```abap
+side effects
+{
+  // Field → Field
+  field Discount affects field FinalPrice;
+
+  // Field → Multiple Fields
+  field Currency affects field ( Amount, TaxAmount, TotalAmount );
+
+  // Field → Self (calculated field)
+  field Amount affects field $self.AmountWithTax;
+
+  // Field → Association
+  field PartnerId affects entity _Partner;
+
+  // Determination → Fields
+  determine action setDefaults executed affects field ( Status, Priority );
+
+  // Action → All fields
+  action approve affects entity _self;
+}
+```
+
+## 4. Business Events
+
+**Purpose:** Publish events when business state changes
+
+### BDEF Definition
+```abap
+define behavior for ZR_ENTITY
+{
+  event TravelAccepted parameter ZD_TravelAcceptedParams;
+  event TravelRejected parameter ZD_TravelRejectedParams;
+}
+```
+
+### Event Parameter Structure (Abstract Entity)
+```cds
+@EndUserText.label: 'Travel Accepted Event Parameters'
+define abstract entity ZD_TravelAcceptedParams
+{
+  TravelId : /dmo/travel_id;
+  AcceptedBy : abp_creation_user;
+  AcceptedAt : abp_creation_tstmpl;
+}
+```
+
+### Raise Event in Behavior Pool
+```abap
+METHOD acceptTravel.
+  " Read entities
+  READ ENTITIES OF zr_travel IN LOCAL MODE
+    ENTITY travel
+      ALL FIELDS
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_travels).
+
+  " Update status
+  MODIFY ENTITIES OF zr_travel IN LOCAL MODE
+    ENTITY travel
+      UPDATE FIELDS ( status )
+      WITH VALUE #(
+        FOR ls_travel IN lt_travels (
+          %tky = ls_travel-%tky
+          status = 'A' "Accepted
+        )
+      ).
+
+  " Raise business event
+  RAISE ENTITY EVENT zr_travel~TravelAccepted
+    FROM VALUE #(
+      FOR ls_travel IN lt_travels (
+        %key = ls_travel-%key
+        %param = VALUE #(
+          TravelId = ls_travel-TravelId
+          AcceptedBy = sy-uname
+          AcceptedAt = cl_abap_context_info=>get_system_time( )
+        )
+      )
+    ).
+
+  " Return result
+  result = VALUE #(
+    FOR ls_travel IN lt_travels (
+      %tky = ls_travel-%tky
+      %param = ls_travel
+    )
+  ).
+ENDMETHOD.
+```
+
+## 5. Dynamic Feature Control
+
+**Purpose:** Control field properties and operation availability at runtime
+
+### BDEF Definition
+```abap
+define behavior for ZR_ENTITY
+{
+  field ( readonly : update ) EntityId, CreatedAt, CreatedBy;
+  field ( mandatory : create ) Name, Type;
+
+  // Dynamic control
+  field ( features : instance ) Amount, Currency;
+
+  update ( features : instance );
+  delete ( features : instance );
+
+  action accept ( features : instance );
+}
+```
+
+### Implementation (FOR FEATURES method)
+```abap
+CLASS lhc_entity DEFINITION INHERITING FROM cl_abap_behavior_handler.
+  PRIVATE SECTION.
+    METHODS get_instance_features FOR INSTANCE FEATURES
+      IMPORTING keys REQUEST requested_features FOR entity RESULT result.
+ENDCLASS.
+
+CLASS lhc_entity IMPLEMENTATION.
+  METHOD get_instance_features.
+    " Read entities
+    READ ENTITIES OF zr_entity IN LOCAL MODE
+      ENTITY entity
+        FIELDS ( Status IsSystemRecord )
+        WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_entities).
+
+    result = VALUE #(
+      FOR ls_entity IN lt_entities (
+        %tky = ls_entity-%tky
+
+        " Control UPDATE operation
+        %update = COND #(
+          WHEN ls_entity-Status = 'X' " Cancelled
+            THEN if_abap_behv=>fc-o-disabled
+          WHEN ls_entity-IsSystemRecord = abap_true
+            THEN if_abap_behv=>fc-o-disabled
+          ELSE if_abap_behv=>fc-o-enabled
+        )
+
+        " Control DELETE operation
+        %delete = COND #(
+          WHEN ls_entity-IsSystemRecord = abap_true
+            THEN if_abap_behv=>fc-o-disabled
+          ELSE if_abap_behv=>fc-o-enabled
+        )
+
+        " Control fields
+        %field-Amount = COND #(
+          WHEN ls_entity-Status = 'A' " Approved
+            THEN if_abap_behv=>fc-f-read_only
+          ELSE if_abap_behv=>fc-f-unrestricted
+        )
+
+        " Control actions
+        %action-accept = COND #(
+          WHEN ls_entity-Status = 'A' " Already approved
+            THEN if_abap_behv=>fc-o-disabled
+          WHEN ls_entity-Status = 'X' " Cancelled
+            THEN if_abap_behv=>fc-o-disabled
+          ELSE if_abap_behv=>fc-o-enabled
+        )
+      )
+    ).
+  ENDMETHOD.
+ENDCLASS.
+```
+
+### Feature Control Constants
+```abap
+" Operations
+if_abap_behv=>fc-o-enabled    " Operation enabled
+if_abap_behv=>fc-o-disabled   " Operation disabled (hidden)
+
+" Fields
+if_abap_behv=>fc-f-unrestricted  " Field editable
+if_abap_behv=>fc-f-read_only     " Field read-only
+if_abap_behv=>fc-f-mandatory     " Field mandatory
+```
+
+## 6. Virtual Elements
+
+**Purpose:** Display calculated fields without database persistence
+
+### CDS View with Virtual Element
+```cds
+define view entity ZR_ENTITY
+  as select from ztable
+{
+  key entity_id as EntityId,
+      amount as Amount,
+      currency as Currency,
+
+      // Virtual element (not in database)
+      @ObjectModel.virtualElement: true
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_VIRTUAL_CALC'
+      cast( 0 as abap.dec(15,2) ) as AmountInEur,
+
+      @ObjectModel.virtualElement: true
+      @ObjectModel.virtualElementCalculatedBy: 'ABAP:ZCL_VIRTUAL_CALC'
+      cast( '' as abap.char(10) ) as ExchangeRate
+}
+```
+
+### Virtual Element Calculator Class
+```abap
+CLASS zcl_virtual_calc DEFINITION PUBLIC.
+  PUBLIC SECTION.
+    INTERFACES if_sadl_exit_calc_element_read.
+ENDCLASS.
+
+CLASS zcl_virtual_calc IMPLEMENTATION.
+  METHOD if_sadl_exit_calc_element_read~calculate.
+    DATA lt_original_data TYPE STANDARD TABLE OF zr_entity WITH DEFAULT KEY.
+
+    " Get original data
+    lt_original_data = CORRESPONDING #( it_original_data ).
+
+    LOOP AT lt_original_data ASSIGNING FIELD-SYMBOL(<data>).
+      " Calculate virtual elements
+      IF <data>-Currency <> 'EUR'.
+        " Get exchange rate
+        DATA(lv_rate) = get_exchange_rate(
+          from_currency = <data>-Currency
+          to_currency = 'EUR'
+        ).
+
+        <data>-AmountInEur = <data>-Amount * lv_rate.
+        <data>-ExchangeRate = lv_rate.
+      ELSE.
+        <data>-AmountInEur = <data>-Amount.
+        <data>-ExchangeRate = 1.
+      ENDIF.
+    ENDLOOP.
+
+    " Return calculated data
+    ct_calculated_data = CORRESPONDING #( lt_original_data ).
+  ENDMETHOD.
+ENDCLASS.
+```
+
+## 7. Additional Save
+
+**Purpose:** Add custom logic during SAVE sequence
+
+### BDEF Definition
+```abap
+managed with additional save implementation in class zbp_entity unique;
+
+define behavior for ZR_ENTITY
+{
+  // behavior definition
+}
+```
+
+### Implementation (Saver Methods)
+```abap
+CLASS lsc_entity DEFINITION INHERITING FROM cl_abap_behavior_saver.
+  PROTECTED SECTION.
+    METHODS save_modified REDEFINITION.
+    METHODS cleanup_finalize REDEFINITION.
+ENDCLASS.
+
+CLASS lsc_entity IMPLEMENTATION.
+  METHOD save_modified.
+    " Additional save logic
+    IF create-entity IS NOT INITIAL.
+      " Handle created entities
+      " e.g., send notification, update external system
+    ENDIF.
+
+    IF update-entity IS NOT INITIAL.
+      " Handle updated entities
+    ENDIF.
+
+    IF delete-entity IS NOT INITIAL.
+      " Handle deleted entities
+    ENDIF.
+
+    " Call custom save logic
+    DATA(lv_result) = call_external_system( ).
+
+    IF lv_result-is_success = abap_false.
+      " Report error
+      reported-entity = VALUE #(
+        FOR key IN create-entity (
+          %tky = key-%tky
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = '외부 시스템 저장 실패'
+          )
+        )
+      ).
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD cleanup_finalize.
+    " Cleanup after save (success or failure)
+    " e.g., close connections, clear buffers
+  ENDMETHOD.
+ENDCLASS.
+```
+
+## 8. Determinations with Timing
+
+### On Modify (Before Save)
+```abap
+determination setDefaultValues on modify
+{
+  create;
+}
+```
+
+### On Save (During Save Sequence)
+```abap
+determination checkDuplicates on save
+{
+  create;
+  update;
+}
+```
+
+## 9. Validations with Timing
+
+### On Save (Before Commit)
+```abap
+validation validateRequired on save
+{
+  field Field1;
+  create;
+  update;
+}
+```
+
+## 10. Functions (Read-Only Operations)
+
+### BDEF Definition
+```abap
+function calculateDiscount result [1] $self parameter ZD_DiscountParams;
+```
+
+### Implementation
+```abap
+METHOD calculateDiscount.
+  " Read entities
+  READ ENTITIES OF zr_entity IN LOCAL MODE
+    ENTITY entity
+      FIELDS ( Amount )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_entities).
+
+  " Calculate and return
+  result = VALUE #(
+    FOR ls_entity IN lt_entities (
+      %tky = ls_entity-%tky
+      %param = VALUE #(
+        Amount = ls_entity-Amount
+        Discount = ls_entity-Amount * keys[ %tky = ls_entity-%tky ]-%param-DiscountRate / 100
+        FinalAmount = ls_entity-Amount * ( 1 - keys[ %tky = ls_entity-%tky ]-%param-DiscountRate / 100 )
+      )
+    )
+  ).
+ENDMETHOD.
+```
+
+## Important Notes
+
+- **Late Numbering**: Use for most greenfield scenarios, keys assigned at save
+- **Early Numbering**: Use when consumer needs key immediately
+- **Side Effects**: Minimize to avoid performance issues
+- **Business Events**: Use for loose coupling between systems
+- **Dynamic Feature Control**: Control access based on instance state
+- **Virtual Elements**: For calculated fields, avoid database persistence
+- **Additional Save**: Use sparingly, can impact performance
+
+## Reference
+
+Based on:
+- `abap-platform-rap110/exercises/ex04` (Late Numbering)
+- `abap-platform-rap110/exercises/ex09` (Side Effects)
+- `abap-platform-rap110/exercises/ex11` (Business Events)
+- `abap-platform-rap110/exercises/ex12` (Dynamic Feature Control)
+
+---
+
+# SAP Test Generator Skill
+
+This skill helps generate ABAP unit tests for SAP RAP behavior implementations.
+
+## When to Use
+
+- User asks to write unit tests for RAP entities
+- User needs to test Validations, Determinations, or Actions
+- User wants to verify behavior logic
+- User asks for test coverage
+
+## Test Class Structure
+
+### Basic Structure
+```abap
+CLASS ltc_entity DEFINITION FINAL FOR TESTING
+  DURATION SHORT
+  RISK LEVEL HARMLESS.
+
+  PRIVATE SECTION.
+    CLASS-DATA:
+      environment TYPE REF TO if_cds_test_environment.
+
+    CLASS-METHODS:
+      class_setup RAISING cx_static_check,
+      class_teardown.
+
+    METHODS:
+      setup RAISING cx_static_check,
+      teardown,
+
+      " Test methods
+      test_create_success FOR TESTING RAISING cx_static_check,
+      test_validate_required FOR TESTING RAISING cx_static_check,
+      test_determine_defaults FOR TESTING RAISING cx_static_check,
+      test_action_execute FOR TESTING RAISING cx_static_check.
+ENDCLASS.
+
+CLASS ltc_entity IMPLEMENTATION.
+
+  METHOD class_setup.
+    " Create test environment
+    environment = cl_cds_test_environment=>create(
+      i_for_entity = 'ZR_ENTITY'
+    ).
+  ENDMETHOD.
+
+  METHOD class_teardown.
+    " Destroy test environment
+    environment->destroy( ).
+  ENDMETHOD.
+
+  METHOD setup.
+    " Clear test data before each test
+    environment->clear_doubles( ).
+  ENDMETHOD.
+
+  METHOD teardown.
+    " Rollback after each test
+    ROLLBACK ENTITIES.
+  ENDMETHOD.
+
+  " Test method implementations
+  METHOD test_create_success.
+    " Test logic here
+  ENDMETHOD.
+
+ENDCLASS.
+```
+
+## Test Patterns
+
+### 1. Test Create Operation
+
+```abap
+METHOD test_create_success.
+  " Given: Test data
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = 'VALUE1'
+      field2 = 'VALUE2' )
+  ).
+
+  " When: Create entity
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 field2 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  " Then: Verify success
+  cl_abap_unit_assert=>assert_initial(
+    act = ls_failed
+    msg = 'Create should succeed'
+  ).
+
+  cl_abap_unit_assert=>assert_not_initial(
+    act = ls_mapped-entity
+    msg = 'Entity should be created'
+  ).
+
+  " Commit and verify persistence
+  COMMIT ENTITIES.
+
+  READ ENTITIES OF zr_entity
+    ENTITY entity
+      ALL FIELDS
+      WITH VALUE #( ( %cid = 'CID1' ) )
+    RESULT DATA(lt_result).
+
+  cl_abap_unit_assert=>assert_equals(
+    act = lt_result[ 1 ]-field1
+    exp = 'VALUE1'
+    msg = 'Field1 should be saved'
+  ).
+ENDMETHOD.
+```
+
+### 2. Test Required Field Validation
+
+```abap
+METHOD test_validate_required.
+  " Given: Entity with empty required field
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = ''  " Empty required field
+      field2 = 'VALUE2' )
+  ).
+
+  " When: Create entity
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 field2 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  " Then: Verify validation error
+  cl_abap_unit_assert=>assert_not_initial(
+    act = ls_failed-entity
+    msg = 'Validation should fail for empty required field'
+  ).
+
+  cl_abap_unit_assert=>assert_not_initial(
+    act = ls_reported-entity
+    msg = 'Error message should be reported'
+  ).
+
+  " Verify specific error message
+  READ TABLE ls_reported-entity INTO DATA(ls_error)
+    INDEX 1.
+
+  cl_abap_unit_assert=>assert_bound(
+    act = ls_error-%msg
+    msg = 'Error message should exist'
+  ).
+ENDMETHOD.
+```
+
+### 3. Test Duplicate Validation
+
+```abap
+METHOD test_validate_duplicate.
+  " Given: Existing entity
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = 'VALUE1'
+      field2 = 'VALUE2' )
+  ).
+
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 field2 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed_1)
+    REPORTED DATA(ls_reported_1).
+
+  COMMIT ENTITIES.
+
+  " When: Create duplicate entity
+  lt_create = VALUE #(
+    ( %cid = 'CID2'
+      field1 = 'VALUE1'  " Duplicate
+      field2 = 'VALUE2' )
+  ).
+
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 field2 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped_2)
+    FAILED DATA(ls_failed_2)
+    REPORTED DATA(ls_reported_2).
+
+  " Then: Verify duplicate error
+  cl_abap_unit_assert=>assert_not_initial(
+    act = ls_failed_2-entity
+    msg = 'Duplicate validation should fail'
+  ).
+ENDMETHOD.
+```
+
+### 4. Test Determination (Default Values)
+
+```abap
+METHOD test_determine_defaults.
+  " Given: Entity without optional fields
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = 'VALUE1' )
+    " field2 not provided
+  ).
+
+  " When: Create entity
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  COMMIT ENTITIES.
+
+  " Then: Verify default value set
+  READ ENTITIES OF zr_entity
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( ls_mapped-entity )
+    RESULT DATA(lt_result).
+
+  cl_abap_unit_assert=>assert_equals(
+    act = lt_result[ 1 ]-field2
+    exp = 'DEFAULT_VALUE'
+    msg = 'Default value should be set by determination'
+  ).
+ENDMETHOD.
+```
+
+### 5. Test Action Execution
+
+```abap
+METHOD test_action_execute.
+  " Given: Existing entity
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = 'VALUE1'
+      is_active = abap_false )
+  ).
+
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 is_active )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  COMMIT ENTITIES.
+
+  " When: Execute action
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      EXECUTE setActive
+      FROM CORRESPONDING #( ls_mapped-entity )
+    MAPPED DATA(ls_mapped_action)
+    FAILED DATA(ls_failed_action)
+    REPORTED DATA(ls_reported_action)
+    RESULT DATA(lt_action_result).
+
+  COMMIT ENTITIES.
+
+  " Then: Verify action result
+  cl_abap_unit_assert=>assert_initial(
+    act = ls_failed_action
+    msg = 'Action should succeed'
+  ).
+
+  READ ENTITIES OF zr_entity
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( ls_mapped-entity )
+    RESULT DATA(lt_result).
+
+  cl_abap_unit_assert=>assert_equals(
+    act = lt_result[ 1 ]-is_active
+    exp = abap_true
+    msg = 'Action should set is_active to true'
+  ).
+ENDMETHOD.
+```
+
+### 6. Test Update Operation
+
+```abap
+METHOD test_update_success.
+  " Given: Existing entity
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = 'VALUE1'
+      field2 = 'VALUE2' )
+  ).
+
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 field2 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  COMMIT ENTITIES.
+
+  " When: Update entity
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      UPDATE FIELDS ( field2 )
+      WITH VALUE #(
+        ( %tky = ls_mapped-entity[ 1 ]-%tky
+          field2 = 'UPDATED_VALUE' )
+      )
+    MAPPED DATA(ls_mapped_update)
+    FAILED DATA(ls_failed_update)
+    REPORTED DATA(ls_reported_update).
+
+  COMMIT ENTITIES.
+
+  " Then: Verify update
+  READ ENTITIES OF zr_entity
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( ls_mapped-entity )
+    RESULT DATA(lt_result).
+
+  cl_abap_unit_assert=>assert_equals(
+    act = lt_result[ 1 ]-field2
+    exp = 'UPDATED_VALUE'
+    msg = 'Field should be updated'
+  ).
+ENDMETHOD.
+```
+
+### 7. Test Delete Operation
+
+```abap
+METHOD test_delete_success.
+  " Given: Existing entity
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = 'VALUE1' )
+  ).
+
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  COMMIT ENTITIES.
+
+  " When: Delete entity
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      DELETE FROM CORRESPONDING #( ls_mapped-entity )
+    MAPPED DATA(ls_mapped_delete)
+    FAILED DATA(ls_failed_delete)
+    REPORTED DATA(ls_reported_delete).
+
+  COMMIT ENTITIES.
+
+  " Then: Verify deletion
+  READ ENTITIES OF zr_entity
+    ENTITY entity
+      ALL FIELDS
+      WITH CORRESPONDING #( ls_mapped-entity )
+    RESULT DATA(lt_result).
+
+  cl_abap_unit_assert=>assert_initial(
+    act = lt_result
+    msg = 'Entity should be deleted'
+  ).
+ENDMETHOD.
+```
+
+### 8. Test System Code Protection
+
+```abap
+METHOD test_delete_system_code.
+  " Given: System code
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+  lt_create = VALUE #(
+    ( %cid = 'CID1'
+      field1 = 'SYSTEM_CODE'
+      is_system = abap_true )
+  ).
+
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 is_system )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  COMMIT ENTITIES.
+
+  " When: Attempt to delete system code
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      DELETE FROM CORRESPONDING #( ls_mapped-entity )
+    MAPPED DATA(ls_mapped_delete)
+    FAILED DATA(ls_failed_delete)
+    REPORTED DATA(ls_reported_delete).
+
+  " Then: Verify deletion prevented
+  cl_abap_unit_assert=>assert_not_initial(
+    act = ls_failed_delete-entity
+    msg = 'System code deletion should be prevented'
+  ).
+
+  cl_abap_unit_assert=>assert_not_initial(
+    act = ls_reported_delete-entity
+    msg = 'Error message should be reported'
+  ).
+ENDMETHOD.
+```
+
+## Test Data Helpers
+
+### Create Test Data
+```abap
+METHOD create_test_data.
+  DATA lt_create TYPE TABLE FOR CREATE zr_entity.
+
+  lt_create = VALUE #(
+    ( %cid = 'CID1' field1 = 'TEST1' field2 = 'VALUE1' )
+    ( %cid = 'CID2' field1 = 'TEST2' field2 = 'VALUE2' )
+    ( %cid = 'CID3' field1 = 'TEST3' field2 = 'VALUE3' )
+  ).
+
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 field2 )
+      WITH lt_create
+    MAPPED DATA(ls_mapped)
+    FAILED DATA(ls_failed)
+    REPORTED DATA(ls_reported).
+
+  COMMIT ENTITIES.
+ENDMETHOD.
+```
+
+## Assertion Methods
+
+### Common Assertions
+```abap
+" Assert initial (empty)
+cl_abap_unit_assert=>assert_initial(
+  act = ls_failed
+  msg = 'Should be initial'
+).
+
+" Assert not initial (not empty)
+cl_abap_unit_assert=>assert_not_initial(
+  act = ls_mapped-entity
+  msg = 'Should not be initial'
+).
+
+" Assert equals
+cl_abap_unit_assert=>assert_equals(
+  act = lv_actual
+  exp = lv_expected
+  msg = 'Values should be equal'
+).
+
+" Assert bound (reference exists)
+cl_abap_unit_assert=>assert_bound(
+  act = lr_object
+  msg = 'Object should be bound'
+).
+
+" Assert not bound (reference doesn't exist)
+cl_abap_unit_assert=>assert_not_bound(
+  act = lr_object
+  msg = 'Object should not be bound'
+).
+
+" Assert true
+cl_abap_unit_assert=>assert_true(
+  act = lv_condition
+  msg = 'Condition should be true'
+).
+
+" Assert false
+cl_abap_unit_assert=>assert_false(
+  act = lv_condition
+  msg = 'Condition should be false'
+).
+```
+
+## Test Organization
+
+### Group Tests by Feature
+```
+test_create_success
+test_create_validation_required
+test_create_validation_duplicate
+
+test_update_success
+test_update_readonly_field
+
+test_delete_success
+test_delete_system_code
+test_delete_with_children
+
+test_action_setActive
+test_action_setInactive
+
+test_determination_defaults
+test_determination_calculate
+```
+
+## Output Format
+
+When generating tests:
+1. Create test class in `.clas.testclasses.abap` file
+2. Organize tests by operation (create, update, delete, action)
+3. Use descriptive method names
+4. Include setup/teardown methods
+5. Use clear Given-When-Then structure
+6. Add Korean comments for clarity
+7. Include both positive and negative test cases
+
+## Example Usage
+
+User: "Write unit tests for ZBP_R_EACODE validation methods"
+
+Assistant should:
+1. Create test class ltc_eacode
+2. Add test methods for each validation
+3. Test required field validation
+4. Test duplicate validation
+5. Test system code protection
+6. Include test data setup
+7. Use proper assertions
+
+## Test Doubles and Mocking
+
+### Inject Test Data with Test Double
+```abap
+METHOD class_setup.
+  " Create test environment
+  environment = cl_cds_test_environment=>create(
+    i_for_entity = 'ZR_ENTITY'
+  ).
+
+  " Insert test double data
+  environment->insert_test_data(
+    i_data = VALUE ztable_type(
+      ( entity_id = '001' field1 = 'TEST1' field2 = 'VALUE1' )
+      ( entity_id = '002' field1 = 'TEST2' field2 = 'VALUE2' )
+    )
+  ).
+ENDMETHOD.
+```
+
+### Mock Associated Entities
+```abap
+" Create test environment for parent
+environment = cl_cds_test_environment=>create_for_multiple_cds(
+  i_for_entities = VALUE #(
+    ( i_for_entity = 'ZR_PARENT' )
+    ( i_for_entity = 'ZR_CHILD' )
+  )
+).
+
+" Insert parent test data
+environment->insert_test_data(
+  i_data = VALUE zparent_table(
+    ( parent_id = 'P001' name = 'Parent 1' )
+  )
+).
+
+" Insert child test data
+environment->insert_test_data(
+  i_data = VALUE zchild_table(
+    ( parent_id = 'P001' child_id = 'C001' name = 'Child 1' )
+  )
+).
+```
+
+## RAP Transaction Behavior Testing
+
+### Test Draft Behavior
+```abap
+METHOD test_draft_save.
+  " Create draft
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      CREATE FIELDS ( field1 field2 )
+      WITH VALUE #( ( %cid = 'CID1' field1 = 'DRAFT' field2 = 'VALUE' ) ).
+
+  COMMIT ENTITIES.
+
+  " Activate draft
+  MODIFY ENTITIES OF zr_entity
+    ENTITY entity
+      EXECUTE Edit
+      FROM VALUE #( ( %key-entity_id = 'generated_id' ) ).
+
+  COMMIT ENTITIES.
+
+  " Verify activation
+  READ ENTITIES OF zr_entity
+    ENTITY entity
+      ALL FIELDS
+      WITH VALUE #( ( %key-entity_id = 'generated_id' ) )
+    RESULT DATA(lt_result).
+
+  cl_abap_unit_assert=>assert_not_initial( lt_result ).
+ENDMETHOD.
+```
+
+## Important Notes
+
+- Use `cl_cds_test_environment` for isolated testing
+- Always `ROLLBACK ENTITIES` in teardown
+- Test both success and failure scenarios
+- Use descriptive test method names
+- Add clear assertion messages
+- Test one thing per test method
+- Use `%cid` for create operations
+- Use `%tky` for update/delete operations
+- Commit before reading back data
+- Clear test doubles between tests
+- Use `cl_cds_test_environment=>create_for_multiple_cds` for testing associations
+- Test draft behavior separately if draft-enabled
+- Mock external dependencies with test doubles
+
+## Reference
+
+Based on: `abap-cheat-sheets/14_ABAP_Unit_Tests.md`
+
+---
+
