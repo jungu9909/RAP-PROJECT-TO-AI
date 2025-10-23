@@ -23,27 +23,30 @@
 
 ## Phase 0: 기반 작업
 
+- [ ] 0 기초 설정
+
 - [ ] 0.1 패키지 생성
-- [ ] 0.1.1 ZEA_DMO 패키지 생성
 
-  - Package Type: Development
-  - Description: 도메인 및 데이터 엘리먼트 관리 최상위 패키지
-  - Superpackage: ZEACCOUNTING
-  - _Requirements: 모든 요구사항의 기반_
+  - [ ] 0.1.1 ZEA_DMO 패키지 생성
 
-- [ ] 0.1.2 ZEA_DMO_CMM 패키지 생성 (Domain Objects)
+    - Package Type: Development
+    - Description: 도메인 및 데이터 엘리먼트 관리 최상위 패키지
+    - Superpackage: ZEA_CORE
+    - _Requirements: 모든 요구사항의 기반_
 
-  - Package Type: Development
-  - Description: 공통 모듈 도메인 객체
-  - Superpackage: ZEA_DMO
-  - _Requirements: 모든 요구사항의 기반_
+  - [ ] 0.1.2 ZEA_DMO_CMM 패키지 생성 (Domain Objects)
 
-- [ ] 0.1.3 ZEA_CMM 패키지 생성 (Common Module)
+    - Package Type: Development
+    - Description: 공통 모듈 도메인 객체
+    - Superpackage: ZEA_DMO
+    - _Requirements: 모든 요구사항의 기반_
 
-  - Package Type: Development
-  - Description: 공통 모듈
-  - Superpackage: ZEACCOUNTING
-  - _Requirements: 모든 요구사항의 기반_
+  - [ ] 0.1.3 ZEA_CMM 패키지 생성 (Common Module)
+
+    - Package Type: Development
+    - Description: 공통 모듈
+    - Superpackage: ZEACCOUNTING
+    - _Requirements: 모든 요구사항의 기반_
 
 - [ ] 0.2 도메인 및 데이터 엘리먼트 생성
 - [ ] 0.2.1 기존 도메인 확인 및 활용 (Package: ZEA_DMO_CMM)
