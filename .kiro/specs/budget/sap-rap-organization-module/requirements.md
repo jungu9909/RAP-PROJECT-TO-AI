@@ -136,11 +136,36 @@ SAP RAP 조직모듈은 예산관리시스템의 핵심 기반 모듈로, 회사
 
 #### Acceptance Criteria
 
-1. THE SAP*RAP_System SHALL Interface View (ZI*_), Root View (ZR\__), Consumption View (ZC\_\*) 3계층 구조를 따라야 한다
+1. THE SAP*RAP_System SHALL Interface View (ZI*\_), Root View (ZR\_\_), Consumption View (ZC\_\*) 3계층 구조를 따라야 한다
 2. THE SAP_RAP_System SHALL Behavior Definition에서 Validation은 `on save`, Determination은 `on modify` 타이밍을 사용해야 한다
 3. THE SAP_RAP_System SHALL 모든 EML 작업에 `IN LOCAL MODE`를 사용해야 한다
 4. THE SAP_RAP_System SHALL 에러 메시지를 한글로 작성하고 `failed`와 `reported` 테이블 모두에 에러를 보고해야 한다
 5. THE SAP_RAP_System SHALL 모든 사용자 대면 필드에 한글 레이블을 추가해야 한다
+6. THE SAP_RAP_System SHALL Root Entity에 `early numbering` 전략을 명시해야 한다
+
+### Requirement 12: Value Help 제공 개선
+
+**User Story:** As a 사용자, I want 전용 Value Help View를 통해 데이터를 선택할 수 있기를, so that 정확하고 빠르게 데이터를 입력할 수 있다.
+
+#### Acceptance Criteria
+
+1. WHEN 회사 선택 필드를 클릭하면, THE SAP_RAP_System SHALL 전용 Value Help View (ZI_ORGCOMPANY_VH)를 제공해야 한다
+2. WHEN 부서 선택 필드를 클릭하면, THE SAP_RAP_System SHALL 계층 구조가 표시되는 Value Help View (ZI_ORGDEPARTMENT_VH)를 제공해야 한다
+3. WHEN 직원 선택 필드를 클릭하면, THE SAP_RAP_System SHALL 현재 소속 부서 정보가 포함된 Value Help View (ZI_ORGEMPLOYEE_VH)를 제공해야 한다
+4. WHEN Value Help에서 검색하면, THE SAP_RAP_System SHALL Fuzzy Search를 지원해야 한다
+5. WHEN Value Help를 조회하면, THE SAP_RAP_System SHALL 사용자의 조직 범위 권한 내 데이터만 표시해야 한다
+6. WHEN Value Help 응답 시간을 측정하면, THE SAP_RAP_System SHALL 회사 500ms, 부서 1초, 직원 2초 이내여야 한다
+
+### Requirement 13: UI 실시간 반영 (Side Effects)
+
+**User Story:** As a 사용자, I want 데이터 변경 시 관련 필드가 자동으로 새로고침되기를, so that 변경 결과를 즉시 확인할 수 있다.
+
+#### Acceptance Criteria
+
+1. WHEN 부서의 상위 부서를 변경하면, THE SAP_RAP_System SHALL 부서 레벨과 경로를 UI에 즉시 반영해야 한다
+2. WHEN 부서 이동 Action을 실행하면, THE SAP_RAP_System SHALL 하위 부서들의 레벨과 경로를 UI에 즉시 반영해야 한다
+3. WHEN 직원의 주 소속을 변경하면, THE SAP_RAP_System SHALL 기존 주 소속 해제를 UI에 즉시 반영해야 한다
+4. WHEN Side Effects가 작동하면, THE SAP_RAP_System SHALL 사용자가 새로고침 없이 변경사항을 확인할 수 있어야 한다
 
 ## Non-Functional Requirements
 

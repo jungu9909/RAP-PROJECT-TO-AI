@@ -125,7 +125,7 @@
 
   - ADT Generate ABAP Repository Objects 실행
   - Root View, Consumption View, Behavior Definition 자동 생성
-  - _요구사항: 11.1, 11.2_
+  - _요구사항: 11.1, 11.2, 11.6_
 
 - [ ] 4.1 회사 RAP 객체 생성
 
@@ -133,14 +133,14 @@
   - 자동 생성 파일:
     - ZR_ORGCOMPANY (Root View)
     - ZC_ORGCOMPANY (Consumption View)
-    - ZR_ORGCOMPANY.bdef (Behavior Definition)
+    - ZR_ORGCOMPANY.bdef (Behavior Definition) - `early numbering` 추가
     - ZC_ORGCOMPANY.bdef (Projection Behavior)
     - ZBP_R_ORGCOMPANY (Behavior Implementation)
     - ZBP_C_ORGCOMPANY (Projection Behavior Implementation)
     - ZC_ORGCOMPANY.ddlx (Metadata Extension)
     - ZUI_ORGCOMPANY_O4 (Service Definition)
     - ZUI_ORGCOMPANY_O4 (Service Binding)
-  - _요구사항: 11.1, 11.2_
+  - _요구사항: 11.1, 11.2, 11.6_
 
 - [ ] 4.2 부서 RAP 객체 생성
 
@@ -237,14 +237,15 @@
 
 - [ ] 7.1 회사 Behavior Definition 수정
 
+  - `early numbering` 키워드 추가
   - Field (readonly): CompanyId, CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt
   - Field (mandatory): CompanyCode, CompanyName, IsActive
   - Validation: validateCompanyCode, validateBusinessNumber, checkDepartmentsBeforeDelete
-  - Determination: setDefaultValues, logChanges
+  - Determination: setDefaultValues (timing: `on save`), logChanges
   - Action: activate, deactivate
   - Draft 기능 활성화
   - Association \_Departments { create; with draft; }
-  - _요구사항: 1.1, 1.2, 1.3, 11.2_
+  - _요구사항: 1.1, 1.2, 1.3, 11.2, 11.6_
 
 - [ ] 7.2 부서 Behavior Definition 수정
 
@@ -253,20 +254,22 @@
   - Validation: validateDeptCode, validateParentDept, validateDeptLevel, checkCircularReference, checkChildrenBeforeDelete
   - Determination: setDefaultValues, calculateDeptLevel, updateDeptPath, logChanges
   - Action: moveDepartment, activate, deactivate
+  - Side Effects: `action moveDepartment affects entity Department`, `field ParentId affects field DeptLevel, field DeptPath`
   - Lock dependent by \_Company
   - Authorization dependent by \_Company
-  - _요구사항: 2.1, 2.2, 2.3, 2.4, 2.5, 11.2_
+  - _요구사항: 2.1, 2.2, 2.3, 2.4, 2.5, 11.2, 13.1, 13.2_
 
 - [ ] 7.3 직원 Behavior Definition 수정
 
+  - `early numbering` 키워드 추가
   - Field (readonly): EmployeeId, CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt
   - Field (mandatory): EmployeeName, Email, HireDate, IsActive
   - Validation: validateEmployeeCode, validateEmail, validateResignDate
-  - Determination: setDefaultValues, logChanges
+  - Determination: setDefaultValues (timing: `on save`), logChanges
   - Action: activate, deactivate
   - Draft 기능 활성화
   - Association \_Assignments { create; with draft; }
-  - _요구사항: 3.1, 3.2, 3.3, 3.4, 3.5, 11.2_
+  - _요구사항: 3.1, 3.2, 3.3, 3.4, 3.5, 11.2, 11.6_
 
 - [ ] 7.4 직원 부서 소속 Behavior Definition 수정
 
@@ -274,9 +277,10 @@
   - Field (mandatory): DepartmentId, StartDate, IsActive
   - Validation: validatePrimaryAssignment, validatePeriod, checkPeriodOverlap
   - Determination: setDefaultValues, managePrimaryAssignment
+  - Side Effects: `field IsPrimary affects entity Assignment`
   - Lock dependent by \_Employee
   - Authorization dependent by \_Employee
-  - _요구사항: 4.1, 4.2, 4.3, 4.4, 4.5, 11.2_
+  - _요구사항: 4.1, 4.2, 4.3, 4.4, 4.5, 11.2, 13.3, 13.4_
 
 - [ ] 8. Behavior Implementation 구현 (회사)
 
@@ -458,33 +462,63 @@
   - 회사 선택 Value Help
   - 부서 선택 Value Help (계층 구조)
   - 직원 선택 Value Help
-  - _요구사항: 7.1, 7.2, 7.3, 7.4_
+  - _요구사항: 7.1, 7.2, 7.3, 7.4, 12.1, 12.2, 12.3, 12.4, 12.5, 12.6_
 
 - [ ] 14.1 회사 Value Help 구현
 
-  - ZI_ORGCOMPANY_VH (Value Help View)
+  - ZI_ORGCOMPANY_VH (Value Help View) 생성
   - @ObjectModel.resultSet.sizeCategory: #XS
   - @Search.searchable: true
-  - CompanyCode, CompanyName 검색 가능
+  - @Search.defaultSearchElement: CompanyCode, CompanyName, CompanyNameEn
+  - @Search.fuzzinessThreshold: 0.8 (Fuzzy Search 지원)
+  - @ObjectModel.text.element: CompanyName을 CompanyId의 텍스트로 설정
   - IsActive = 'Y' 필터링
-  - _요구사항: 7.1_
+  - 데이터베이스 인덱스 생성 (is_active, company_code, company_name)
+  - 성능 테스트 (100개 회사 < 500ms)
+  - _요구사항: 7.1, 12.1, 12.4, 12.6_
 
 - [ ] 14.2 부서 Value Help 구현
 
-  - ZI_ORGDEPARTMENT_VH (Value Help View)
-  - 계층 구조 표시 (DeptPath 활용)
-  - DeptCode, DeptName 검색 가능
+  - ZI_ORGDEPARTMENT_VH (Value Help View) 생성
+  - 계층 구조 표시 (DeptPath 활용 - "본사/기획팀/전략팀" 형식)
+  - @Search.defaultSearchElement: DeptCode, DeptName, DeptNameEn, DeptPath
+  - @Search.fuzzinessThreshold: 0.8 (Fuzzy Search 지원)
+  - @Consumption.filter.mandatory: CompanyId (회사별 필터링)
+  - @ObjectModel.text.element: DeptName을 DepartmentId의 텍스트로 설정
+  - DeptLevel 표시 (계층 레벨 확인)
   - IsActive = 'Y' 필터링
-  - 회사별 필터링 지원
-  - _요구사항: 7.2, 7.4_
+  - Association to ZI_ORGCOMPANY_VH 추가
+  - 데이터베이스 인덱스 생성 (is_active, company_id, dept_path, dept_code)
+  - 성능 테스트 (10,000개 부서 < 1초)
+  - _요구사항: 7.2, 7.4, 12.2, 12.4, 12.5, 12.6_
 
 - [ ] 14.3 직원 Value Help 구현
 
-  - ZI_ORGEMPLOYEE_VH (Value Help View)
-  - EmployeeCode, EmployeeName, Email 검색 가능
+  - ZI_ORGEMPLOYEE_VH (Value Help View) 생성
+  - @Search.defaultSearchElement: EmployeeCode, EmployeeName, EmployeeNameEn, Email
+  - @Search.fuzzinessThreshold: 0.8 (Fuzzy Search 지원)
+  - @ObjectModel.text.element: EmployeeName을 EmployeeId의 텍스트로 설정
+  - 현재 주 소속 부서 정보 포함 (PrimaryDepartmentId, PrimaryDeptName, PrimaryDeptPath)
+  - Association to ZI_ORGEMPDEPT (주 소속 조회)
+  - Association to ZI_ORGDEPARTMENT_VH (부서 정보 표시)
+  - PositionCode, JobTitle 정보 포함
   - IsActive = 'Y' 필터링
-  - 부서별 필터링 지원
-  - _요구사항: 7.3_
+  - 부서별 필터링 지원 (선택 사항)
+  - 데이터베이스 인덱스 생성 (is_active, employee_code, employee_name, email)
+  - 성능 테스트 (100,000명 < 2초)
+  - _요구사항: 7.3, 12.3, 12.4, 12.6_
+
+- [ ] 14.4 Consumption View에 Value Help 어노테이션 적용
+
+  - ZC_ORGDEPARTMENT.CompanyId에 ZI_ORGCOMPANY_VH 적용
+  - ZC_ORGDEPARTMENT.ParentId에 ZI_ORGDEPARTMENT_VH 적용 (회사별 필터링)
+  - ZC_ORGDEPARTMENT.ManagerId에 ZI_ORGEMPLOYEE_VH 적용
+  - ZC_ORGEMPDEPT.DepartmentId에 ZI_ORGDEPARTMENT_VH 적용
+  - ZC_ORGEMPDEPT.EmployeeId에 ZI_ORGEMPLOYEE_VH 적용
+  - @Consumption.valueHelpDefinition 사용
+  - additionalBinding으로 필터링 조건 설정
+  - presentationVariant로 정렬 순서 설정
+  - _요구사항: 12.1, 12.2, 12.3_
 
 - [ ] 15. 조직 범위 기반 접근 제어 구현
 
@@ -550,10 +584,11 @@
 - [ ] 17.1 회사 Unit Test 작성
 
   - 회사 생성 테스트 (정상 케이스)
+  - UUID 자동 생성 테스트 (early numbering)
   - 회사 코드 중복 검증 테스트
   - 사업자등록번호 형식 검증 테스트
   - 하위 부서 존재 시 삭제 방지 테스트
-  - _요구사항: 1.1, 1.3, 1.4_
+  - _요구사항: 1.1, 1.3, 1.4, 11.6_
 
 - [ ] 17.2 부서 Unit Test 작성
 
@@ -563,16 +598,18 @@
   - 최대 10레벨 검증 테스트
   - 부서 레벨 자동 계산 테스트
   - 부서 경로 자동 업데이트 테스트
-  - _요구사항: 2.1, 2.2, 2.3, 2.4_
+  - Side Effects 테스트 (ParentId 변경 시 DeptLevel, DeptPath 자동 업데이트)
+  - _요구사항: 2.1, 2.2, 2.3, 2.4, 13.1, 13.2_
 
 - [ ] 17.3 직원 Unit Test 작성
 
   - 직원 생성 테스트 (정상 케이스)
+  - UUID 자동 생성 테스트 (early numbering)
   - 직원 코드 중복 검증 테스트
   - 이메일 형식 검증 테스트
   - 이메일 중복 검증 테스트
   - 퇴사일 검증 테스트
-  - _요구사항: 3.1, 3.2, 3.3, 3.4, 3.5_
+  - _요구사항: 3.1, 3.2, 3.3, 3.4, 3.5, 11.6_
 
 - [ ] 17.4 직원 부서 소속 Unit Test 작성
 
@@ -580,14 +617,26 @@
   - 주 소속 관리 테스트
   - 소속 기간 중복 방지 테스트
   - 기간 검증 테스트
-  - _요구사항: 4.1, 4.2, 4.3, 4.5_
+  - Side Effects 테스트 (IsPrimary 변경 시 다른 소속 자동 해제)
+  - _요구사항: 4.1, 4.2, 4.3, 4.5, 13.3, 13.4_
+
+- [ ] 17.5 Value Help Unit Test 작성
+
+  - 회사 Value Help 검색 테스트 (코드, 이름, Fuzzy Search)
+  - 부서 Value Help 검색 테스트 (계층 구조 표시, 회사별 필터링)
+  - 직원 Value Help 검색 테스트 (현재 소속 부서 정보 표시)
+  - 활성/비활성 필터링 테스트
+  - 성능 테스트 (응답 시간 측정)
+  - _요구사항: 12.1, 12.2, 12.3, 12.4, 12.5, 12.6_
 
 - [ ] 18. Fiori Elements UI 테스트
 
   - List Report 테스트
   - Object Page 테스트
   - Draft 기능 테스트
-  - _요구사항: 8.1, 8.2, 8.3, 8.4, 8.5_
+  - Value Help 테스트
+  - Side Effects 테스트
+  - _요구사항: 8.1, 8.2, 8.3, 8.4, 8.5, 12.1, 12.2, 12.3, 13.1, 13.2, 13.3, 13.4_
 
 - [ ] 18.1 회사 관리 UI 테스트
 
@@ -596,16 +645,21 @@
   - Create: 회사 생성, 필수 필드 검증
   - Edit: 회사 수정, Draft 저장, Activate
   - Delete: 회사 삭제, 하위 부서 존재 시 오류
-  - _요구사항: 8.1, 8.2_
+  - Value Help: 회사 선택 시 Value Help 팝업 정상 작동 확인
+  - _요구사항: 8.1, 8.2, 12.1_
 
 - [ ] 18.2 부서 관리 UI 테스트
 
   - List Report: 부서 목록 조회 (Tree Table), 필터링, 검색
   - Object Page: 부서 상세 정보, 하위 부서, 소속 직원
-  - Create: 부서 생성, 상위 부서 선택
+  - Create: 부서 생성, 상위 부서 선택 (Value Help)
   - Edit: 부서 수정, 부서 이동
   - Delete: 부서 삭제, 하위 부서 존재 시 오류
-  - _요구사항: 8.3_
+  - Value Help: 회사, 상위 부서, 부서장 선택 시 Value Help 정상 작동 확인
+  - Value Help: 부서 계층 구조 (DeptPath) 표시 확인
+  - Side Effects: 상위 부서 변경 시 DeptLevel, DeptPath 즉시 반영 확인
+  - Side Effects: 부서 이동 Action 실행 시 하위 부서 즉시 반영 확인
+  - _요구사항: 8.3, 12.2, 13.1, 13.2_
 
 - [ ] 18.3 직원 관리 UI 테스트
 
@@ -614,7 +668,10 @@
   - Create: 직원 생성, 필수 필드 검증
   - Edit: 직원 수정, 부서 소속 추가/변경
   - Delete: 직원 삭제 (논리 삭제)
-  - _요구사항: 8.4_
+  - Value Help: 직원 선택 시 Value Help 정상 작동 확인
+  - Value Help: 현재 소속 부서 정보 표시 확인
+  - Side Effects: 주 소속 변경 시 기존 주 소속 즉시 해제 확인
+  - _요구사항: 8.4, 12.3, 13.3, 13.4_
 
 - [ ] 19. 통합 테스트
 
@@ -657,23 +714,67 @@
 
 - 태스크 4-6: Interface View, Root View, Consumption View
 - ADT Generate 활용 및 수정
+- Early Numbering 전략 명시
 
 ### Phase 3: Behavior 구현 (2-3주)
 
 - 태스크 7-11: Behavior Definition 및 Implementation
 - 핵심 비즈니스 로직 구현
+- Side Effects 구현 (부서 이동, 주 소속 변경)
 
-### Phase 4: UI 및 부가 기능 (1-2주)
+### Phase 4: UI 및 부가 기능 (2-3주)
 
-- 태스크 12-16: Metadata Extension, Service, Value Help, Access Control, 통계
+- 태스크 12-13: Metadata Extension, Service
+- 태스크 14: Value Help 구현 (회사, 부서, 직원)
+  - Value Help View 생성
+  - Fuzzy Search 지원
+  - 계층 구조 표시 (부서)
+  - 현재 소속 부서 정보 표시 (직원)
+  - 데이터베이스 인덱스 최적화
+  - 성능 테스트
+- 태스크 15-16: Access Control, 통계
 - 사용자 인터페이스 및 고급 기능
 
-### Phase 5: 테스트 및 검증 (1주)
+### Phase 5: 테스트 및 검증 (1-2주)
 
-- 태스크 17-19: Unit Test, UI Test, 통합 테스트
+- 태스크 17: Unit Test (Behavior, Value Help, Side Effects)
+- 태스크 18: UI Test (Value Help, Side Effects 포함)
+- 태스크 19: 통합 테스트
 - 품질 보증 및 버그 수정
 
 ### Phase 6: 문서화 및 배포 (1주)
 
 - 태스크 20: 문서화 및 배포 준비
 - 프로덕션 배포 준비 완료
+
+## 개선사항 통합 요약
+
+이 태스크 목록은 기본 요구사항과 다음 개선사항을 통합했습니다:
+
+### 1. Value Help 개선 (High Priority)
+
+- 전용 Value Help View 생성 (ZI_ORGCOMPANY_VH, ZI_ORGDEPARTMENT_VH, ZI_ORGEMPLOYEE_VH)
+- Fuzzy Search 지원 (@Search.fuzzinessThreshold: 0.8)
+- 계층 구조 표시 (부서 DeptPath)
+- 현재 소속 부서 정보 표시 (직원)
+- 데이터베이스 인덱스 최적화
+- 성능 목표: 회사 500ms, 부서 1초, 직원 2초
+
+### 2. Early Numbering 명시 (Medium Priority)
+
+- Root Entity (회사, 직원)에 `early numbering` 키워드 추가
+- Determination timing을 `on save`로 명시
+- RAP Best Practice 준수
+
+### 3. Side Effects 구현 (Medium Priority)
+
+- 부서 이동 시 하위 부서 자동 업데이트 (UI 즉시 반영)
+- 주 소속 변경 시 기존 주 소속 자동 해제 (UI 즉시 반영)
+- 사용자 경험 개선
+
+### 4. 테스트 강화
+
+- Value Help 단위 테스트 추가
+- Side Effects 단위 테스트 추가
+- UI 테스트에 Value Help 및 Side Effects 검증 추가
+- 성능 테스트 추가

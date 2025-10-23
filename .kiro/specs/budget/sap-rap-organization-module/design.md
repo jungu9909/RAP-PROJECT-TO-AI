@@ -879,6 +879,7 @@ with draft;
 define behavior for ZR_ORGCOMPANY alias Company
 persistent table zea_org_company
 draft table zea_org_company_d
+early numbering
 lock master total etag LastChangedAt
 authorization master ( instance )
 etag master LocalLastChangedAt
@@ -897,7 +898,7 @@ etag master LocalLastChangedAt
   validation checkDepartmentsBeforeDelete on save { delete; }
 
   // Determinations
-  determination setDefaultValues on modify { create; }
+  determination setDefaultValues on save { create; }
   determination logChanges on save { update; }
 
   // Actions
@@ -971,6 +972,13 @@ etag master LocalLastChangedAt
   action ( features : instance ) activate result [1] $self;
   action ( features : instance ) deactivate result [1] $self;
 
+  // Side Effects
+  side effects
+  {
+    action moveDepartment affects entity Department;
+    field ParentId affects field DeptLevel, field DeptPath;
+  }
+
   association _Company { with draft; }
   association _Assignments { create; with draft; }
 
@@ -1006,6 +1014,7 @@ with draft;
 define behavior for ZR_ORGEMPLOYEE alias Employee
 persistent table zea_org_employee
 draft table zea_org_employee_d
+early numbering
 lock master total etag LastChangedAt
 authorization master ( instance )
 etag master LocalLastChangedAt
@@ -1024,7 +1033,7 @@ etag master LocalLastChangedAt
   validation validateResignDate on save { field ResignDate; }
 
   // Determinations
-  determination setDefaultValues on modify { create; }
+  determination setDefaultValues on save { create; }
   determination logChanges on save { update; }
 
   // Actions
@@ -1090,6 +1099,12 @@ etag master LocalLastChangedAt
   // Determinations
   determination setDefaultValues on modify { create; }
   determination managePrimaryAssignment on modify { field IsPrimary; }
+
+  // Side Effects
+  side effects
+  {
+    field IsPrimary affects entity Assignment;
+  }
 
   association _Employee { with draft; }
 
@@ -1772,6 +1787,169 @@ CLASS lhc_assignment IMPLEMENTATION.
     ENDLOOP.
   ENDMETHOD.
 ENDCLASS.
+```
+
+## Value Help Views
+
+### 1. ZI_ORGCOMPANY_VH (회사 Value Help)
+
+```abap
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '회사 Value Help'
+@Search.searchable: true
+@ObjectModel.resultSet.sizeCategory: #XS
+define view entity ZI_ORGCOMPANY_VH
+  as select from ZI_ORGCOMPANY
+{
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #HIGH
+      @ObjectModel.text.element: ['CompanyName']
+  key CompanyId,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #HIGH
+      CompanyCode,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #MEDIUM
+      @Semantics.text: true
+      CompanyName,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #LOW
+      CompanyNameEn,
+
+      BusinessNumber,
+      CeoName,
+      IsActive
+}
+where
+  IsActive = 'Y'
+```
+
+### 2. ZI_ORGDEPARTMENT_VH (부서 Value Help - 계층 구조 지원)
+
+```abap
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '부서 Value Help'
+@Search.searchable: true
+@ObjectModel.resultSet.sizeCategory: #M
+define view entity ZI_ORGDEPARTMENT_VH
+  as select from ZI_ORGDEPARTMENT
+  association [0..1] to ZI_ORGCOMPANY_VH as _Company
+    on $projection.CompanyId = _Company.CompanyId
+{
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #HIGH
+      @ObjectModel.text.element: ['DeptName']
+  key DepartmentId,
+
+      @Consumption.filter.mandatory: true
+      @ObjectModel.foreignKey.association: '_Company'
+      CompanyId,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #HIGH
+      DeptCode,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #MEDIUM
+      @Semantics.text: true
+      DeptName,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #LOW
+      DeptNameEn,
+
+      ParentId,
+
+      @UI.hidden: false
+      DeptLevel,
+
+      @UI.hidden: false
+      @EndUserText.label: '부서 경로'
+      DeptPath,
+
+      ManagerId,
+      SortOrder,
+      IsActive,
+
+      // Associations
+      _Company
+}
+where
+  IsActive = 'Y'
+```
+
+### 3. ZI_ORGEMPLOYEE_VH (직원 Value Help)
+
+```abap
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '직원 Value Help'
+@Search.searchable: true
+@ObjectModel.resultSet.sizeCategory: #M
+define view entity ZI_ORGEMPLOYEE_VH
+  as select from ZI_ORGEMPLOYEE as Employee
+  association [0..1] to ZI_ORGEMPDEPT as _PrimaryAssignment
+    on  Employee.EmployeeId = _PrimaryAssignment.EmployeeId
+    and _PrimaryAssignment.IsPrimary = 'X'
+    and _PrimaryAssignment.IsActive = 'Y'
+  association [0..1] to ZI_ORGDEPARTMENT_VH as _PrimaryDepartment
+    on _PrimaryAssignment.DepartmentId = _PrimaryDepartment.DepartmentId
+{
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #HIGH
+      @ObjectModel.text.element: ['EmployeeName']
+  key Employee.EmployeeId,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #HIGH
+      Employee.EmployeeCode,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #MEDIUM
+      @Semantics.text: true
+      Employee.EmployeeName,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #LOW
+      Employee.EmployeeNameEn,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #MEDIUM
+      Employee.Email,
+
+      Employee.Phone,
+      Employee.HireDate,
+      Employee.PositionCode,
+      Employee.JobTitle,
+      Employee.IsActive,
+
+      // 현재 주 소속 부서 정보
+      _PrimaryDepartment.DepartmentId  as PrimaryDepartmentId,
+      _PrimaryDepartment.DeptCode      as PrimaryDeptCode,
+      _PrimaryDepartment.DeptName      as PrimaryDeptName,
+      _PrimaryDepartment.DeptPath      as PrimaryDeptPath,
+
+      // Associations
+      _PrimaryAssignment,
+      _PrimaryDepartment
+}
+where
+  Employee.IsActive = 'Y'
 ```
 
 ## Service Definition

@@ -1,3 +1,7 @@
+요청작업 : 조직모듈 스팩을 통합하고 요구사항, 설계를 개선사항을 포함하여 task를 순서대로 재작성한다.
+내용 : 기본 요구사항, 설계, task를 기본설정, 개선 task를 task에 병합
+.kiro\specs\budget\sap-rap-organization-module
+
 요청작업 : 공통모듈 스팩을 통합하고 요구사항, 설계, task를 순서대로 재작성한다.
 내용 : 기본 요구사항, 설계, task를 기본설정, 개선 task를 task에 병합
 
