@@ -2,16 +2,16 @@
 
 ## 구현 완료 항목
 
-- [x] 1. 패키지 및 도메인/데이터 엘리먼트 생성 ✅
-- [x] 2. 데이터베이스 테이블 생성 ✅
-- [x] 3. ADT Generate ABAP Repository Objects 실행 - 공통코드 ✅
-- [x] 4. Interface View 생성 - 공통코드 ✅
-- [x] 5. Root View 수정 - 공통코드 ✅
-- [x] 6. Consumption View 수정 - 공통코드 ✅
-- [x] 7. Behavior Definition 수정 - 공통코드 ✅
-- [x] 8. Metadata Extension 수정 - 공통코드 ✅
-- [x] 9. Service Definition 수정 - 공통코드 ✅
-- [x] 16. 기초 데이터 생성 클래스 구현 ✅
+- [ ] 1. 패키지 및 도메인/데이터 엘리먼트 생성 ✅
+- [ ] 2. 데이터베이스 테이블 생성 ✅
+- [ ] 3. ADT Generate ABAP Repository Objects 실행 - 공통코드 ✅
+- [ ] 4. Interface View 생성 - 공통코드 ✅
+- [ ] 5. Root View 수정 - 공통코드 ✅
+- [ ] 6. Consumption View 수정 - 공통코드 ✅
+- [ ] 7. Behavior Definition 수정 - 공통코드 ✅
+- [ ] 8. Metadata Extension 수정 - 공통코드 ✅
+- [ ] 9. Service Definition 수정 - 공통코드 ✅
+- [ ] 16. 기초 데이터 생성 클래스 구현 ✅
 
 ## 미구현 항목
 
