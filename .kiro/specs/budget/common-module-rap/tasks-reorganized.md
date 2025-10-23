@@ -22,9 +22,13 @@
 
 ## Phase 1: 공통코드 (ZEA_CODE) - 핵심 기능 완성 🔴
 
-### 1.1 CDS Views 구조 (완료됨) ✅
+- [ ] 1
 
-- [x] 1.1.1 Interface View (ZI_EACODE) 생성
+### 1.1 CDS Views 구조
+
+- [ ] 1.1
+
+- [ ] 1.1.1 Interface View (ZI_EACODE) 생성
 
   - ZEA_CODE 테이블 기반 필드 매핑
   - @VDM.viewType: #BASIC 사용
@@ -32,20 +36,20 @@
   - @Semantics 어노테이션 추가
   - _Requirements: 1.1, 11.1_
 
-- [x] 1.1.2 Root View (ZR_EACODE) 수정
+- [ ] 1.1.2 Root View (ZR_EACODE) 수정
 
   - Interface View 참조로 변경
   - Composition 정의 (필요시)
   - _Requirements: 1.1, 11.2_
 
-- [x] 1.1.3 Consumption View (ZC_EACODE) 수정
+- [ ] 1.1.3 Consumption View (ZC_EACODE) 수정
   - @Search 어노테이션 추가
   - redirected to 구문 사용
   - _Requirements: 1.1, 11.3, 13.1_
 
 ### 1.2 Behavior Definition & Implementation (완료됨) ✅
 
-- [x] 1.2.1 Behavior Definition (ZR_EACODE.bdef) 수정
+- [ ] 1.2.1 Behavior Definition (ZR_EACODE.bdef) 수정
 
   - Validation 메서드 선언 (validateCodeGroup, validateCodeValue, validateParentCode, validateSystemCode, checkDuplicateCode)
   - Determination 메서드 선언 (setDefaultValues)
@@ -53,30 +57,30 @@
   - Side Effects 정의
   - _Requirements: 1.1, 12.1-12.5_
 
-- [x] 1.2.2 Validation 메서드 구현
+- [ ] 1.2.2 Validation 메서드 구현
 
   - validateCodeGroup, validateCodeValue, validateParentCode, validateSystemCode, checkDuplicateCode
   - 한글 에러 메시지
   - _Requirements: 1.1, 1.4, 1.5, 12.3_
 
-- [x] 1.2.3 Determination 메서드 구현
+- [ ] 1.2.3 Determination 메서드 구현
 
   - setDefaultValues (정렬 순서=0, 활성화=true)
   - _Requirements: 1.2, 12.4_
 
-- [x] 1.2.4 Action 메서드 구현
+- [ ] 1.2.4 Action 메서드 구현
   - setActive, setInactive
   - _Requirements: 1.8, 12.5_
 
 ### 1.3 UI Annotations (완료됨) ✅
 
-- [x] 1.3.1 Metadata Extension (ZC_EACODE.ddlx) 개선
+- [ ] 1.3.1 Metadata Extension (ZC_EACODE.ddlx) 개선
 
   - 한글 레이블
   - @UI.headerInfo, @UI.facet, @UI.lineItem
   - _Requirements: 11.5, 13.1-13.5_
 
-- [x] 1.3.2 Service Definition & Binding
+- [ ] 1.3.2 Service Definition & Binding
   - ZUI_EACODE_O4 확인
   - Service Binding Publish
   - _Requirements: 13.1_
@@ -87,14 +91,14 @@
 
 ### 2.1 Advanced Actions (완료됨) ✅
 
-- [x] 2.1.1 copyCode factory action 추가
+- [ ] 2.1.1 copyCode factory action 추가
 
   - BDEF에 factory action 선언
   - Implementation: copyCode 메서드 (RAP110 Ex6 패턴)
   - 복사본 생성 시 CodeValue에 '\_COPY' 추가, IsSystem=false 설정
   - _Requirements: RAP110 Advanced Actions_
 
-- [x] 2.1.2 batchSetStatus action with parameter 추가
+- [ ] 2.1.2 batchSetStatus action with parameter 추가
 
   - Abstract Entity (ZD_BATCHSTATUSPARAMS) 생성
   - BDEF에 action with parameter 선언
@@ -102,7 +106,7 @@
   - 파라미터 검증 (reason 필수), 시스템 코드 필터링
   - _Requirements: RAP110 Advanced Actions_
 
-- [x] 2.1.3 Metadata Extension에 action 버튼 배치
+- [ ] 2.1.3 Metadata Extension에 action 버튼 배치
   - List Report: copyCode 버튼
   - Object Page: setActive, setInactive, batchSetStatus 버튼
   - _Requirements: RAP110 UI Integration_

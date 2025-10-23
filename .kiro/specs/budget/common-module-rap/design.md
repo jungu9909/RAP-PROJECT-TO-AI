@@ -401,7 +401,7 @@ with draft;
 
 define behavior for ZR_EACODE alias ZrEacode
 persistent table zea_code
-draft table zeacode_d
+draft table zea_code_d
 lock master total etag LastChangedAt
 authorization master ( instance )
 etag master LocalLastChangedAt
@@ -607,15 +607,17 @@ ZEA_DMO_CMM (Common Module Domain Objects)
     └── ZE_FILE_TYPE (신규)
 
 ZEA_CMM (Common Module)
-├── Tables
+├── Tables (수동 생성)
 │   ├── ZEA_CODE (공통코드)
-│   ├── ZEACODE_D (공통코드 Draft)
 │   ├── ZEA_SETTING (시스템 설정)
-│   ├── ZEA_SETTING_D (시스템 설정 Draft)
 │   ├── ZEA_FILE (첨부파일)
-│   ├── ZEA_FILE_D (첨부파일 Draft)
 │   ├── ZEA_LOG (로그)
 │   └── ZEA_FISCAL_YEAR (회계연도)
+├── Draft Tables (자동 생성 - 수동 생성 금지)
+│   ├── ZEA_CODE_D (공통코드 Draft)
+│   ├── ZEA_SETTING_D (시스템 설정 Draft)
+│   ├── ZEA_FILE_D (첨부파일 Draft)
+│   └── ZEA_FISCAL_YEAR_D (회계연도 Draft)
 ├── CDS Views
 │   ├── Interface Views (ZI_*)
 │   │   ├── ZI_EACODE (수동 생성 필요)
@@ -993,6 +995,63 @@ ZEA_CMM (Common Module)
 
 ## Database Tables
 
+### 테이블 생성 방법 (중요)
+
+SAP ADT에서 테이블을 정상적으로 생성하고 활성화하려면 **두 가지 파일**이 모두 필요합니다:
+
+#### 필수 파일 구조
+
+각 테이블마다 다음 두 파일을 생성해야 합니다:
+
+1. **DDL Source 파일** (`.tabl.asddls`)
+
+   - CDS 스타일의 테이블 정의
+   - 필드 정의 및 어노테이션 포함
+   - 예: `zea_code.tabl.asddls`
+
+2. **메타데이터 XML 파일** (`.tabl.xml`)
+   - abapGit 형식의 Dictionary 메타데이터
+   - DD02V, DD09L, DD03P_TABLE 구조 포함
+   - 예: `zea_code.tabl.xml`
+
+#### 파일 생성 방법
+
+**방법 1: ADT에서 직접 생성 (권장)**
+
+```
+1. ADT에서 New > Other ABAP Repository Object > Database Table 선택
+2. 테이블 이름 입력 (예: ZEA_CODE)
+3. 필드 정의 및 저장
+4. 자동으로 .tabl.xml 파일 생성됨
+5. Git으로 커밋하면 두 파일 모두 저장됨
+```
+
+**방법 2: 수동 생성 (주의 필요)**
+
+```
+1. .tabl.asddls 파일 생성 (DDL Source)
+2. .tabl.xml 파일 생성 (메타데이터)
+3. 두 파일을 모두 Git에 커밋
+4. ADT에서 Pull하여 동기화
+```
+
+#### 주의사항
+
+⚠️ **`.tabl.asddls` 파일만 생성하면 ADT에서 테이블을 인식하지 못합니다!**
+
+- DDL Source만으로는 테이블이 활성화되지 않음
+- 반드시 XML 메타데이터 파일도 함께 생성해야 함
+- ADT에서 직접 생성하는 것이 가장 안전함
+
+#### Draft 테이블 생성 정책
+
+**본 프로젝트에서는 Draft 테이블을 수동으로 생성하지 않습니다:**
+
+- ❌ Draft 테이블 수동 생성 안 함 (예: ZEA_CODE_D, ZEA_SETTING_D)
+- ✅ Active 테이블만 수동 생성 (예: ZEA_CODE, ZEA_SETTING)
+- ✅ Draft 테이블은 Behavior Definition에서 `with draft` 선언 시 **SAP 시스템이 자동 생성**
+- Behavior Definition에 `draft table {table_name}_d` 선언은 유지하되, 테이블 파일은 생성하지 않음
+
 ### 1. ZEA_CODE (공통코드)
 
 공통코드 마스터 테이블
@@ -1054,7 +1113,9 @@ define table zea_code {
 
 ### 2. ZEA_CODE_D (공통코드 Draft)
 
-공통코드 Draft 테이블 (Managed Draft 지원)
+**주의: 이 테이블은 수동으로 생성하지 않습니다.**
+
+Draft 테이블은 Behavior Definition에서 `with draft` 선언 시 SAP 시스템이 자동으로 생성합니다.
 
 ```abap
 @EndUserText.label : '공통코드 Draft'
@@ -1140,6 +1201,8 @@ define table zea_setting {
 ```
 
 ### 4. ZEA_SETTING_D (시스템 설정 Draft)
+
+**주의: 이 테이블은 수동으로 생성하지 않습니다.**
 
 ```abap
 @EndUserText.label : '시스템 설정 Draft'
@@ -1227,6 +1290,8 @@ define table zea_file {
 ```
 
 ### 6. ZEA_FILE_D (첨부파일 Draft)
+
+**주의: 이 테이블은 수동으로 생성하지 않습니다.**
 
 ```abap
 @EndUserText.label : '첨부파일 Draft'
@@ -2014,7 +2079,7 @@ with draft;
 
 define behavior for ZR_EACODE alias Code
 persistent table zea_code
-draft table zeacode_d
+draft table zea_code_d
 lock master total etag LastChangedAt
 authorization master ( instance )
 etag master LocalLastChangedAt
