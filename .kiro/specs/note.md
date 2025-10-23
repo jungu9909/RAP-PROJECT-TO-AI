@@ -1,5 +1,6 @@
-데이터 엘리먼트 생성시 Field Labels 작성 추가.
-Short, Medium, Long, Heading
+목적 : 데이터 엘리먼트 생성시 Field Labels 작성 추가.
+현재 작성된 설계 :.kiro\specs\budget
+내용 : Short, Medium, Long, Heading 을 적절히 제안해서 작성
 
 요청작업 : 권한모듈 스팩을 통합하고 요구사항, 설계를 개선사항을 포함하여 task를 순서대로 재작성한다.
 내용 : 기본 요구사항, 설계, task를 기본설정, 개선 task를 task에 병합
