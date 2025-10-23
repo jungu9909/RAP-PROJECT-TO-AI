@@ -2318,6 +2318,382 @@ ENDMETHOD.
 
 ---
 
+## Side Effects
+
+### 개요
+
+Side Effects는 RAP에서 UI 필드 변경 시 자동으로 다른 필드를 갱신하거나 검증을 트리거하는 메커니즘입니다. Draft 모드에서 사용자 경험을 크게 향상시킵니다.
+
+### Side Effects가 필요한 이유
+
+Draft 사용 시 Side Effects가 없으면:
+
+- ❌ 코드 그룹 변경 → 유효성 재검증 안 됨
+- ❌ 설정 값 변경 → UI 갱신 안 됨
+- ❌ 필드 간 의존성 반영 안 됨
+
+Side Effects 적용 후:
+
+- ✅ 필드 변경 시 자동으로 관련 필드 갱신
+- ✅ 유효성 검증 자동 트리거
+- ✅ 사용자에게 즉각적인 피드백 제공
+
+### Side Effects 패턴
+
+#### 1. Field → Field (필드 간 의존성)
+
+필드 A가 변경되면 필드 B를 자동으로 갱신합니다.
+
+```abap
+side effects
+{
+  // 코드 그룹 변경 시 코드 값 갱신
+  field CodeGroup affects field CodeValue;
+
+  // 여러 필드가 하나의 필드에 영향
+  field ( CodeNameKo, CodeNameEn ) affects field DisplayName;
+}
+```
+
+#### 2. Field → Entity (필드 변경 시 전체 엔티티 갱신)
+
+```abap
+side effects
+{
+  // 설정 타입 변경 시 전체 엔티티 갱신
+  field SettingType affects entity;
+}
+```
+
+#### 3. Determine Action → Messages (검증 후 메시지 갱신)
+
+```abap
+side effects
+{
+  // 유효성 검증 후 메시지 갱신
+  determine action validateCodeGroup
+    executed on field CodeGroup
+    affects messages;
+
+  determine action validateCodeValue
+    executed on field CodeValue
+    affects messages;
+}
+```
+
+#### 4. Field → Association (연관 엔티티 갱신)
+
+```abap
+side effects
+{
+  // 부모 코드 변경 시 연관 엔티티 갱신
+  field ParentCodeId affects entity _ParentCode;
+}
+```
+
+### Common Module Side Effects 구현
+
+#### ZR_EACODE (공통코드)
+
+```abap
+managed implementation in class zbp_r_eacode unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZR_EACODE alias Code
+persistent table zea_code
+draft table zeacode_d
+lock master total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+  delete;
+
+  field ( readonly ) CodeId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+  field ( mandatory ) CodeGroup, CodeValue, CodeNameKo, IsActive;
+
+  validation validateCodeGroup on save { field CodeGroup; }
+  validation validateCodeValue on save { field CodeValue; }
+  validation validateParentCode on save { field ParentCodeId; }
+  validation validateSystemCode on save { field IsSystem; }
+  validation checkDuplicateCode on save { field CodeGroup, CodeValue; }
+
+  determination setDefaultValues on modify { create; }
+
+  action ( features : instance ) setActive result [1] $self;
+  action ( features : instance ) setInactive result [1] $self;
+
+  // ⬇️ Side Effects 정의
+  side effects
+  {
+    // Field → Field: 코드 그룹 변경 시 관련 필드 갱신
+    field CodeGroup affects field CodeValue;
+
+    // Field → Field: 이름 변경 시 표시명 갱신
+    field ( CodeNameKo, CodeNameEn ) affects field CodeValue;
+
+    // Field → Association: 부모 코드 변경 시 연관 엔티티 갱신
+    field ParentCodeId affects entity _ParentCode;
+
+    // Determine Action → Messages: 유효성 검증 후 메시지 갱신
+    determine action validateCodeGroup
+      executed on field CodeGroup
+      affects messages;
+
+    determine action validateCodeValue
+      executed on field CodeValue
+      affects messages;
+
+    determine action validateParentCode
+      executed on field ParentCodeId
+      affects messages;
+
+    determine action checkDuplicateCode
+      executed on field CodeGroup, CodeValue
+      affects messages;
+  }
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare
+  {
+    validation validateCodeGroup;
+    validation validateCodeValue;
+    validation validateParentCode;
+    validation validateSystemCode;
+    validation checkDuplicateCode;
+  }
+
+  mapping for zea_code
+  {
+    CodeId = code_id;
+    CodeGroup = code_group;
+    CodeValue = code_value;
+    CodeNameKo = code_name_ko;
+    CodeNameEn = code_name_en;
+    CodeDesc = code_desc;
+    ParentCodeId = parent_code_id;
+    SortOrder = sort_order;
+    IsSystem = is_system;
+    IsActive = is_active;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+```
+
+#### ZC_EACODE (Projection Behavior)
+
+```abap
+projection;
+strict ( 2 );
+
+define behavior for ZC_EACODE alias Code
+{
+  use create;
+  use update;
+  use delete;
+
+  use action setActive;
+  use action setInactive;
+
+  // ⬇️ Base의 Side Effects 노출
+  use side effects;
+
+  use draft;
+}
+```
+
+#### ZR_SETTING (시스템 설정)
+
+```abap
+managed implementation in class zbp_r_setting unique;
+strict ( 2 );
+with draft;
+
+define behavior for ZR_SETTING alias Setting
+persistent table zea_setting
+draft table zea_setting_d
+lock master total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+  delete;
+
+  field ( readonly ) SettingId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+  field ( mandatory ) SettingKey, SettingValue, SettingType, IsActive;
+
+  validation validateSettingKey on save { field SettingKey; }
+  validation validateSettingValue on save { field SettingValue, SettingType; }
+  validation validateEditableFlag on save { field IsEditable; }
+
+  determination setDefaultValues on modify { create; }
+  determination checkDuplicateKey on save { field SettingKey; }
+
+  // ⬇️ Side Effects 정의
+  side effects
+  {
+    // Field → Field: 설정 타입 변경 시 설정 값 검증 트리거
+    field SettingType affects field SettingValue;
+
+    // Field → Entity: 설정 카테고리 변경 시 전체 엔티티 갱신
+    field SettingCategory affects entity;
+
+    // Determine Action → Messages: 유효성 검증 후 메시지 갱신
+    determine action validateSettingKey
+      executed on field SettingKey
+      affects messages;
+
+    determine action validateSettingValue
+      executed on field SettingValue, SettingType
+      affects messages;
+
+    determine action validateEditableFlag
+      executed on field IsEditable
+      affects messages;
+
+    determine action checkDuplicateKey
+      executed on field SettingKey
+      affects messages;
+  }
+
+  draft action Edit;
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Resume;
+  draft determine action Prepare
+  {
+    validation validateSettingKey;
+    validation validateSettingValue;
+    validation validateEditableFlag;
+    validation checkDuplicateKey;
+  }
+
+  mapping for zea_setting
+  {
+    SettingId = setting_id;
+    SettingKey = setting_key;
+    SettingValue = setting_value;
+    SettingType = setting_type;
+    SettingCategory = setting_category;
+    SettingDesc = setting_desc;
+    IsEditable = is_editable;
+    IsPublic = is_public;
+    IsActive = is_active;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+```
+
+#### ZR_FISCAL_YEAR (회계연도)
+
+```abap
+managed implementation in class zbp_r_fiscal_year unique;
+strict ( 2 );
+
+define behavior for ZR_FISCAL_YEAR alias FiscalYear
+persistent table zea_fiscal_year
+lock master total etag LastChangedAt
+authorization master ( instance )
+etag master LocalLastChangedAt
+{
+  create;
+  update;
+  delete;
+
+  field ( readonly ) FiscalYearId;
+  field ( readonly ) CreatedBy, CreatedAt, LastChangedBy, LastChangedAt, LocalLastChangedAt;
+  field ( mandatory ) FiscalYear, StartDate, EndDate, FiscalStatus;
+
+  validation validateFiscalYear on save { field FiscalYear; }
+  validation validateDateRange on save { field StartDate, EndDate; }
+  validation validateCurrentYear on save { field IsCurrent; }
+
+  determination setDefaultValues on modify { create; }
+  determination checkDuplicateYear on save { field FiscalYear; }
+  determination updateCurrentYear on save { field IsCurrent; }
+
+  action ( features : instance ) setAsCurrent result [1] $self;
+  action ( features : instance ) closeFiscalYear result [1] $self;
+
+  // ⬇️ Side Effects 정의
+  side effects
+  {
+    // Field → Field: 시작일/종료일 변경 시 상태 갱신
+    field ( StartDate, EndDate ) affects field FiscalStatus;
+
+    // Field → Entity: 현재 회계연도 변경 시 전체 목록 갱신
+    field IsCurrent affects entity;
+
+    // Determine Action → Messages: 유효성 검증 후 메시지 갱신
+    determine action validateFiscalYear
+      executed on field FiscalYear
+      affects messages;
+
+    determine action validateDateRange
+      executed on field StartDate, EndDate
+      affects messages;
+
+    determine action validateCurrentYear
+      executed on field IsCurrent
+      affects messages;
+
+    determine action checkDuplicateYear
+      executed on field FiscalYear
+      affects messages;
+  }
+
+  mapping for zea_fiscal_year
+  {
+    FiscalYearId = fiscal_year_id;
+    FiscalYear = fiscal_year;
+    StartDate = start_date;
+    EndDate = end_date;
+    FiscalStatus = fiscal_status;
+    IsCurrent = is_current;
+    Description = description;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+```
+
+### Side Effects 테스트 체크리스트
+
+- [ ] 필드 변경 시 관련 필드가 자동으로 갱신되는가?
+- [ ] 유효성 검증 후 에러 메시지가 즉시 표시되는가?
+- [ ] Draft 모드에서 Side Effects가 정상 작동하는가?
+- [ ] 연관 엔티티가 올바르게 갱신되는가?
+- [ ] 성능 저하 없이 Side Effects가 작동하는가?
+
+### Side Effects 모범 사례
+
+1. **최소한의 Side Effects**: 필요한 경우에만 정의
+2. **명확한 의존성**: 필드 간 의존성을 명확하게 정의
+3. **성능 고려**: 너무 많은 Side Effects는 성능 저하 유발
+4. **테스트 필수**: 모든 Side Effects는 철저히 테스트
+5. **문서화**: Side Effects의 목적과 동작을 명확히 문서화
+
+---
+
 ## Behavior Definitions
 
 ### ZR_CODE (공통코드 Behavior)

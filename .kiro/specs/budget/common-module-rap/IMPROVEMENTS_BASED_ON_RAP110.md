@@ -2072,10 +2072,13 @@ annotate view ZC_FILE with
 
   - [x] 구현 예제 코드
 
-- [ ] **Side Effects 구현**
-  - [ ] ZR_EACODE.bdef에 side effects 추가
-  - [ ] ZR_SETTING.bdef에 side effects 추가
-  - [ ] ZC\_\*.bdef에 `use side effects;` 추가
+- [x] **Side Effects 구현**
+
+  - [x] ZR_EACODE.bdef에 side effects 추가
+
+  - [x] ZR_SETTING.bdef에 side effects 추가
+
+  - [x] ZC\_\*.bdef에 `use side effects;` 추가
 
 ### 🟠 High (우선 추가)
 
