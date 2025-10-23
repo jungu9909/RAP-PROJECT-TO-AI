@@ -26,30 +26,34 @@
 
 ### 1.1 CDS Views 구조
 
-- [ ] 1.1
+- [x] 1.1
 
 
 
-- [ ] 1.1.1 Interface View (ZI_EACODE) 생성
 
-  - ZEA_CODE 테이블 기반 필드 매핑
-  - @VDM.viewType: #BASIC 사용
-  - Association 정의 (Text, Parent, Value Help)
-  - @Semantics 어노테이션 추가
-  - _Requirements: 1.1, 11.1_
 
-- [ ] 1.1.2 Root View (ZR_EACODE) 수정
 
-  - Interface View 참조로 변경
-  - Composition 정의 (필요시)
-  - _Requirements: 1.1, 11.2_
 
-- [ ] 1.1.3 Consumption View (ZC_EACODE) 수정
-  - @Search 어노테이션 추가
-  - redirected to 구문 사용
-  - _Requirements: 1.1, 11.3, 13.1_
+  - [x] 1.1.1 Interface View (ZI_EACODE) 생성
 
-### 1.2 Behavior Definition & Implementation (완료됨) ✅
+    - ZEA_CODE 테이블 기반 필드 매핑
+    - @VDM.viewType: #BASIC 사용
+    - Association 정의 (Text, Parent, Value Help)
+    - @Semantics 어노테이션 추가
+    - _Requirements: 1.1, 11.1_
+
+  - [x] 1.1.2 Root View (ZR_EACODE) 수정
+
+    - Interface View 참조로 변경
+    - Composition 정의 (필요시)
+    - _Requirements: 1.1, 11.2_
+
+  - [x] 1.1.3 Consumption View (ZC_EACODE) 수정
+    - @Search 어노테이션 추가
+    - redirected to 구문 사용
+    - _Requirements: 1.1, 11.3, 13.1_
+
+### 1.2 Behavior Definition & Implementation 
 
 - [ ] 1.2.1 Behavior Definition (ZR_EACODE.bdef) 수정
 
@@ -74,7 +78,7 @@
   - setActive, setInactive
   - _Requirements: 1.8, 12.5_
 
-### 1.3 UI Annotations (완료됨) ✅
+### 1.3 UI Annotations 
 
 - [ ] 1.3.1 Metadata Extension (ZC_EACODE.ddlx) 개선
 
@@ -91,7 +95,7 @@
 
 ## Phase 2: RAP110 고급 기능 추가 - 공통코드 🟠
 
-### 2.1 Advanced Actions (완료됨) ✅
+### 2.1 Advanced Actions 
 
 - [ ] 2.1.1 copyCode factory action 추가
 
