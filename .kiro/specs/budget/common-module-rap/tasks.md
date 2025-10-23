@@ -27,35 +27,35 @@
 
 - [ ] 0.1 패키지 생성
 
-  - [ ] 0.1.1 ZEA_DMO 패키지 생성
+  - [x] 0.1.1 ZEA_DMO 패키지 생성
 
     - Package Type: Development
     - Description: 도메인 및 데이터 엘리먼트 관리 최상위 패키지
     - Superpackage: ZEA_CORE
     - _Requirements: 모든 요구사항의 기반_
 
-  - [ ] 0.1.2 ZEA_DMO_CMM 패키지 생성 (Domain Objects)
+  - [x] 0.1.2 ZEA_DMO_CMM 패키지 생성 (Domain Objects)
 
     - Package Type: Development
     - Description: 공통 모듈 도메인 객체
     - Superpackage: ZEA_DMO
     - _Requirements: 모든 요구사항의 기반_
 
-  - [ ] 0.1.3 ZEA_CMM 패키지 생성 (Common Module)
+  - [x] 0.1.3 ZEA_CMM 패키지 생성 (Common Module)
 
     - Package Type: Development
     - Description: 공통 모듈
     - Superpackage: ZEACCOUNTING
     - _Requirements: 모든 요구사항의 기반_
 
-- [ ] 0.2 도메인 및 데이터 엘리먼트 생성
-- [ ] 0.2.1 기존 도메인 확인 및 활용 (Package: ZEA_DMO_CMM)
+- [x] 0.2 도메인 및 데이터 엘리먼트 생성
+- [x] 0.2.1 기존 도메인 확인 및 활용 (Package: ZEA_DMO_CMM)
 
   - 소속 Package: ZEA_DMO_CMM
   - ZE_CODE_GRP, ZE_CODE_VAL, ZE_CODE_NM 등 확인
   - _Requirements: 11.1_
 
-- [ ] 0.2.2 신규 도메인 생성
+- [x] 0.2.2 신규 도메인 생성
 
   - ZE_SETTING_KEY, ZE_SETTING_VAL, ZE_SETTING_TYPE
   - ZE_LOG_LEVEL, ZE_LOG_MODULE
@@ -64,39 +64,41 @@
   - ZE_FISCAL_STATUS
   - _Requirements: 2.1, 4.1, 5.1, 6.1_
 
-- [ ] 0.2.3 데이터 엘리먼트 생성
+- [x] 0.2.3 데이터 엘리먼트 생성
 
   - 모든 도메인에 대응하는 데이터 엘리먼트 생성
   - 한글 레이블 정의 (SCRTEXT_S/M/L)
   - _Requirements: 11.5_
 
-- [ ] 0.3 데이터베이스 테이블 생성 (Package: ZEA_CMM)
-- [ ] 0.3.1 ZEA_CODE 테이블 생성
+- [x] 0.3 데이터베이스 테이블 생성 (Package: ZEA_CMM)
+
+- [x] 0.3.1 ZEA_CODE 테이블 생성
 
   - Active 테이블 정의
   - 필드: code_id (UUID), code_group, code_value, code_name_ko, code_name_en, code_desc, parent_code_id, sort_order, is_system, is_active
   - 관리 필드: created_by, created_at, last_changed_by, last_changed_at, local_last_changed_at
   - _Requirements: 1.1, 1.2_
 
-- [ ] 0.3.2 ZEA_SETTING 테이블 생성
+- [x] 0.3.2 ZEA_SETTING 테이블 생성
 
   - Active 테이블 정의
   - 필드: setting_id (UUID), setting_key, setting_value, setting_type, setting_category, setting_desc, is_editable, is_public, is_active
   - _Requirements: 2.1, 2.2_
 
-- [ ] 0.3.3 ZEA_FISCAL_YEAR 테이블 생성
+- [x] 0.3.3 ZEA_FISCAL_YEAR 테이블 생성
 
   - Active 테이블 정의
   - 필드: fiscal_year_id (UUID), fiscal_year, start_date, end_date, fiscal_status, is_current, description
   - _Requirements: 6.1, 6.2_
 
-- [ ] 0.3.4 ZEA_LOG 테이블 생성 (선택적)
+- [x] 0.3.4 ZEA_LOG 테이블 생성 (선택적)
 
   - 로그 테이블 정의
   - 필드: log_id (UUID), log_level, log_module, log_message, log_detail, user_id, created_at
   - _Requirements: 5.1_
 
-- [ ] 0.3.5 ZEA_FILE 테이블 생성 (선택적)
+- [x] 0.3.5 ZEA_FILE 테이블 생성 (선택적)
+
   - 첨부파일 테이블 정의
   - 필드: file_id (UUID), file_name, file_type, file_size, file_path, mime_type, entity_type, entity_id
   - _Requirements: 4.1_
