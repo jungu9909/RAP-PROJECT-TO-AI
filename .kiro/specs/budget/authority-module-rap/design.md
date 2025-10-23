@@ -1,18 +1,29 @@
-# 권한 모듈 설계 문서 (SAP RAP)
+# 권한 모듈 설계 문서 (SAP RAP) - 통합 버전
+
+## 문서 정보
+
+- **작성일**: 2025-01-22 (최종 수정: 2025-10-23)
+- **버전**: 2.0 (개선사항 통합)
+- **상태**: 최종 승인 대기
+- **기반 요구사항**: requirements.md v2.0
 
 ## 개요
 
 본 문서는 SAP BTP ABAP Environment 기반 권한 모듈의 설계를 정의합니다.
 
-공통코드(ZEA_CODE) 기반 일관된 코드 관리와 SAP RAP 3계층 아키텍처를 활용하여 체계적인 RBAC, SOD, 감사 기능을 구현합니다.
+공통코드(ZEA_CODE) 기반 일관된 코드 관리와 SAP RAP 3계층 아키텍처를 활용하여 체계적인 RBAC, SOD, 감사 기능을 구현하며, 조직 모듈 및 예산 모듈과 완전히 통합됩니다.
 
 ### 설계 원칙
 
-1. 공통코드 중앙 관리: 모든 코드성 필드는 ZEA_CODE 테이블 참조
-2. SAP RAP 3계층 아키텍처: Interface View -> Root View -> Consumption View
-3. Draft 지원: 트랜잭션 처리가 필요한 엔티티는 Draft 테이블 생성
-4. 외래키 제약조건: 데이터 무결성 보장
-5. 한글 레이블: 모든 사용자 대면 필드는 한글 레이블 사용
+1. **공통코드 중앙 관리**: 모든 코드성 필드는 ZEA_CODE 테이블 참조
+2. **SAP RAP 3계층 아키텍처**: Interface View -> Root View -> Consumption View
+3. **Draft 지원**: 트랜잭션 처리가 필요한 엔티티는 Draft 테이블 생성
+4. **외래키 제약조건**: 데이터 무결성 보장
+5. **한글 레이블**: 모든 사용자 대면 필드는 한글 레이블 사용
+6. **조직 모듈 통합**: 직원(Employee) 기반 권한 관리, UUID 참조
+7. **Value Help 패턴**: 모든 선택 필드에 검색 가능한 Value Help 제공
+8. **Side Effects**: 실시간 UI 업데이트로 사용자 경험 향상
+9. **Early Numbering**: RAP Best Practice에 따른 UUID 자동 생성
 
 ### 기술 스택
 
@@ -34,17 +45,20 @@ Interface View (ZI_EAAUTH*) - 재사용 가능한 데이터 모델
     - Associations (표준, 텍스트, Value Help)
     - 계산 필드
     - WHERE 절 필터링
+    - 조직 모듈 연동 (Employee, Company, Department)
     |
     v
 Root View (ZR_EAAUTH*) - 트랜잭셔널 동작 레이어
     - Interface View 참조
     - Compositions (부모-자식)
     - 비즈니스 로직 오케스트레이션
+    - Side Effects 정의
     |
     v
 Consumption View (ZC_EAAUTH*) - UI 프로젝션
     - UI 전용 필드
     - 리다이렉트된 연관
+    - Value Help 정의
 ```
 
 ### 패키지 구조
@@ -59,23 +73,16 @@ ZEACCOUNTING/src/
   └── zea_auth/                   # 권한 모듈 메인 패키지
       ├── tables/                 # 데이터베이스 테이블 (ZEA_AUTH_*)
       ├── views/                  # CDS Views (ZI_*, ZR_*, ZC_*)
+      │   ├── interface/          # Interface Views
+      │   ├── root/               # Root Views
+      │   ├── consumption/        # Consumption Views
+      │   └── valuehelp/          # Value Help Views (신규)
       ├── behaviors/              # Behavior Definitions & Implementations
       ├── services/               # Service Definitions & Bindings
-      └── metadata/               # Metadata Extensions (UI Annotations)
+      ├── metadata/               # Metadata Extensions (UI Annotations)
+      ├── classes/                # Helper Classes (권한 체크 API 등)
+      └── dcl/                    # Data Control Language (보안 정책)
 ```
-
-### 패키지 생성 순서
-
-1. ZEA_DMO_AUTH (하위 패키지)
-
-   - 상위 패키지: ZEA_DMO
-   - 설명: 권한 모듈 도메인 객체
-   - 포함: 도메인, 데이터 엘리먼트
-
-2. ZEA_AUTH (메인 패키지)
-   - 상위 패키지: ZEACCOUNTING
-   - 설명: 권한 모듈
-   - 포함: 테이블, CDS Views, Behaviors, Services
 
 ## 데이터베이스 설계
 
@@ -85,11 +92,12 @@ ZEACCOUNTING/src/
 - Draft 테이블: ZEA*AUTH*\*\_D (예: ZEA_AUTH_ROLE_D)
 - 필드명: snake_case 사용
 - 공통코드 참조: \*\_code_id (예: role_type_code_id)
+- 조직 모듈 참조: employee_id, company_id, department_id (UUID)
 - 플래그: is\_\* (예: is_active, is_system_role)
 
-### 테이블 목록
+### 주요 테이블 목록 및 변경사항
 
-#### 1. ZEA_AUTH_ROLE (역할)
+#### 1. ZEA_AUTH_ROLE (역할) - 변경 없음
 
 목적: 시스템 역할 마스터 데이터 관리
 
@@ -100,10 +108,10 @@ ZEACCOUNTING/src/
 - role_name_ko: 역할명 (한글)
 - role_name_en: 역할명 (영문)
 - role_desc: 역할 설명
-- role_type_code_id: 역할 타입 코드 (공통코드 참조: AUTH_ROLE_TYPE)
-- sod_group_code_id: SOD 그룹 코드 (공통코드 참조: AUTH_SOD_GROUP)
-- domain_scope_code_id: 도메인 범위 코드 (공통코드 참조: AUTH_DOMAIN)
-- org_scope_code_id: 조직 범위 코드 (공통코드 참조: AUTH_ORG_SCOPE)
+- role_type_code_id: 역할 타입 코드 (FK -> ZEA_CODE)
+- sod_group_code_id: SOD 그룹 코드 (FK -> ZEA_CODE)
+- domain_scope_code_id: 도메인 범위 코드 (FK -> ZEA_CODE)
+- org_scope_code_id: 조직 범위 코드 (FK -> ZEA_CODE)
 - parent_role_id: 부모 역할 ID (자기 참조)
 - role_level: 역할 레벨 (1-5)
 - role_path: 역할 경로 (Materialized Path)
@@ -116,19 +124,80 @@ ZEACCOUNTING/src/
 
 Draft 지원: 예 (ZEA_AUTH_ROLE_D)
 
+#### 2. ZEA_AUTH_USER_ROLE (사용자 역할 할당) - **주요 변경**
+
+목적: 직원에게 역할 할당
+
+**변경사항**:
+
+- ~~user_id (CHAR 12)~~ → **employee_id (UUID)** - 조직 모듈 ZEA_ORG_EMPLOYEE 참조
+- ~~scope_restrictions (텍스트)~~ → **별도 테이블 ZEA_AUTH_USER_SCOPE로 분리**
+- **assigned_by (UUID)** - 조직 모듈 직원 참조
+- **approved_by (UUID)** - 조직 모듈 직원 참조
+
+주요 필드:
+
+- assignment_id (PK): 할당 ID (UUID)
+- **employee_id (FK)**: 직원 ID (UUID) → ZEA_ORG_EMPLOYEE.employee_id
+- role_id (FK): 역할 ID → ZEA_AUTH_ROLE.role_id
+- assignment_type: 할당 타입 (PERMANENT, TEMPORARY, EMERGENCY)
+- **assigned_by (FK)**: 할당자 (UUID) → ZEA_ORG_EMPLOYEE.employee_id
+- assigned_date: 할당 날짜
+- valid_from: 유효 시작일
+- valid_to: 유효 종료일
+- status: 상태 (ACTIVE, INACTIVE, SUSPENDED, EXPIRED)
+- approval_status: 승인 상태 (PENDING, APPROVED, REJECTED)
+- **approved_by (FK)**: 승인자 (UUID) → ZEA_ORG_EMPLOYEE.employee_id
+- approved_date: 승인 날짜
+- rejection_reason: 반려 사유
+- notes: 비고
+- is_active: 활성화 여부
+
+Draft 지원: 예 (ZEA_AUTH_USER_ROLE_D)
+
 외래키:
 
-- role_type_code_id -> ZEA_CODE.code_id
-- sod_group_code_id -> ZEA_CODE.code_id
-- domain_scope_code_id -> ZEA_CODE.code_id
-- org_scope_code_id -> ZEA_CODE.code_id
-- parent_role_id -> ZEA_AUTH_ROLE.role_id
+- employee_id → ZEA_ORG_EMPLOYEE.employee_id (ON DELETE RESTRICT)
+- role_id → ZEA_AUTH_ROLE.role_id (ON DELETE RESTRICT)
+- assigned_by → ZEA_ORG_EMPLOYEE.employee_id (ON DELETE SET NULL)
+- approved_by → ZEA_ORG_EMPLOYEE.employee_id (ON DELETE SET NULL)
 
 유니크 제약조건:
 
-- role_code (유니크)
+- (employee_id, role_id, valid_from) 복합 유니크
 
-#### 2. ZEA_AUTH_PERM_OBJECT (권한 객체)
+#### 3. ZEA_AUTH_USER_SCOPE (사용자 역할 범위 제약) - **신규 테이블**
+
+목적: 역할 할당의 조직/예산 범위 제약 관리
+
+주요 필드:
+
+- scope_id (PK): 범위 ID (UUID)
+- assignment_id (FK): 할당 ID → ZEA_AUTH_USER_ROLE.assignment_id
+- scope_type: 범위 타입 (COMPANY, DEPARTMENT, PROJECT, COST_CENTER, BUDGET_TYPE)
+- **company_id (FK)**: 회사 ID (UUID) → ZEA_ORG_COMPANY.company_id (nullable)
+- **department_id (FK)**: 부서 ID (UUID) → ZEA_ORG_DEPARTMENT.department_id (nullable)
+- project_code: 프로젝트 코드 (nullable)
+- cost_center_code: 코스트센터 코드 (nullable)
+- budget_type: 예산 타입 (nullable)
+- fiscal_year: 회계 연도 (nullable)
+- fiscal_period: 회계 기간 (nullable)
+- is_active: 활성화 여부
+- valid_from: 유효 시작일
+- valid_to: 유효 종료일
+- notes: 비고
+
+Draft 지원: 예 (ZEA_AUTH_USER_SCOPE_D)
+
+외래키:
+
+- assignment_id → ZEA_AUTH_USER_ROLE.assignment_id (ON DELETE CASCADE)
+- company_id → ZEA_ORG_COMPANY.company_id (ON DELETE RESTRICT)
+- department_id → ZEA_ORG_DEPARTMENT.department_id (ON DELETE RESTRICT)
+
+Composition: ZEA_AUTH_USER_ROLE의 자식 엔티티
+
+#### 4. ZEA_AUTH_PERM_OBJECT (권한 객체) - 변경 없음
 
 목적: 권한 객체 마스터 데이터 관리
 
@@ -139,11 +208,11 @@ Draft 지원: 예 (ZEA_AUTH_ROLE_D)
 - object_name_ko: 객체명 (한글)
 - object_name_en: 객체명 (영문)
 - object_desc: 객체 설명
-- domain_code_id: 도메인 코드 (공통코드 참조: AUTH_DOMAIN)
-- object_type_code_id: 객체 타입 코드 (공통코드 참조: AUTH_OBJECT_TYPE)
+- domain_code_id: 도메인 코드 (FK -> ZEA_CODE)
+- object_type_code_id: 객체 타입 코드 (FK -> ZEA_CODE)
 - module_name: 모듈명
-- security_class_code_id: 보안 분류 코드 (공통코드 참조: AUTH_SECURITY_CLASS)
-- pii_level_code_id: PII 레벨 코드 (공통코드 참조: AUTH_PII_LEVEL)
+- security_class_code_id: 보안 분류 코드 (FK -> ZEA_CODE)
+- pii_level_code_id: PII 레벨 코드 (FK -> ZEA_CODE)
 - parent_object_id: 부모 객체 ID (자기 참조)
 - object_level: 객체 레벨
 - object_path: 객체 경로
@@ -151,93 +220,40 @@ Draft 지원: 예 (ZEA_AUTH_ROLE_D)
 
 Draft 지원: 예 (ZEA_AUTH_PERM_OBJECT_D)
 
-외래키:
-
-- domain_code_id -> ZEA_CODE.code_id
-- object_type_code_id -> ZEA_CODE.code_id
-- security_class_code_id -> ZEA_CODE.code_id
-- pii_level_code_id -> ZEA_CODE.code_id
-- parent_object_id -> ZEA_AUTH_PERM_OBJECT.object_id
-
-유니크 제약조건:
-
-- object_code (유니크)
-
-#### 3. ZEA_AUTH_PERM_ACTION (권한 작업)
+#### 5. ZEA_AUTH_PERM_ACTION (권한 작업) - 변경 없음
 
 목적: 권한 객체에 대한 작업 정의
 
 주요 필드:
 
 - action_id (PK): 작업 ID (UUID)
-- object_id (FK): 객체 ID
+- object_id (FK): 객체 ID → ZEA_AUTH_PERM_OBJECT.object_id
 - action_code: 작업 코드
 - action_name_ko: 작업명 (한글)
 - action_name_en: 작업명 (영문)
 - action_desc: 작업 설명
-- action_type_code_id: 작업 타입 코드 (공통코드 참조: AUTH_ACTION_TYPE)
-- risk_level_code_id: 리스크 레벨 코드 (공통코드 참조: AUTH_RISK_LEVEL)
+- action_type_code_id: 작업 타입 코드 (FK -> ZEA_CODE)
+- risk_level_code_id: 리스크 레벨 코드 (FK -> ZEA_CODE)
 - rate_limit_per_hour: 레이트 리미트
 - requires_approval: 승인 필요 여부
 - requires_mfa: MFA 필요 여부
-- audit_level_code_id: 감사 레벨 코드 (공통코드 참조: AUTH_AUDIT_LEVEL)
+- audit_level_code_id: 감사 레벨 코드 (FK -> ZEA_CODE)
 - is_active: 활성화 여부
 
 Draft 지원: 아니오 (부모 객체의 Composition)
 
-외래키:
+Composition: ZEA_AUTH_PERM_OBJECT의 자식 엔티티
 
-- object_id -> ZEA_AUTH_PERM_OBJECT.object_id (CASCADE DELETE)
-- action_type_code_id -> ZEA_CODE.code_id
-- risk_level_code_id -> ZEA_CODE.code_id
-- audit_level_code_id -> ZEA_CODE.code_id
-
-유니크 제약조건:
-
-- (object_id, action_code) 복합 유니크
-
-#### 4. ZEA_AUTH_USER_ROLE (사용자 역할 할당)
-
-목적: 사용자에게 역할 할당
-
-주요 필드:
-
-- assignment_id (PK): 할당 ID (UUID)
-- user_id: 사용자 ID
-- role_id (FK): 역할 ID
-- granted_by: 할당자
-- granted_at: 할당 시간
-- assignment_reason: 할당 사유
-- expires_at: 만료 시간
-- scope_restrictions: 조직 범위 제한
-- is_active: 활성화 여부
-- is_emergency_grant: 긴급 권한 여부
-- auto_revoke_at: 자동 해제 시간
-- approval_status_code_id: 승인 상태 코드 (공통코드 참조: AUTH_APPROVAL_STATUS)
-- approved_by: 승인자
-- approved_at: 승인 시간
-
-Draft 지원: 예 (ZEA_AUTH_USER_ROLE_D)
-
-외래키:
-
-- role_id -> ZEA_AUTH_ROLE.role_id
-- approval_status_code_id -> ZEA_CODE.code_id
-
-유니크 제약조건:
-
-- (user_id, role_id) 복합 유니크
-
-#### 5. ZEA_AUTH_ROLE_PERM (역할-권한 매핑)
+#### 6. ZEA_AUTH_ROLE_PERM (역할-권한 매핑) - 변경 없음
 
 목적: 역할에 권한 할당
 
 주요 필드:
 
 - mapping_id (PK): 매핑 ID (UUID)
-- role_id (FK): 역할 ID
-- object_id (FK): 객체 ID
-- action_id (FK): 작업 ID
+- role_id (FK): 역할 ID → ZEA_AUTH_ROLE.role_id
+- object_id (FK): 객체 ID → ZEA_AUTH_PERM_OBJECT.object_id
+- action_id (FK): 작업 ID → ZEA_AUTH_PERM_ACTION.action_id
 - permission_conditions: 권한 조건
 - rate_limit_override: 레이트 리미트 오버라이드
 - max_records_per_query: 대량 조회 제한
@@ -247,26 +263,20 @@ Draft 지원: 예 (ZEA_AUTH_USER_ROLE_D)
 
 Draft 지원: 아니오 (부모 역할의 Composition)
 
-외래키:
-
-- role_id -> ZEA_AUTH_ROLE.role_id (CASCADE DELETE)
-- object_id -> ZEA_AUTH_PERM_OBJECT.object_id (CASCADE DELETE)
-- action_id -> ZEA_AUTH_PERM_ACTION.action_id (CASCADE DELETE)
-
 유니크 제약조건:
 
 - (role_id, object_id, action_id) 복합 유니크
 
-#### 6. ZEA_AUTH_SOD_MATRIX (SOD 매트릭스)
+#### 7. ZEA_AUTH_SOD_MATRIX (SOD 매트릭스) - 변경 없음
 
 목적: 역할 간 직무 분리 규칙 정의
 
 주요 필드:
 
 - sod_rule_id (PK): SOD 규칙 ID (UUID)
-- role1_id (FK): 역할1 ID
-- role2_id (FK): 역할2 ID
-- sod_type_code_id: SOD 타입 코드 (공통코드 참조: AUTH_SOD_TYPE)
+- role1_id (FK): 역할1 ID → ZEA_AUTH_ROLE.role_id
+- role2_id (FK): 역할2 ID → ZEA_AUTH_ROLE.role_id
+- sod_type_code_id: SOD 타입 코드 (FK -> ZEA_CODE)
 - violation_reason: 위반 사유
 - business_justification: 업무 정당성
 - auto_block: 자동 차단 여부
@@ -277,29 +287,19 @@ Draft 지원: 아니오 (부모 역할의 Composition)
 
 Draft 지원: 예 (ZEA_AUTH_SOD_MATRIX_D)
 
-외래키:
-
-- role1_id -> ZEA_AUTH_ROLE.role_id
-- role2_id -> ZEA_AUTH_ROLE.role_id
-- sod_type_code_id -> ZEA_CODE.code_id
-
-유니크 제약조건:
-
-- (role1_id, role2_id) 복합 유니크
-
 체크 제약조건:
 
 - role1_id != role2_id (자기 참조 방지)
 
-#### 7. ZEA_AUTH_AUDIT_LOG (감사 로그)
+#### 8. ZEA_AUTH_AUDIT_LOG (감사 로그) - 변경 없음
 
 목적: 권한 변경 이력 추적
 
 주요 필드:
 
 - log_id (PK): 로그 ID (UUID)
-- change_type_code_id: 변경 타입 코드 (공통코드 참조: AUTH_CHANGE_TYPE)
-- target_type_code_id: 대상 타입 코드 (공통코드 참조: AUTH_TARGET_TYPE)
+- change_type_code_id: 변경 타입 코드 (FK -> ZEA_CODE)
+- target_type_code_id: 대상 타입 코드 (FK -> ZEA_CODE)
 - target_id: 대상 ID
 - old_data: 변경 전 데이터
 - new_data: 변경 후 데이터
@@ -313,11 +313,6 @@ Draft 지원: 예 (ZEA_AUTH_SOD_MATRIX_D)
 
 Draft 지원: 아니오 (읽기 전용)
 
-외래키:
-
-- change_type_code_id -> ZEA_CODE.code_id
-- target_type_code_id -> ZEA_CODE.code_id
-
 특이사항:
 
 - 읽기 전용 테이블
@@ -330,6 +325,7 @@ Draft 지원: 아니오 (읽기 전용)
 - Interface View: ZI_EAAUTH\* (예: ZI_EAAUTHROLE, ZI_EAAUTHPERMOBJECT)
 - Root View: ZR_EAAUTH\* (예: ZR_EAAUTHROLE, ZR_EAAUTHPERMOBJECT)
 - Consumption View: ZC_EAAUTH\* (예: ZC_EAAUTHROLE, ZC_EAAUTHPERMOBJECT)
+- **Value Help View: ZI_EAAUTH*\_VH, ZC_EAAUTH*\_VH (신규)**
 
 ### 1. 역할 관리 CDS Views
 
@@ -383,6 +379,55 @@ define view entity ZI_EAAUTHROLE
   @Semantics.systemDateTime.localInstanceLastChangedAt: true
   local_last_changed_at as LocalLastChangedAt
 }
+```
+
+#### ZI_EAAUTHROLE_VH (Value Help View) - **신규**
+
+```cds
+@AccessControl.authorizationCheck: #CHECK
+@EndUserText.label: '권한 역할 Value Help'
+@Search.searchable: true
+@ObjectModel.resultSet.sizeCategory: #XS
+
+define view entity ZI_EAAUTHROLE_VH
+  as select from ZI_EAAUTHROLE
+{
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.8
+      @Search.ranking: #HIGH
+      @ObjectModel.text.element: ['RoleNameKo']
+  key RoleId,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.7
+      @Search.ranking: #MEDIUM
+      @Semantics.text: true
+      RoleCode,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.7
+      @Search.ranking: #MEDIUM
+      RoleNameKo,
+
+      @Search.defaultSearchElement: true
+      @Search.fuzzinessThreshold: 0.6
+      @Search.ranking: #LOW
+      RoleDesc,
+
+      RoleTypeCodeId,
+      _RoleType.CodeValue as RoleTypeText,
+
+      SodGroupCodeId,
+      _SodGroup.CodeValue as SodGroupText,
+
+      RoleLevel,
+      ParentRoleId,
+      _ParentRole.RoleNameKo as ParentRoleName,
+
+      @UI.hidden: true
+      IsActive
+}
+where IsActive = 'X'
 ```
 
 #### ZR_EAAUTHROLE (Root View)
@@ -470,99 +515,407 @@ define root view entity ZC_EAAUTHROLE
 }
 ```
 
-### 2. 권한 객체 관리 CDS Views
+### 2. 사용자 역할 할당 CDS Views (조직 모듈 통합)
 
-#### ZI_EAAUTHPERMOBJECT (Interface View)
-
-```cds
-@EndUserText.label: '권한 객체 - Interface'
-define view entity ZI_EAAUTHPERMOBJECT
-  as select from zea_auth_perm_object
-  association [0..1] to ZI_EACODE as _Domain on $projection.DomainCodeId = _Domain.CodeId
-  association [0..1] to ZI_EACODE as _ObjectType on $projection.ObjectTypeCodeId = _ObjectType.CodeId
-  association [0..1] to ZI_EACODE as _SecurityClass on $projection.SecurityClassCodeId = _SecurityClass.CodeId
-  association [0..1] to ZI_EACODE as _PiiLevel on $projection.PiiLevelCodeId = _PiiLevel.CodeId
-  association [0..1] to ZI_EAAUTHPERMOBJECT as _ParentObject on $projection.ParentObjectId = _ParentObject.ObjectId
-  association [0..*] to ZI_EAAUTHPERMACTION as _Actions on $projection.ObjectId = _Actions.ObjectId
-{
-  key object_id as ObjectId,
-  object_code as ObjectCode,
-  object_name_ko as ObjectNameKo,
-  object_name_en as ObjectNameEn,
-  object_desc as ObjectDesc,
-  domain_code_id as DomainCodeId,
-  object_type_code_id as ObjectTypeCodeId,
-  module_name as ModuleName,
-  security_class_code_id as SecurityClassCodeId,
-  pii_level_code_id as PiiLevelCodeId,
-  parent_object_id as ParentObjectId,
-  object_level as ObjectLevel,
-  object_path as ObjectPath,
-  is_active as IsActive,
-
-  // Associations
-  _Domain,
-  _ObjectType,
-  _SecurityClass,
-  _PiiLevel,
-  _ParentObject,
-  _Actions,
-
-  // Administrative fields
-  @Semantics.user.createdBy: true
-  created_by as CreatedBy,
-  @Semantics.systemDateTime.createdAt: true
-  created_at as CreatedAt,
-  @Semantics.user.lastChangedBy: true
-  last_changed_by as LastChangedBy,
-  @Semantics.systemDateTime.lastChangedAt: true
-  last_changed_at as LastChangedAt,
-  @Semantics.systemDateTime.localInstanceLastChangedAt: true
-  local_last_changed_at as LocalLastChangedAt
-}
-```
-
-### 3. 사용자 역할 할당 CDS Views
-
-#### ZI_EAAUTHUSERROLE (Interface View)
+#### ZI_EAAUTHUSERROLE (Interface View) - **주요 변경**
 
 ```cds
 @EndUserText.label: '사용자 역할 할당 - Interface'
 define view entity ZI_EAAUTHUSERROLE
   as select from zea_auth_user_role
+
+  // 조직 모듈 Association 추가
+  association [1..1] to ZI_ORGEMPLOYEE as _Employee on $projection.EmployeeId = _Employee.EmployeeId
+  association [0..1] to ZI_ORGEMPLOYEE as _AssignedBy on $projection.AssignedBy = _AssignedBy.EmployeeId
+  association [0..1] to ZI_ORGEMPLOYEE as _ApprovedBy on $projection.ApprovedBy = _ApprovedBy.EmployeeId
+
+  // 기존 Association
   association [1..1] to ZI_EAAUTHROLE as _Role on $projection.RoleId = _Role.RoleId
-  association [0..1] to ZI_EACODE as _ApprovalStatus on $projection.ApprovalStatusCodeId = _ApprovalStatus.CodeId
+  association [0..1] to ZI_EACODE as _AssignmentType on $projection.AssignmentType = _AssignmentType.CodeValue
+                                                      and _AssignmentType.CodeGroup = 'AUTH_ASSIGNMENT_TYPE'
+  association [0..1] to ZI_EACODE as _Status on $projection.Status = _Status.CodeValue
+                                             and _Status.CodeGroup = 'AUTH_ASSIGNMENT_STATUS'
+  association [0..1] to ZI_EACODE as _ApprovalStatus on $projection.ApprovalStatus = _ApprovalStatus.CodeValue
+                                                      and _ApprovalStatus.CodeGroup = 'AUTH_APPROVAL_STATUS'
+
+  // 신규: 범위 제약 Association
+  association [0..*] to ZI_EAAUTHUSERSCOPE as _Scopes on $projection.AssignmentId = _Scopes.AssignmentId
 {
   key assignment_id as AssignmentId,
-  user_id as UserId,
-  role_id as RoleId,
-  granted_by as GrantedBy,
-  granted_at as GrantedAt,
-  assignment_reason as AssignmentReason,
-  expires_at as ExpiresAt,
-  scope_restrictions as ScopeRestrictions,
-  is_active as IsActive,
-  is_emergency_grant as IsEmergencyGrant,
-  auto_revoke_at as AutoRevokeAt,
-  approval_status_code_id as ApprovalStatusCodeId,
-  approved_by as ApprovedBy,
-  approved_at as ApprovedAt,
 
-  // Associations
-  _Role,
-  _ApprovalStatus,
+      employee_id as EmployeeId,
+      role_id as RoleId,
 
-  // Administrative fields
-  @Semantics.user.createdBy: true
-  created_by as CreatedBy,
-  @Semantics.systemDateTime.createdAt: true
-  created_at as CreatedAt,
-  @Semantics.user.lastChangedBy: true
-  last_changed_by as LastChangedBy,
-  @Semantics.systemDateTime.lastChangedAt: true
-  last_changed_at as LastChangedAt,
-  @Semantics.systemDateTime.localInstanceLastChangedAt: true
-  local_last_changed_at as LocalLastChangedAt
+      assignment_type as AssignmentType,
+      assigned_by as AssignedBy,
+      assigned_date as AssignedDate,
+      valid_from as ValidFrom,
+      valid_to as ValidTo,
+
+      status as Status,
+      approval_status as ApprovalStatus,
+      approved_by as ApprovedBy,
+      approved_date as ApprovedDate,
+      rejection_reason as RejectionReason,
+
+      notes as Notes,
+
+      @Semantics.systemDateTime.createdAt: true
+      created_at as CreatedAt,
+      @Semantics.user.createdBy: true
+      created_by as CreatedBy,
+      @Semantics.systemDateTime.lastChangedAt: true
+      last_changed_at as LastChangedAt,
+      @Semantics.user.lastChangedBy: true
+      last_changed_by as LastChangedBy,
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      local_last_changed_at as LocalLastChangedAt,
+
+      // Associations
+      _Employee,
+      _AssignedBy,
+      _ApprovedBy,
+      _Role,
+      _AssignmentType,
+      _Status,
+      _ApprovalStatus,
+      _Scopes
+}
+```
+
+#### ZI_EAAUTHUSERSCOPE (Interface View) - **신규**
+
+```cds
+@EndUserText.label: '사용자 역할 범위 제약 - Interface'
+define view entity ZI_EAAUTHUSERSCOPE
+  as select from zea_auth_user_scope
+
+  association [1..1] to ZI_EAAUTHUSERROLE as _Assignment on $projection.AssignmentId = _Assignment.AssignmentId
+  association [0..1] to ZI_ORGCOMPANY as _Company on $projection.CompanyId = _Company.CompanyId
+  association [0..1] to ZI_ORGDEPARTMENT as _Department on $projection.DepartmentId = _Department.DepartmentId
+  association [0..1] to ZI_EACODE as _ScopeType on $projection.ScopeType = _ScopeType.CodeValue
+                                                 and _ScopeType.CodeGroup = 'AUTH_SCOPE_TYPE'
+{
+  key scope_id as ScopeId,
+
+      assignment_id as AssignmentId,
+
+      scope_type as ScopeType,
+
+      company_id as CompanyId,
+      department_id as DepartmentId,
+
+      project_code as ProjectCode,
+      cost_center_code as CostCenterCode,
+      budget_type as BudgetType,
+
+      fiscal_year as FiscalYear,
+      fiscal_period as FiscalPeriod,
+
+      is_active as IsActive,
+      valid_from as ValidFrom,
+      valid_to as ValidTo,
+
+      notes as Notes,
+
+      @Semantics.systemDateTime.createdAt: true
+      created_at as CreatedAt,
+      @Semantics.user.createdBy: true
+      created_by as CreatedBy,
+      @Semantics.systemDateTime.lastChangedAt: true
+      last_changed_at as LastChangedAt,
+      @Semantics.user.lastChangedBy: true
+      last_changed_by as LastChangedBy,
+      @Semantics.systemDateTime.localInstanceLastChangedAt: true
+      local_last_changed_at as LocalLastChangedAt,
+
+      // Associations
+      _Assignment,
+      _Company,
+      _Department,
+      _ScopeType
+}
+```
+
+#### ZR_EAAUTHUSERROLE (Root View) - **주요 변경**
+
+```cds
+@EndUserText.label: '사용자 역할 할당 - Root'
+@AccessControl.authorizationCheck: #CHECK
+define root view entity ZR_EAAUTHUSERROLE
+  provider contract transactional_query
+  as projection on ZI_EAAUTHUSERROLE
+
+  composition [0..*] of ZR_EAAUTHUSERSCOPE as _Scopes
+{
+  key AssignmentId,
+
+      EmployeeId,
+
+      // 조직 정보 노출
+      _Employee.EmployeeCode,
+      _Employee.EmployeeName,
+      _Employee.Email,
+      _Employee.CompanyId,
+      _Employee._Company.CompanyName,
+      _Employee.DepartmentId,
+      _Employee._Department.DepartmentName,
+      _Employee.PositionCode,
+      _Employee.JobLevel,
+
+      RoleId,
+      _Role.RoleNameKo as RoleName,
+      _Role.RoleTypeCodeId as RoleType,
+      _Role.RoleLevel,
+
+      AssignmentType,
+      _AssignmentType.CodeValue as AssignmentTypeText,
+
+      AssignedBy,
+      _AssignedBy.EmployeeName as AssignedByName,
+      AssignedDate,
+
+      ValidFrom,
+      ValidTo,
+
+      // 유효성 계산 필드
+      case
+        when ValidFrom <= $session.system_date
+         and ValidTo >= $session.system_date
+        then 'Y'
+        else 'N'
+      end as IsCurrentlyValid,
+
+      Status,
+      _Status.CodeValue as StatusText,
+
+      ApprovalStatus,
+      _ApprovalStatus.CodeValue as ApprovalStatusText,
+
+      ApprovedBy,
+      _ApprovedBy.EmployeeName as ApprovedByName,
+      ApprovedDate,
+      RejectionReason,
+
+      Notes,
+
+      CreatedAt,
+      CreatedBy,
+      LastChangedAt,
+      LastChangedBy,
+      LocalLastChangedAt,
+
+      /* Associations */
+      _Employee,
+      _AssignedBy,
+      _ApprovedBy,
+      _Role,
+      _AssignmentType,
+      _Status,
+      _ApprovalStatus,
+      _Scopes
+}
+```
+
+#### ZR_EAAUTHUSERSCOPE (Root View) - **신규**
+
+```cds
+@EndUserText.label: '사용자 역할 범위 제약 - Root'
+@AccessControl.authorizationCheck: #CHECK
+define view entity ZR_EAAUTHUSERSCOPE
+  as projection on ZI_EAAUTHUSERSCOPE
+{
+  key ScopeId,
+      AssignmentId,
+
+      ScopeType,
+      _ScopeType.CodeValue as ScopeTypeText,
+
+      CompanyId,
+      _Company.CompanyName,
+
+      DepartmentId,
+      _Department.DepartmentName,
+
+      ProjectCode,
+      CostCenterCode,
+      BudgetType,
+
+      FiscalYear,
+      FiscalPeriod,
+
+      IsActive,
+      ValidFrom,
+      ValidTo,
+
+      Notes,
+
+      CreatedAt,
+      CreatedBy,
+      LastChangedAt,
+      LastChangedBy,
+      LocalLastChangedAt,
+
+      /* Associations */
+      _Assignment : redirected to parent ZR_EAAUTHUSERROLE,
+      _Company : redirected to ZC_ORGCOMPANY,
+      _Department : redirected to ZC_ORGDEPARTMENT,
+      _ScopeType : redirected to ZC_EACODE
+}
+```
+
+#### ZC_EAAUTHUSERROLE (Consumption View) - **주요 변경**
+
+```cds
+@EndUserText.label: '사용자 역할 할당 - Consumption'
+@AccessControl.authorizationCheck: #CHECK
+@Metadata.allowExtensions: true
+define root view entity ZC_EAAUTHUSERROLE
+  provider contract transactional_query
+  as projection on ZR_EAAUTHUSERROLE
+{
+  key AssignmentId,
+
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZC_ORGEMPLOYEE_VH', element: 'EmployeeId' },
+        additionalBinding: [
+          { localElement: 'EmployeeCode', element: 'EmployeeCode' },
+          { localElement: 'EmployeeName', element: 'EmployeeName' },
+          { localElement: 'CompanyId', element: 'CompanyId' },
+          { localElement: 'DepartmentId', element: 'DepartmentId' }
+        ]
+      }]
+      EmployeeId,
+
+      EmployeeCode,
+      EmployeeName,
+      Email,
+      CompanyId,
+      CompanyName,
+      DepartmentId,
+      DepartmentName,
+      PositionCode,
+      JobLevel,
+
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZC_EAAUTHROLE_VH', element: 'RoleId' },
+        additionalBinding: [
+          { localElement: 'RoleName', element: 'RoleNameKo' },
+          { localElement: 'RoleType', element: 'RoleTypeCodeId' },
+          { localElement: 'RoleLevel', element: 'RoleLevel' }
+        ]
+      }]
+      RoleId,
+
+      RoleName,
+      RoleType,
+      RoleLevel,
+
+      AssignmentType,
+      AssignmentTypeText,
+
+      AssignedBy,
+      AssignedByName,
+      AssignedDate,
+
+      ValidFrom,
+      ValidTo,
+      IsCurrentlyValid,
+
+      Status,
+      StatusText,
+
+      ApprovalStatus,
+      ApprovalStatusText,
+
+      ApprovedBy,
+      ApprovedByName,
+      ApprovedDate,
+      RejectionReason,
+
+      Notes,
+
+      CreatedAt,
+      CreatedBy,
+      LastChangedAt,
+      LastChangedBy,
+      LocalLastChangedAt,
+
+      /* Associations */
+      _Employee : redirected to ZC_ORGEMPLOYEE,
+      _AssignedBy : redirected to ZC_ORGEMPLOYEE,
+      _ApprovedBy : redirected to ZC_ORGEMPLOYEE,
+      _Role : redirected to ZC_EAAUTHROLE,
+      _AssignmentType : redirected to ZC_EACODE,
+      _Status : redirected to ZC_EACODE,
+      _ApprovalStatus : redirected to ZC_EACODE,
+      _Scopes : redirected to ZC_EAAUTHUSERSCOPE
+}
+```
+
+#### ZC_EAAUTHUSERSCOPE (Consumption View) - **신규**
+
+```cds
+@EndUserText.label: '사용자 역할 범위 제약 - Consumption'
+@AccessControl.authorizationCheck: #CHECK
+@Metadata.allowExtensions: true
+define view entity ZC_EAAUTHUSERSCOPE
+  as projection on ZR_EAAUTHUSERSCOPE
+{
+  key ScopeId,
+      AssignmentId,
+
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZC_EACODE_VH', element: 'CodeId' },
+        additionalBinding: [
+          { localElement: 'ScopeTypeText', element: 'CodeValue' }
+        ]
+      }]
+      ScopeType,
+      ScopeTypeText,
+
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZC_ORGCOMPANY_VH', element: 'CompanyId' },
+        additionalBinding: [
+          { localElement: 'CompanyName', element: 'CompanyName' }
+        ]
+      }]
+      CompanyId,
+      CompanyName,
+
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZC_ORGDEPARTMENT_VH', element: 'DepartmentId' },
+        additionalBinding: [
+          { localElement: 'DepartmentName', element: 'DepartmentName' }
+        ]
+      }]
+      DepartmentId,
+      DepartmentName,
+
+      ProjectCode,
+      CostCenterCode,
+      BudgetType,
+
+      FiscalYear,
+      FiscalPeriod,
+
+      IsActive,
+      ValidFrom,
+      ValidTo,
+
+      Notes,
+
+      CreatedAt,
+      CreatedBy,
+      LastChangedAt,
+      LastChangedBy,
+      LocalLastChangedAt,
+
+      /* Associations */
+      _Assignment,
+      _Company,
+      _Department,
+      _ScopeType
 }
 ```
 
@@ -578,6 +931,7 @@ with draft;
 define behavior for ZR_EAAUTHROLE alias Role
 persistent table zea_auth_role
 draft table zea_auth_role_d
+early numbering
 etag master LocalLastChangedAt
 lock master total etag LastChangedAt
 authorization master ( global )
@@ -610,10 +964,17 @@ authorization master ( global )
   draft action Resume;
   draft determine action Prepare;
 
+  side effects
+  {
+    field ParentRoleId affects field RoleLevel, field RolePath;
+  }
+
   validation validateRoleCode on save { field RoleCode; }
   validation validateSystemRole on save { update; }
   validation validateHierarchy on save { field ParentRoleId; }
-  validation validateCodeReferences on save { field RoleTypeCodeId, SodGroupCodeId, DomainScopeCodeId, OrgScopeCodeId; }
+  validation validateCodeReferences on save {
+    field RoleTypeCodeId, SodGroupCodeId, DomainScopeCodeId, OrgScopeCodeId;
+  }
 
   determination calculateHierarchy on modify { field ParentRoleId; }
   determination setDefaultValues on modify { create; }
@@ -647,172 +1008,19 @@ authorization master ( global )
 }
 ```
 
-#### Behavior Implementation (ZBP_R_EAAUTHROLE)
+#### Behavior Implementation 주요 메서드
 
-주요 메서드:
+**ZBP_R_EAAUTHROLE**
 
-1. validateRoleCode
+1. **earlynumbering_create**: UUID 자동 생성
+2. **validateRoleCode**: 역할 코드 중복 검증
+3. **validateSystemRole**: 시스템 역할 수정 방지
+4. **validateHierarchy**: 최대 5단계 계층, 순환 참조 방지
+5. **validateCodeReferences**: 공통코드 존재 확인
+6. **calculateHierarchy**: role_level, role_path 자동 계산
+7. **setDefaultValues**: 기본값 설정 (is_active = 'X', role_level = 1)
 
-   - 역할 코드 중복 검증
-   - 에러 메시지: "역할 코드가 이미 존재합니다"
-
-2. validateSystemRole
-
-   - 시스템 역할 수정 방지
-   - 에러 메시지: "시스템 역할은 수정할 수 없습니다"
-
-3. validateHierarchy
-
-   - 최대 5단계 계층 검증
-   - 순환 참조 방지
-   - 에러 메시지: "역할 계층은 최대 5단계까지 가능합니다", "순환 참조가 발생합니다"
-
-4. validateCodeReferences
-
-   - 공통코드 존재 확인
-   - 에러 메시지: "유효하지 않은 코드입니다"
-
-5. calculateHierarchy
-
-   - role_level 자동 계산
-   - role_path 자동 생성 (예: "ADMIN/ORG_ADMIN")
-
-6. setDefaultValues
-   - is_active = true
-   - role_level = 1 (부모 없는 경우)
-   - max_session_hours = 8
-
-### 2. 권한 객체 관리 Behavior (ZR_EAAUTHPERMOBJECT)
-
-```cds
-managed implementation in class zbp_r_eaauthpermobject unique;
-strict ( 2 );
-with draft;
-
-define behavior for ZR_EAAUTHPERMOBJECT alias PermObject
-persistent table zea_auth_perm_object
-draft table zea_auth_perm_object_d
-etag master LocalLastChangedAt
-lock master total etag LastChangedAt
-authorization master ( global )
-{
-  field ( readonly )
-    ObjectId,
-    ObjectLevel,
-    ObjectPath,
-    CreatedBy,
-    CreatedAt,
-    LastChangedBy,
-    LastChangedAt,
-    LocalLastChangedAt;
-
-  field ( mandatory )
-    ObjectCode,
-    ObjectNameKo,
-    DomainCodeId,
-    ObjectTypeCodeId;
-
-  create;
-  update;
-  delete;
-
-  draft action Edit;
-  draft action Activate optimized;
-  draft action Discard;
-  draft action Resume;
-  draft determine action Prepare;
-
-  association _Actions { create; with draft; }
-
-  validation validateObjectCode on save { field ObjectCode; }
-  validation validateCodeReferences on save { field DomainCodeId, ObjectTypeCodeId, SecurityClassCodeId, PiiLevelCodeId; }
-
-  determination calculateObjectPath on modify { field ParentObjectId; }
-  determination setDefaultValues on modify { create; }
-
-  mapping for zea_auth_perm_object
-  {
-    ObjectId = object_id;
-    ObjectCode = object_code;
-    ObjectNameKo = object_name_ko;
-    ObjectNameEn = object_name_en;
-    ObjectDesc = object_desc;
-    DomainCodeId = domain_code_id;
-    ObjectTypeCodeId = object_type_code_id;
-    ModuleName = module_name;
-    SecurityClassCodeId = security_class_code_id;
-    PiiLevelCodeId = pii_level_code_id;
-    ParentObjectId = parent_object_id;
-    ObjectLevel = object_level;
-    ObjectPath = object_path;
-    IsActive = is_active;
-    CreatedBy = created_by;
-    CreatedAt = created_at;
-    LastChangedBy = last_changed_by;
-    LastChangedAt = last_changed_at;
-    LocalLastChangedAt = local_last_changed_at;
-  }
-}
-
-define behavior for ZR_EAAUTHPERMACTION alias PermAction
-persistent table zea_auth_perm_action
-draft table zea_auth_perm_action_d
-etag master LocalLastChangedAt
-lock dependent by _PermObject
-authorization dependent by _PermObject
-{
-  field ( readonly )
-    ActionId,
-    ObjectId;
-
-  field ( mandatory )
-    ActionCode,
-    ActionNameKo,
-    ActionTypeCodeId,
-    RiskLevelCodeId;
-
-  update;
-  delete;
-
-  association _PermObject { with draft; }
-
-  validation validateActionCode on save { field ActionCode; }
-  validation validateCodeReferences on save { field ActionTypeCodeId, RiskLevelCodeId, AuditLevelCodeId; }
-
-  determination setApprovalRequired on modify { field RiskLevelCodeId; }
-  determination setDefaultValues on modify { create; }
-
-  mapping for zea_auth_perm_action
-  {
-    ActionId = action_id;
-    ObjectId = object_id;
-    ActionCode = action_code;
-    ActionNameKo = action_name_ko;
-    ActionNameEn = action_name_en;
-    ActionDesc = action_desc;
-    ActionTypeCodeId = action_type_code_id;
-    RiskLevelCodeId = risk_level_code_id;
-    RateLimitPerHour = rate_limit_per_hour;
-    RequiresApproval = requires_approval;
-    RequiresMfa = requires_mfa;
-    AuditLevelCodeId = audit_level_code_id;
-    IsActive = is_active;
-    CreatedBy = created_by;
-    CreatedAt = created_at;
-    LocalLastChangedAt = local_last_changed_at;
-  }
-}
-```
-
-#### Behavior Implementation (ZBP_R_EAAUTHPERMACTION)
-
-주요 메서드:
-
-1. setApprovalRequired
-   - risk_level이 HIGH 또는 CRITICAL이면 requires_approval = true 자동 설정
-   - 공통코드 조회하여 판단
-
-### 3. 사용자 역할 할당 Behavior (ZR_EAAUTHUSERROLE)
+### 2. 사용자 역할 할당 Behavior (ZR_EAAUTHUSERROLE) - **주요 변경**
 
 ```cds
 managed implementation in class zbp_r_eaauthuserrole unique;
@@ -822,16 +1030,17 @@ with draft;
 define behavior for ZR_EAAUTHUSERROLE alias UserRole
 persistent table zea_auth_user_role
 draft table zea_auth_user_role_d
+early numbering
 etag master LocalLastChangedAt
 lock master total etag LastChangedAt
 authorization master ( global )
 {
   field ( readonly )
     AssignmentId,
-    GrantedBy,
-    GrantedAt,
+    AssignedBy,
+    AssignedDate,
     ApprovedBy,
-    ApprovedAt,
+    ApprovedDate,
     CreatedBy,
     CreatedAt,
     LastChangedBy,
@@ -839,9 +1048,10 @@ authorization master ( global )
     LocalLastChangedAt;
 
   field ( mandatory )
-    UserId,
+    EmployeeId,
     RoleId,
-    AssignmentReason;
+    ValidFrom,
+    ValidTo;
 
   create;
   update;
@@ -853,33 +1063,103 @@ authorization master ( global )
   draft action Resume;
   draft determine action Prepare;
 
-  action approve result [1] $self;
-  action reject result [1] $self;
+  association _Scopes { create; with draft; }
 
-  validation validateSOD on save { create; field RoleId; }
+  action ( features : instance ) approve result [1] $self;
+  action ( features : instance ) reject parameter ZA_EAAUTHUSERROLE_REJECT result [1] $self;
+
+  side effects
+  {
+    field RoleId affects field SODConflictMessage, field SODCriticality;
+    field EmployeeId affects field EmployeeName, field CompanyName, field DepartmentName;
+    action approve affects entity UserRole;
+    action reject affects entity UserRole;
+  }
+
+  validation validateEmployeeExists on save { field EmployeeId; }
+  validation validateEmployeeActive on save { field EmployeeId; }
+  validation validateSOD on save { field RoleId; create; }
   validation validateMaxRoles on save { create; }
-  validation validateRoleExists on save { field RoleId; }
+  validation validateDateRange on save { field ValidFrom, ValidTo; }
 
-  determination setGrantedInfo on modify { create; }
-  determination setEmergencyExpiry on modify { field IsEmergencyGrant; }
-  determination checkSODWarning on modify { create; field RoleId; }
+  determination setAssignedInfo on modify { create; }
+  determination checkEmployeeStatus on modify { field EmployeeId; }
+  determination checkSODWarning on modify { field RoleId; }
 
   mapping for zea_auth_user_role
   {
     AssignmentId = assignment_id;
-    UserId = user_id;
+    EmployeeId = employee_id;
     RoleId = role_id;
-    GrantedBy = granted_by;
-    GrantedAt = granted_at;
-    AssignmentReason = assignment_reason;
-    ExpiresAt = expires_at;
-    ScopeRestrictions = scope_restrictions;
-    IsActive = is_active;
-    IsEmergencyGrant = is_emergency_grant;
-    AutoRevokeAt = auto_revoke_at;
-    ApprovalStatusCodeId = approval_status_code_id;
+    AssignmentType = assignment_type;
+    AssignedBy = assigned_by;
+    AssignedDate = assigned_date;
+    ValidFrom = valid_from;
+    ValidTo = valid_to;
+    Status = status;
+    ApprovalStatus = approval_status;
     ApprovedBy = approved_by;
-    ApprovedAt = approved_at;
+    ApprovedDate = approved_date;
+    RejectionReason = rejection_reason;
+    Notes = notes;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+}
+
+define behavior for ZR_EAAUTHUSERSCOPE alias UserScope
+persistent table zea_auth_user_scope
+draft table zea_auth_user_scope_d
+early numbering
+etag master LocalLastChangedAt
+lock dependent by _Assignment
+authorization dependent by _Assignment
+{
+  field ( readonly )
+    ScopeId,
+    AssignmentId,
+    CreatedBy,
+    CreatedAt,
+    LastChangedBy,
+    LastChangedAt,
+    LocalLastChangedAt;
+
+  field ( mandatory )
+    ScopeType,
+    ValidFrom,
+    ValidTo;
+
+  update;
+  delete;
+
+  association _Assignment { with draft; }
+
+  validation validateScopeReferences on save {
+    field CompanyId, DepartmentId;
+  }
+  validation validateScopeType on save { field ScopeType; }
+
+  determination setDefaultValues on modify { create; }
+
+  mapping for zea_auth_user_scope
+  {
+    ScopeId = scope_id;
+    AssignmentId = assignment_id;
+    ScopeType = scope_type;
+    CompanyId = company_id;
+    DepartmentId = department_id;
+    ProjectCode = project_code;
+    CostCenterCode = cost_center_code;
+    BudgetType = budget_type;
+    FiscalYear = fiscal_year;
+    FiscalPeriod = fiscal_period;
+    IsActive = is_active;
+    ValidFrom = valid_from;
+    ValidTo = valid_to;
+    Notes = notes;
     CreatedBy = created_by;
     CreatedAt = created_at;
     LastChangedBy = last_changed_by;
@@ -889,56 +1169,89 @@ authorization master ( global )
 }
 ```
 
-#### Behavior Implementation (ZBP_R_EAAUTHUSERROLE)
+#### Behavior Implementation 주요 메서드
+
+**ZBP_R_EAAUTHUSERROLE**
+
+1. **earlynumbering_create**: UUID 자동 생성
+2. **validateEmployeeExists**: 직원이 조직 모듈에 존재하는지 확인
+3. **validateEmployeeActive**: 직원이 활성 상태인지 확인 (퇴사자 차단)
+4. **validateSOD**: SOD 매트릭스 조회, CRITICAL 위반 시 차단
+5. **validateMaxRoles**: 최대 역할 수 검증 (ZEA_SETTING 조회)
+6. **validateDateRange**: 유효 기간 검증
+7. **setAssignedInfo**: assigned_by, assigned_date 자동 설정
+8. **checkEmployeeStatus**: 직원 상태 확인
+9. **checkSODWarning**: WARNING SOD 위반 시 approval_status = PENDING 설정
+10. **approve**: 승인 Action, 권한 체크 후 승인 처리
+11. **reject**: 반려 Action, 권한 체크 후 반려 처리
+
+**ZBP_R_EAAUTHUSERSCOPE**
+
+1. **earlynumbering_create**: UUID 자동 생성
+2. **validateScopeReferences**: scope_type별 필수 필드 검증
+   - COMPANY: company_id 필수
+   - DEPARTMENT: department_id 필수
+   - 조직 모듈 엔티티 존재 확인
+3. **validateScopeType**: scope_type 유효성 검증
+4. **setDefaultValues**: 기본값 설정
+
+## 예산 모듈 통합 설계
+
+### 권한 체크 API 클래스
+
+**ZCL_AUTH_BUDGET_CHECK**
+
+목적: 예산 모듈에서 호출할 권한 체크 API 제공
 
 주요 메서드:
 
-1. validateSOD
+1. **check_budget_approval_authority**
 
-   - SOD 매트릭스 조회
-   - CRITICAL 위반 시 에러 발생
-   - 에러 메시지: "직무 분리 원칙 위반: [역할1]과 [역할2]는 동시에 보유할 수 없습니다"
+   - 입력: employee_id, budget_type, company_id, department_id, project_code, amount
+   - 출력: is_authorized, auth_details
+   - 기능: 예산 승인 권한 체크 (역할, 권한 객체, 범위 확인)
 
-2. validateMaxRoles
+2. **check_budget_permission**
 
-   - ZEA_SETTING에서 MAX_ROLES_PER_USER 조회
-   - 현재 사용자의 활성 역할 수 확인
-   - 초과 시 에러 발생
-   - 에러 메시지: "사용자당 최대 [N]개의 역할만 보유할 수 있습니다"
+   - 입력: employee_id, perm_object_code, perm_action_code
+   - 출력: is_authorized, auth_details
+   - 기능: 권한 객체 액션 체크
 
-3. validateRoleExists
+3. **check_sod_violation**
 
-   - 역할 존재 확인
-   - 에러 메시지: "존재하지 않는 역할입니다"
+   - 입력: employee_id, new_role_id
+   - 출력: has_conflict, conflicts
+   - 기능: SOD 위배 체크
 
-4. setGrantedInfo
+4. **check_scope_access**
+   - 입력: employee_id, scope_type, scope_value
+   - 출력: has_access, scope_details
+   - 기능: 범위 기반 권한 체크
 
-   - granted_by = sy-uname
-   - granted_at = sy-datum + sy-uzeit
+### 예산 권한 객체 시드 데이터
 
-5. setEmergencyExpiry
+| 객체 코드     | 객체명    | 도메인 | 객체 타입     | 설명                     |
+| ------------- | --------- | ------ | ------------- | ------------------------ |
+| BUD_PLANNING  | 예산 편성 | BUD    | TRANSACTIONAL | 연간 예산 편성 및 수정   |
+| BUD_EXECUTION | 예산 집행 | BUD    | TRANSACTIONAL | 예산 집행 및 변경        |
+| BUD_TRANSFER  | 예산 이체 | BUD    | TRANSACTIONAL | 예산 과목 간 이체        |
+| BUD_APPROVAL  | 예산 승인 | BUD    | APPROVAL      | 예산 편성/집행 승인      |
+| BUD_REPORT    | 예산 보고 | BUD    | REPORTING     | 예산 보고서 조회 및 출력 |
+| BUD_FORECAST  | 예산 예측 | BUD    | REPORTING     | 예산 예측 및 분석        |
+| BUD_CLOSE     | 예산 마감 | BUD    | TRANSACTIONAL | 회계 기간 예산 마감      |
+| BUD_ROLLOVER  | 예산 이월 | BUD    | TRANSACTIONAL | 차기 연도 예산 이월      |
+| BUD_ADMIN     | 예산 관리 | BUD    | MASTER_DATA   | 예산 마스터 데이터 관리  |
+| BUD_AUDIT     | 예산 감사 | BUD    | AUDITING      | 예산 감사 추적 조회      |
 
-   - is_emergency_grant = true이면
-   - ZEA_SETTING에서 EMERGENCY_ACCESS_MAX_HOURS 조회
-   - auto_revoke_at = granted_at + N시간
+### 예산 권한 액션 매핑
 
-6. checkSODWarning
+각 권한 객체별 액션:
 
-   - SOD 매트릭스 조회
-   - WARNING 위반 시 approval_status = PENDING 설정
-
-7. approve (Action)
-
-   - approval_status = APPROVED
-   - approved_by = sy-uname
-   - approved_at = sy-datum + sy-uzeit
-   - 감사 로그 기록
-
-8. reject (Action)
-   - approval_status = REJECTED
-   - approved_by = sy-uname
-   - approved_at = sy-datum + sy-uzeit
-   - 감사 로그 기록
+- CREATE, READ, UPDATE, DELETE (기본 CRUD)
+- APPROVE, REJECT (승인 관련)
+- EXECUTE (실행)
+- EXPORT, PRINT (출력)
+- ANALYZE (분석)
 
 ## UI Annotations 설계
 
@@ -1004,27 +1317,11 @@ annotate view ZC_EAAUTHROLE with
   RoleNameKo;
 
   @UI: {
-    identification: [{ position: 30 }]
-  }
-  @EndUserText.label: '역할명 (영문)'
-  RoleNameEn;
-
-  @UI: {
-    identification: [{ position: 40 }]
-  }
-  @EndUserText.label: '설명'
-  RoleDesc;
-
-  @UI: {
     lineItem: [{ position: 30, importance: #MEDIUM }],
     identification: [{ position: 50 }],
     selectionField: [{ position: 20 }]
   }
   @EndUserText.label: '역할 타입'
-  @Consumption.valueHelpDefinition: [{
-    entity: { name: 'ZI_EACODE', element: 'CodeId' },
-    additionalBinding: [{ localElement: 'RoleTypeCodeId', element: 'CodeId', usage: #FILTER_AND_RESULT }]
-  }]
   RoleTypeCodeId;
 
   @UI: {
@@ -1033,100 +1330,15 @@ annotate view ZC_EAAUTHROLE with
     selectionField: [{ position: 30 }]
   }
   @EndUserText.label: 'SOD 그룹'
-  @Consumption.valueHelpDefinition: [{
-    entity: { name: 'ZI_EACODE', element: 'CodeId' },
-    additionalBinding: [{ localElement: 'SodGroupCodeId', element: 'CodeId', usage: #FILTER_AND_RESULT }]
-  }]
   SodGroupCodeId;
 
   @UI: {
-    identification: [{ position: 70 }]
-  }
-  @EndUserText.label: '도메인 범위'
-  @Consumption.valueHelpDefinition: [{
-    entity: { name: 'ZI_EACODE', element: 'CodeId' }
-  }]
-  DomainScopeCodeId;
-
-  @UI: {
-    identification: [{ position: 80 }]
-  }
-  @EndUserText.label: '조직 범위'
-  @Consumption.valueHelpDefinition: [{
-    entity: { name: 'ZI_EACODE', element: 'CodeId' }
-  }]
-  OrgScopeCodeId;
-
-  @UI: {
-    identification: [{ position: 90 }]
-  }
-  @EndUserText.label: '부모 역할'
-  @Consumption.valueHelpDefinition: [{
-    entity: { name: 'ZC_EAAUTHROLE', element: 'RoleId' }
-  }]
-  ParentRoleId;
-
-  @UI: {
-    lineItem: [{ position: 50, importance: #LOW }]
-  }
-  @EndUserText.label: '역할 레벨'
-  RoleLevel;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'SecuritySettings', position: 10 }]
-  }
-  @EndUserText.label: '최대 세션 시간'
-  MaxSessionHours;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'SecuritySettings', position: 20 }]
-  }
-  @EndUserText.label: 'MFA 필수'
-  RequireMfa;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'SecuritySettings', position: 30 }]
-  }
-  @EndUserText.label: 'IP 제한'
-  IpRestrictions;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'SecuritySettings', position: 40 }]
-  }
-  @EndUserText.label: '시간 제한'
-  TimeRestrictions;
-
-  @UI: {
-    lineItem: [{ position: 60, importance: #HIGH }],
+    lineItem: [{ position: 50, importance: #HIGH }],
     identification: [{ position: 100 }],
     selectionField: [{ position: 40 }]
   }
   @EndUserText.label: '활성화'
   IsActive;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'AdminInfo', position: 10 }]
-  }
-  @EndUserText.label: '생성자'
-  CreatedBy;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'AdminInfo', position: 20 }]
-  }
-  @EndUserText.label: '생성일시'
-  CreatedAt;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'AdminInfo', position: 30 }]
-  }
-  @EndUserText.label: '변경자'
-  LastChangedBy;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'AdminInfo', position: 40 }]
-  }
-  @EndUserText.label: '변경일시'
-  LastChangedAt;
 }
 ```
 
@@ -1138,10 +1350,11 @@ annotate view ZC_EAAUTHROLE with
   headerInfo: {
     typeName: '사용자 역할 할당',
     typeNamePlural: '사용자 역할 할당 목록',
-    title: { type: #STANDARD, value: 'UserId' }
+    title: { type: #STANDARD, value: 'EmployeeName' },
+    description: { value: 'RoleName' }
   },
   presentationVariant: [{
-    sortOrder: [{ by: 'GrantedAt', direction: #DESC }],
+    sortOrder: [{ by: 'AssignedDate', direction: #DESC }],
     visualizations: [{type: #AS_LINEITEM}]
   }]
 }
@@ -1149,19 +1362,27 @@ annotate view ZC_EAAUTHUSERROLE with
 {
   @UI.facet: [
     {
-      id: 'BasicInfo',
+      id: 'GeneralInfo',
       purpose: #STANDARD,
       type: #IDENTIFICATION_REFERENCE,
       label: '기본 정보',
       position: 10
     },
     {
-      id: 'ScopeRestrictions',
+      id: 'SODWarning',
       purpose: #STANDARD,
       type: #FIELDGROUP_REFERENCE,
-      targetQualifier: 'ScopeRestrictions',
-      label: '범위 제한',
+      targetQualifier: 'SODWarning',
+      label: 'SOD 검증 결과',
       position: 20
+    },
+    {
+      id: 'ScopeInfo',
+      purpose: #STANDARD,
+      type: #LINEITEM_REFERENCE,
+      targetElement: '_Scopes',
+      label: '범위 제약',
+      position: 30
     },
     {
       id: 'ApprovalInfo',
@@ -1169,7 +1390,7 @@ annotate view ZC_EAAUTHUSERROLE with
       type: #FIELDGROUP_REFERENCE,
       targetQualifier: 'ApprovalInfo',
       label: '승인 정보',
-      position: 30
+      position: 40
     }
   ]
 
@@ -1181,8 +1402,8 @@ annotate view ZC_EAAUTHUSERROLE with
     identification: [{ position: 10 }],
     selectionField: [{ position: 10 }]
   }
-  @EndUserText.label: '사용자 ID'
-  UserId;
+  @EndUserText.label: '직원'
+  EmployeeId;
 
   @UI: {
     lineItem: [{ position: 20, importance: #HIGH }],
@@ -1190,72 +1411,31 @@ annotate view ZC_EAAUTHUSERROLE with
     selectionField: [{ position: 20 }]
   }
   @EndUserText.label: '역할'
-  @Consumption.valueHelpDefinition: [{
-    entity: { name: 'ZC_EAAUTHROLE', element: 'RoleId' }
-  }]
   RoleId;
-
-  @UI: {
-    identification: [{ position: 30 }]
-  }
-  @EndUserText.label: '할당 사유'
-  AssignmentReason;
 
   @UI: {
     lineItem: [{ position: 30, importance: #MEDIUM }]
   }
-  @EndUserText.label: '할당 시간'
-  GrantedAt;
-
-  @UI: {
-    identification: [{ position: 40 }]
-  }
-  @EndUserText.label: '만료 시간'
-  ExpiresAt;
-
-  @UI: {
-    fieldGroup: [{ qualifier: 'ScopeRestrictions', position: 10 }]
-  }
-  @EndUserText.label: '범위 제한'
-  ScopeRestrictions;
+  @EndUserText.label: '할당 날짜'
+  AssignedDate;
 
   @UI: {
     lineItem: [{ position: 40, importance: #HIGH }],
-    identification: [{ position: 50 }]
-  }
-  @EndUserText.label: '긴급 권한'
-  IsEmergencyGrant;
-
-  @UI: {
-    lineItem: [{ position: 50, importance: #HIGH }],
     identification: [{ position: 60 }],
     selectionField: [{ position: 30 }]
   }
   @EndUserText.label: '승인 상태'
-  @Consumption.valueHelpDefinition: [{
-    entity: { name: 'ZI_EACODE', element: 'CodeId' }
-  }]
-  ApprovalStatusCodeId;
+  ApprovalStatus;
 
   @UI: {
-    fieldGroup: [{ qualifier: 'ApprovalInfo', position: 10 }]
+    lineItem: [{ position: 50, importance: #HIGH, criticality: 'SODCriticality' }],
+    fieldGroup: [{ qualifier: 'SODWarning', position: 10, criticality: 'SODCriticality' }]
   }
-  @EndUserText.label: '승인자'
-  ApprovedBy;
+  @EndUserText.label: 'SOD 검증'
+  SODConflictMessage;
 
-  @UI: {
-    fieldGroup: [{ qualifier: 'ApprovalInfo', position: 20 }]
-  }
-  @EndUserText.label: '승인 시간'
-  ApprovedAt;
-
-  @UI: {
-    lineItem: [{ position: 60, importance: #HIGH }],
-    identification: [{ position: 70 }],
-    selectionField: [{ position: 40 }]
-  }
-  @EndUserText.label: '활성화'
-  IsActive;
+  @UI.hidden: true
+  SODCriticality;
 }
 ```
 
@@ -1270,10 +1450,24 @@ define service ZUI_EAAUTH_O4 {
   expose ZC_EAAUTHPERMOBJECT as PermissionObject;
   expose ZC_EAAUTHPERMACTION as PermissionAction;
   expose ZC_EAAUTHUSERROLE as UserRole;
+  expose ZC_EAAUTHUSERSCOPE as UserScope;
   expose ZC_EAAUTHROLEPERM as RolePermission;
   expose ZC_EAAUTHSODMATRIX as SODMatrix;
   expose ZC_EAAUTHAUDITLOG as AuditLog;
+
+  // Value Help Views
+  expose ZC_EAAUTHROLE_VH as RoleVH;
+  expose ZC_EAAUTHPERMOBJECT_VH as PermObjectVH;
+  expose ZC_EAAUTHPERMACTION_VH as PermActionVH;
+
+  // 공통코드
   expose ZC_EACODE as Code;
+  expose ZC_EACODE_VH as CodeVH;
+
+  // 조직 모듈 (참조)
+  expose ZC_ORGEMPLOYEE_VH as EmployeeVH;
+  expose ZC_ORGCOMPANY_VH as CompanyVH;
+  expose ZC_ORGDEPARTMENT_VH as DepartmentVH;
 }
 ```
 
@@ -1283,387 +1477,104 @@ define service ZUI_EAAUTH_O4 {
 - 타입: OData V4 - UI
 - Service Definition: ZUI_EAAUTH_O4
 
-## 에러 처리
-
-### 에러 메시지 클래스
-
-메시지 클래스: ZEA_AUTH
-
-주요 메시지:
-
-| 메시지 번호 | 메시지 텍스트                                            | 타입 |
-| ----------- | -------------------------------------------------------- | ---- |
-| 001         | 역할 코드가 이미 존재합니다                              | E    |
-| 002         | 시스템 역할은 수정할 수 없습니다                         | E    |
-| 003         | 역할 계층은 최대 5단계까지 가능합니다                    | E    |
-| 004         | 순환 참조가 발생합니다                                   | E    |
-| 005         | 유효하지 않은 코드입니다                                 | E    |
-| 006         | 직무 분리 원칙 위반: &1과 &2는 동시에 보유할 수 없습니다 | E    |
-| 007         | 사용자당 최대 &1개의 역할만 보유할 수 있습니다           | E    |
-| 008         | 존재하지 않는 역할입니다                                 | E    |
-| 009         | 객체 코드가 이미 존재합니다                              | E    |
-| 010         | 작업 코드가 이미 존재합니다                              | E    |
-
-### 에러 보고 패턴
-
-```abap
-" Validation 에러 보고
-APPEND VALUE #( %tky = <entity>-%tky ) TO failed-role.
-APPEND VALUE #(
-  %tky = <entity>-%tky
-  %msg = new_message_with_text(
-    severity = if_abap_behv_message=>severity-error
-    text = '한글 에러 메시지'
-  )
-  %element-role_code = if_abap_behv=>mk-on
-) TO reported-role.
-```
-
 ## 성능 최적화
 
-### 인덱스 전략
+### 데이터베이스 인덱스
 
-1. ZEA_AUTH_ROLE
+1. **ZEA_AUTH_USER_ROLE**
 
-   - role_code (유니크 인덱스)
-   - (role_type_code_id, is_active) 복합 인덱스
-   - (sod_group_code_id, is_active) 복합 인덱스
+   ```sql
+   CREATE INDEX zea_auth_user_role~idx1 ON zea_auth_user_role
+     ( employee_id, approval_status, status );
+   CREATE INDEX zea_auth_user_role~idx2 ON zea_auth_user_role
+     ( role_id, status );
+   CREATE INDEX zea_auth_user_role~idx3 ON zea_auth_user_role
+     ( valid_from, valid_to, status );
+   ```
 
-2. ZEA_AUTH_USER_ROLE
+2. **ZEA_AUTH_USER_SCOPE**
 
-   - (user_id, is_active) 복합 인덱스
-   - (role_id, is_active) 복합 인덱스
-   - expires_at (인덱스)
+   ```sql
+   CREATE INDEX zea_auth_user_scope~idx1 ON zea_auth_user_scope
+     ( assignment_id, scope_type, is_active );
+   CREATE INDEX zea_auth_user_scope~idx2 ON zea_auth_user_scope
+     ( company_id, is_active );
+   CREATE INDEX zea_auth_user_scope~idx3 ON zea_auth_user_scope
+     ( department_id, is_active );
+   ```
 
-3. ZEA_AUTH_AUDIT_LOG
-   - (change_type_code_id, created_at) 복합 인덱스
-   - (target_type_code_id, target_id) 복합 인덱스
-   - created_at (인덱스)
+3. **ZEA_AUTH_ROLE_PERM**
 
-### 캐싱 전략
+   ```sql
+   CREATE INDEX zea_auth_role_perm~idx1 ON zea_auth_role_perm
+     ( role_id, is_active );
+   CREATE INDEX zea_auth_role_perm~idx2 ON zea_auth_role_perm
+     ( object_id, action_id, is_active );
+   ```
 
-- 공통코드는 애플리케이션 레벨에서 캐싱
-- 역할 정보는 세션 레벨에서 캐싱
-- SOD 매트릭스는 애플리케이션 레벨에서 캐싱
+4. **ZEA_AUTH_SOD_MATRIX**
 
-## 보안 설계
+   ```sql
+   CREATE INDEX zea_auth_sod_matrix~idx1 ON zea_auth_sod_matrix
+     ( role1_id, is_active );
+   CREATE INDEX zea_auth_sod_matrix~idx2 ON zea_auth_sod_matrix
+     ( role2_id, is_active );
+   ```
 
-### Authorization Object
+5. **ZEA_AUTH_AUDIT_LOG**
+   ```sql
+   CREATE INDEX zea_auth_audit_log~idx1 ON zea_auth_audit_log
+     ( changed_by, created_at DESC );
+   CREATE INDEX zea_auth_audit_log~idx2 ON zea_auth_audit_log
+     ( change_type_code_id, created_at DESC );
+   CREATE INDEX zea_auth_audit_log~idx3 ON zea_auth_audit_log
+     ( target_type_code_id, target_id );
+   ```
 
-- ZEA_AUTH: 권한 모듈 접근 제어
-  - ACTVT: 활동 (01=생성, 02=변경, 03=표시, 06=삭제)
-  - AUTH_ROLE: 역할 코드
-  - AUTH_DOMAIN: 도메인
+## 보안 설계 (DCL)
 
-### Access Control
+### ZI_EAAUTHUSERROLE DCL
 
-모든 CDS View에 Access Control 적용:
-
-```cds
-@AccessControl.authorizationCheck: #CHECK
+```abap
+@EndUserText.label: '사용자 역할 할당 접근 제어'
 @MappingRole: true
-define role ZEA_AUTH_ROLE {
-  grant select on ZC_EAAUTHROLE
-    where ( IsActive = 'X' );
+define role ZI_EAAUTHUSERROLE {
+  grant select on ZI_EAAUTHUSERROLE
+    where ( EmployeeId = aspect pfcg_auth( ZEA_AUTH, ACTVT = '03', AUTH_ROLE = 'ALL' ) )
+       or ( EmployeeId = $session.user_employee_id );
 }
 ```
 
----
+## 개선사항 요약
 
-작성일: 2025-01-22
-작성자: Kiro AI Assistant
-버전: 1.0.0
+본 설계 문서는 다음 개선사항을 통합하였습니다:
 
-## 도메인 및 데이터 엘리먼트 설계
+### 데이터베이스 레벨
 
-### 생성 패턴
+1. **user_id → employee_id**: CHAR(12) → UUID, 조직 모듈 완전 통합
+2. **ZEA_AUTH_USER_SCOPE 신규 테이블**: 범위 제약 구조화
+3. **외래키 강화**: 조직 모듈 엔티티 참조 (Employee, Company, Department)
 
-도메인과 데이터 엘리먼트는 abapGit XML 형식으로 생성합니다.
+### CDS View 레벨
 
-#### 도메인 XML 패턴 (\*.doma.xml)
+4. **Value Help Views 추가**: 역할, 권한 객체, 작업 검색 지원
+5. **조직 정보 노출**: 직원명, 회사명, 부서명 자동 표시
+6. **Composition 추가**: UserRole → UserScope 부모-자식 관계
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<abapGit version="v1.0.0" serializer="LCL_OBJECT_DOMA" serializer_version="v1.0.0">
- <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
-  <asx:values>
-   <DD01V>
-    <DOMNAME>ZE_AUTH_ROLE_CODE</DOMNAME>
-    <DDLANGUAGE>E</DDLANGUAGE>
-    <DATATYPE>CHAR</DATATYPE>
-    <LENG>000020</LENG>
-    <OUTPUTLEN>000020</OUTPUTLEN>
-    <DDTEXT>역할 코드</DDTEXT>
-    <DOMMASTER>E</DOMMASTER>
-   </DD01V>
-  </asx:values>
- </asx:abap>
-</abapGit>
-```
+### Behavior 레벨
 
-#### 데이터 엘리먼트 XML 패턴 (\*.dtel.xml)
+7. **Early Numbering**: UUID 자동 생성 전략 명시
+8. **Side Effects**: 실시간 UI 업데이트 (SOD 검증, 승인/반려)
+9. **조직 모듈 검증**: 직원 존재, 활성 상태, 퇴사자 차단
+10. **범위 제약 검증**: scope_type별 필수 필드 체크
 
-```xml
-<?xml version="1.0" encoding="utf-8"?>
-<abapGit version="v1.0.0" serializer="LCL_OBJECT_DTEL" serializer_version="v1.0.0">
- <asx:abap xmlns:asx="http://www.sap.com/abapxml" version="1.0">
-  <asx:values>
-   <DD04V>
-    <ROLLNAME>ZE_AUTH_ROLE_CODE</ROLLNAME>
-    <DDLANGUAGE>E</DDLANGUAGE>
-    <DOMNAME>ZE_AUTH_ROLE_CODE</DOMNAME>
-    <HEADLEN>55</HEADLEN>
-    <SCRLEN1>10</SCRLEN1>
-    <SCRLEN2>20</SCRLEN2>
-    <SCRLEN3>40</SCRLEN3>
-    <DDTEXT>역할 코드</DDTEXT>
-    <REPTEXT>역할 코드</REPTEXT>
-    <SCRTEXT_S>역할코드</SCRTEXT_S>
-    <SCRTEXT_M>역할 코드</SCRTEXT_M>
-    <SCRTEXT_L>역할 코드</SCRTEXT_L>
-    <DTELMASTER>E</DTELMASTER>
-    <REFKIND>D</REFKIND>
-    <ABAP_LANGUAGE_VERSION>5</ABAP_LANGUAGE_VERSION>
-   </DD04V>
-  </asx:values>
- </asx:abap>
-</abapGit>
-```
+### 통합 레벨
 
-### 도메인 정의
-
-| 도메인명              | 데이터 타입 | 길이 | 설명                   |
-| --------------------- | ----------- | ---- | ---------------------- |
-| ZE_AUTH_ROLE_CODE     | CHAR        | 20   | 역할 코드              |
-| ZE_AUTH_ROLE_NAME     | CHAR        | 100  | 역할명                 |
-| ZE_AUTH_ROLE_DESC     | CHAR        | 255  | 역할 설명              |
-| ZE_AUTH_ROLE_LEVEL    | INT1        | -    | 역할 레벨 (1-5)        |
-| ZE_AUTH_ROLE_PATH     | CHAR        | 500  | 역할 경로              |
-| ZE_AUTH_SESSION_HOURS | INT2        | -    | 세션 시간 (시간)       |
-| ZE_AUTH_RESTRICTIONS  | CHAR        | 1000 | 제한 사항 (JSON)       |
-| ZE_AUTH_OBJECT_CODE   | CHAR        | 50   | 객체 코드              |
-| ZE_AUTH_OBJECT_NAME   | CHAR        | 100  | 객체명                 |
-| ZE_AUTH_OBJECT_DESC   | CHAR        | 255  | 객체 설명              |
-| ZE_AUTH_OBJECT_LEVEL  | INT1        | -    | 객체 레벨              |
-| ZE_AUTH_OBJECT_PATH   | CHAR        | 500  | 객체 경로              |
-| ZE_AUTH_MODULE_NAME   | CHAR        | 20   | 모듈명                 |
-| ZE_AUTH_ACTION_CODE   | CHAR        | 20   | 작업 코드              |
-| ZE_AUTH_ACTION_NAME   | CHAR        | 50   | 작업명                 |
-| ZE_AUTH_ACTION_DESC   | CHAR        | 255  | 작업 설명              |
-| ZE_AUTH_RATE_LIMIT    | INT4        | -    | 레이트 리미트 (시간당) |
-| ZE_AUTH_MAX_RECORDS   | INT4        | -    | 최대 레코드 수         |
-| ZE_AUTH_USER_ID       | CHAR        | 12   | 사용자 ID              |
-| ZE_AUTH_REASON        | CHAR        | 255  | 사유                   |
-| ZE_AUTH_SCOPE_RESTR   | CHAR        | 2000 | 범위 제한 (JSON)       |
-| ZE_AUTH_PERM_COND     | CHAR        | 2000 | 권한 조건 (JSON)       |
-| ZE_AUTH_VIOLATION     | CHAR        | 255  | 위반 사유              |
-| ZE_AUTH_JUSTIFICATION | CHAR        | 500  | 업무 정당성            |
-| ZE_AUTH_DURATION      | INT4        | -    | 기간 (초)              |
-| ZE_AUTH_LOG_DATA      | CHAR        | 5000 | 로그 데이터 (JSON)     |
-
-### 데이터 엘리먼트 정의
-
-| 데이터 엘리먼트         | 도메인                | 필드 레이블 (한글) | 필드 레이블 (영문)     |
-| ----------------------- | --------------------- | ------------------ | ---------------------- |
-| ZE_AUTH_ROLE_CODE       | ZE_AUTH_ROLE_CODE     | 역할 코드          | Role Code              |
-| ZE_AUTH_ROLE_NAME_KO    | ZE_AUTH_ROLE_NAME     | 역할명 (한글)      | Role Name (Korean)     |
-| ZE_AUTH_ROLE_NAME_EN    | ZE_AUTH_ROLE_NAME     | 역할명 (영문)      | Role Name (English)    |
-| ZE_AUTH_ROLE_DESC       | ZE_AUTH_ROLE_DESC     | 역할 설명          | Role Description       |
-| ZE_AUTH_ROLE_LEVEL      | ZE_AUTH_ROLE_LEVEL    | 역할 레벨          | Role Level             |
-| ZE_AUTH_ROLE_PATH       | ZE_AUTH_ROLE_PATH     | 역할 경로          | Role Path              |
-| ZE_AUTH_SESSION_HOURS   | ZE_AUTH_SESSION_HOURS | 최대 세션 시간     | Max Session Hours      |
-| ZE_AUTH_IP_RESTR        | ZE_AUTH_RESTRICTIONS  | IP 제한            | IP Restrictions        |
-| ZE_AUTH_TIME_RESTR      | ZE_AUTH_RESTRICTIONS  | 시간 제한          | Time Restrictions      |
-| ZE_AUTH_OBJECT_CODE     | ZE_AUTH_OBJECT_CODE   | 객체 코드          | Object Code            |
-| ZE_AUTH_OBJECT_NAME_KO  | ZE_AUTH_OBJECT_NAME   | 객체명 (한글)      | Object Name (Korean)   |
-| ZE_AUTH_OBJECT_NAME_EN  | ZE_AUTH_OBJECT_NAME   | 객체명 (영문)      | Object Name (English)  |
-| ZE_AUTH_OBJECT_DESC     | ZE_AUTH_OBJECT_DESC   | 객체 설명          | Object Description     |
-| ZE_AUTH_OBJECT_LEVEL    | ZE_AUTH_OBJECT_LEVEL  | 객체 레벨          | Object Level           |
-| ZE_AUTH_OBJECT_PATH     | ZE_AUTH_OBJECT_PATH   | 객체 경로          | Object Path            |
-| ZE_AUTH_MODULE_NAME     | ZE_AUTH_MODULE_NAME   | 모듈명             | Module Name            |
-| ZE_AUTH_ACTION_CODE     | ZE_AUTH_ACTION_CODE   | 작업 코드          | Action Code            |
-| ZE_AUTH_ACTION_NAME_KO  | ZE_AUTH_ACTION_NAME   | 작업명 (한글)      | Action Name (Korean)   |
-| ZE_AUTH_ACTION_NAME_EN  | ZE_AUTH_ACTION_NAME   | 작업명 (영문)      | Action Name (English)  |
-| ZE_AUTH_ACTION_DESC     | ZE_AUTH_ACTION_DESC   | 작업 설명          | Action Description     |
-| ZE_AUTH_RATE_LIMIT      | ZE_AUTH_RATE_LIMIT    | 레이트 리미트      | Rate Limit             |
-| ZE_AUTH_MAX_RECORDS     | ZE_AUTH_MAX_RECORDS   | 최대 레코드 수     | Max Records            |
-| ZE_AUTH_USER_ID         | ZE_AUTH_USER_ID       | 사용자 ID          | User ID                |
-| ZE_AUTH_ASSIGN_REASON   | ZE_AUTH_REASON        | 할당 사유          | Assignment Reason      |
-| ZE_AUTH_SCOPE_RESTR     | ZE_AUTH_SCOPE_RESTR   | 범위 제한          | Scope Restrictions     |
-| ZE_AUTH_PERM_COND       | ZE_AUTH_PERM_COND     | 권한 조건          | Permission Conditions  |
-| ZE_AUTH_VIOLATION       | ZE_AUTH_VIOLATION     | 위반 사유          | Violation Reason       |
-| ZE_AUTH_JUSTIFICATION   | ZE_AUTH_JUSTIFICATION | 업무 정당성        | Business Justification |
-| ZE_AUTH_DURATION        | ZE_AUTH_DURATION      | 기간               | Duration               |
-| ZE_AUTH_OLD_DATA        | ZE_AUTH_LOG_DATA      | 변경 전 데이터     | Old Data               |
-| ZE_AUTH_NEW_DATA        | ZE_AUTH_LOG_DATA      | 변경 후 데이터     | New Data               |
-| ZE_AUTH_CHANGE_REASON   | ZE_AUTH_REASON        | 변경 사유          | Change Reason          |
-| ZE_AUTH_APPROVAL_REASON | ZE_AUTH_REASON        | 승인 사유          | Approval Reason        |
-
-### 테이블 필드 매핑
-
-#### ZEA_AUTH_ROLE
-
-| 필드명                | 데이터 엘리먼트               | 키  | Not Null |
-| --------------------- | ----------------------------- | --- | -------- |
-| client                | mandt                         | X   | X        |
-| role_id               | sysuuid_x16                   | X   | X        |
-| role_code             | ze_auth_role_code             |     | X        |
-| role_name_ko          | ze_auth_role_name_ko          |     | X        |
-| role_name_en          | ze_auth_role_name_en          |     |          |
-| role_desc             | ze_auth_role_desc             |     |          |
-| role_type_code_id     | sysuuid_x16                   |     | X        |
-| sod_group_code_id     | sysuuid_x16                   |     | X        |
-| domain_scope_code_id  | sysuuid_x16                   |     | X        |
-| org_scope_code_id     | sysuuid_x16                   |     | X        |
-| parent_role_id        | sysuuid_x16                   |     |          |
-| role_level            | ze_auth_role_level            |     | X        |
-| role_path             | ze_auth_role_path             |     |          |
-| max_session_hours     | ze_auth_session_hours         |     |          |
-| require_mfa           | ze_flag                       |     |          |
-| ip_restrictions       | ze_auth_ip_restr              |     |          |
-| time_restrictions     | ze_auth_time_restr            |     |          |
-| is_system_role        | ze_flag                       |     |          |
-| is_active             | ze_status                     |     | X        |
-| created_by            | abp_creation_user             |     |          |
-| created_at            | abp_creation_tstmpl           |     |          |
-| last_changed_by       | abp_lastchange_user           |     |          |
-| last_changed_at       | abp_lastchange_tstmpl         |     |          |
-| local_last_changed_at | abp_locinst_lastchange_tstmpl |     |          |
-
-#### ZEA_AUTH_PERM_OBJECT
-
-| 필드명                 | 데이터 엘리먼트               | 키  | Not Null |
-| ---------------------- | ----------------------------- | --- | -------- |
-| client                 | mandt                         | X   | X        |
-| object_id              | sysuuid_x16                   | X   | X        |
-| object_code            | ze_auth_object_code           |     | X        |
-| object_name_ko         | ze_auth_object_name_ko        |     | X        |
-| object_name_en         | ze_auth_object_name_en        |     |          |
-| object_desc            | ze_auth_object_desc           |     |          |
-| domain_code_id         | sysuuid_x16                   |     | X        |
-| object_type_code_id    | sysuuid_x16                   |     | X        |
-| module_name            | ze_auth_module_name           |     |          |
-| security_class_code_id | sysuuid_x16                   |     |          |
-| pii_level_code_id      | sysuuid_x16                   |     |          |
-| parent_object_id       | sysuuid_x16                   |     |          |
-| object_level           | ze_auth_object_level          |     |          |
-| object_path            | ze_auth_object_path           |     |          |
-| is_active              | ze_status                     |     | X        |
-| created_by             | abp_creation_user             |     |          |
-| created_at             | abp_creation_tstmpl           |     |          |
-| last_changed_by        | abp_lastchange_user           |     |          |
-| last_changed_at        | abp_lastchange_tstmpl         |     |          |
-| local_last_changed_at  | abp_locinst_lastchange_tstmpl |     |          |
-
-#### ZEA_AUTH_PERM_ACTION
-
-| 필드명                | 데이터 엘리먼트               | 키  | Not Null |
-| --------------------- | ----------------------------- | --- | -------- |
-| client                | mandt                         | X   | X        |
-| action_id             | sysuuid_x16                   | X   | X        |
-| object_id             | sysuuid_x16                   |     | X        |
-| action_code           | ze_auth_action_code           |     | X        |
-| action_name_ko        | ze_auth_action_name_ko        |     | X        |
-| action_name_en        | ze_auth_action_name_en        |     |          |
-| action_desc           | ze_auth_action_desc           |     |          |
-| action_type_code_id   | sysuuid_x16                   |     | X        |
-| risk_level_code_id    | sysuuid_x16                   |     | X        |
-| rate_limit_per_hour   | ze_auth_rate_limit            |     |          |
-| requires_approval     | ze_flag                       |     |          |
-| requires_mfa          | ze_flag                       |     |          |
-| audit_level_code_id   | sysuuid_x16                   |     |          |
-| is_active             | ze_status                     |     | X        |
-| created_by            | abp_creation_user             |     |          |
-| created_at            | abp_creation_tstmpl           |     |          |
-| local_last_changed_at | abp_locinst_lastchange_tstmpl |     |          |
-
-#### ZEA_AUTH_USER_ROLE
-
-| 필드명                  | 데이터 엘리먼트               | 키  | Not Null |
-| ----------------------- | ----------------------------- | --- | -------- |
-| client                  | mandt                         | X   | X        |
-| assignment_id           | sysuuid_x16                   | X   | X        |
-| user_id                 | ze_auth_user_id               |     | X        |
-| role_id                 | sysuuid_x16                   |     | X        |
-| granted_by              | abp_creation_user             |     |          |
-| granted_at              | abp_creation_tstmpl           |     |          |
-| assignment_reason       | ze_auth_assign_reason         |     | X        |
-| expires_at              | abp_creation_tstmpl           |     |          |
-| scope_restrictions      | ze_auth_scope_restr           |     |          |
-| is_active               | ze_status                     |     | X        |
-| is_emergency_grant      | ze_flag                       |     |          |
-| auto_revoke_at          | abp_creation_tstmpl           |     |          |
-| approval_status_code_id | sysuuid_x16                   |     |          |
-| approved_by             | abp_creation_user             |     |          |
-| approved_at             | abp_creation_tstmpl           |     |          |
-| created_by              | abp_creation_user             |     |          |
-| created_at              | abp_creation_tstmpl           |     |          |
-| last_changed_by         | abp_lastchange_user           |     |          |
-| last_changed_at         | abp_lastchange_tstmpl         |     |          |
-| local_last_changed_at   | abp_locinst_lastchange_tstmpl |     |          |
-
-#### ZEA_AUTH_ROLE_PERM
-
-| 필드명                | 데이터 엘리먼트               | 키  | Not Null |
-| --------------------- | ----------------------------- | --- | -------- |
-| client                | mandt                         | X   | X        |
-| mapping_id            | sysuuid_x16                   | X   | X        |
-| role_id               | sysuuid_x16                   |     | X        |
-| object_id             | sysuuid_x16                   |     | X        |
-| action_id             | sysuuid_x16                   |     | X        |
-| permission_conditions | ze_auth_perm_cond             |     |          |
-| rate_limit_override   | ze_auth_rate_limit            |     |          |
-| max_records_per_query | ze_auth_max_records           |     |          |
-| inherited_from_parent | ze_flag                       |     |          |
-| can_delegate          | ze_flag                       |     |          |
-| is_active             | ze_status                     |     | X        |
-| created_by            | abp_creation_user             |     |          |
-| created_at            | abp_creation_tstmpl           |     |          |
-| local_last_changed_at | abp_locinst_lastchange_tstmpl |     |          |
-
-#### ZEA_AUTH_SOD_MATRIX
-
-| 필드명                 | 데이터 엘리먼트               | 키  | Not Null |
-| ---------------------- | ----------------------------- | --- | -------- |
-| client                 | mandt                         | X   | X        |
-| sod_rule_id            | sysuuid_x16                   | X   | X        |
-| role1_id               | sysuuid_x16                   |     | X        |
-| role2_id               | sysuuid_x16                   |     | X        |
-| sod_type_code_id       | sysuuid_x16                   |     | X        |
-| violation_reason       | ze_auth_violation             |     | X        |
-| business_justification | ze_auth_justification         |     |          |
-| auto_block             | ze_flag                       |     |          |
-| require_approval       | ze_flag                       |     |          |
-| max_override_duration  | ze_auth_duration              |     |          |
-| emergency_override     | ze_flag                       |     |          |
-| is_active              | ze_status                     |     | X        |
-| created_by             | abp_creation_user             |     |          |
-| created_at             | abp_creation_tstmpl           |     |          |
-| last_changed_by        | abp_lastchange_user           |     |          |
-| last_changed_at        | abp_lastchange_tstmpl         |     |          |
-| local_last_changed_at  | abp_locinst_lastchange_tstmpl |     |          |
-
-#### ZEA_AUTH_AUDIT_LOG
-
-| 필드명                 | 데이터 엘리먼트         | 키  | Not Null |
-| ---------------------- | ----------------------- | --- | -------- |
-| client                 | mandt                   | X   | X        |
-| log_id                 | sysuuid_x16             | X   | X        |
-| change_type_code_id    | sysuuid_x16             |     | X        |
-| target_type_code_id    | sysuuid_x16             |     | X        |
-| target_id              | sysuuid_x16             |     | X        |
-| old_data               | ze_auth_old_data        |     |          |
-| new_data               | ze_auth_new_data        |     |          |
-| changed_by             | abp_creation_user       |     | X        |
-| change_reason          | ze_auth_change_reason   |     | X        |
-| business_justification | ze_auth_justification   |     |          |
-| approved_by            | abp_creation_user       |     |          |
-| approved_at            | abp_creation_tstmpl     |     |          |
-| approval_reason        | ze_auth_approval_reason |     |          |
-| created_at             | abp_creation_tstmpl     |     | X        |
+11. **예산 모듈 통합**: 권한 체크 API 클래스, 10개 권한 객체
+12. **Value Help 통합**: 조직 모듈 Value Help 재사용
 
 ---
 
-작성일: 2025-01-22
+작성일: 2025-01-22 (최종 수정: 2025-10-23)
 작성자: Kiro AI Assistant
-버전: 1.1.0 (도메인 및 데이터 엘리먼트 추가)
+버전: 2.0 (개선사항 통합)

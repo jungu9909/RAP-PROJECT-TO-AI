@@ -1,8 +1,15 @@
-요청작업 : 조직모듈 스팩을 통합하고 요구사항, 설계를 개선사항을 포함하여 task를 순서대로 재작성한다.
+데이터 엘리먼트 생성시 Field Labels 작성 추가.
+Short, Medium, Long, Heading
+
+요청작업 : 권한모듈 스팩을 통합하고 요구사항, 설계를 개선사항을 포함하여 task를 순서대로 재작성한다.
+내용 : 기본 요구사항, 설계, task를 기본설정, 개선 task를 task에 병합
+.kiro\specs\budget\authority-module-rap
+
+요청작업-완료 : 조직모듈 스팩을 통합하고 요구사항, 설계를 개선사항을 포함하여 task를 순서대로 재작성한다.
 내용 : 기본 요구사항, 설계, task를 기본설정, 개선 task를 task에 병합
 .kiro\specs\budget\sap-rap-organization-module
 
-요청작업 : 공통모듈 스팩을 통합하고 요구사항, 설계, task를 순서대로 재작성한다.
+요청작업-완료 : 공통모듈 스팩을 통합하고 요구사항, 설계, task를 순서대로 재작성한다.
 내용 : 기본 요구사항, 설계, task를 기본설정, 개선 task를 task에 병합
 
 프로젝트를 새롭게 처음부터 해야한다면 [공통모듈 도메인 및 데이터 엘리먼트 생성] 부터 처음 부터 시작한다면 .kiro\specs\budget\common-module-rap\tasks-reorganized.md 의 순서대로 하면 되는것인가?

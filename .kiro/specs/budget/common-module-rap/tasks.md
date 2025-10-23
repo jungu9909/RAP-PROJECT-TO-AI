@@ -39,22 +39,30 @@
 
 ### 0.1 패키지 생성
 
+- [ ] 0.1.2 ZEA_DMO 패키지 생성
+
+  - Package Type: Development
+  - Description: 도메인 및 데이터 엘리먼트 관리 최상위 패키지
+  - Superpackage: ZEACCOUNTING
+
 - [ ] 0.1.1 ZEA_DMO_CMM 패키지 생성 (Domain Objects)
 
   - Package Type: Development
   - Description: 공통 모듈 도메인 객체
-  - 상위 package: ZEA_DMO
+  - Superpackage : ZEA_DMO
   - _Requirements: 모든 요구사항의 기반_
 
 - [ ] 0.1.2 ZEA_CMM 패키지 생성 (Common Module)
   - Package Type: Development
   - Description: 공통 모듈
+  - Superpackage: ZEACCOUNTING
   - _Requirements: 모든 요구사항의 기반_
 
 ### 0.2 도메인 및 데이터 엘리먼트 생성
 
-- [ ] 0.2.1 기존 도메인 확인 및 활용
+- [ ] 0.2.1 기존 도메인 확인 및 활용 ( Package : ZEA_DMO_CMM )
 
+  - 소속 Package : ZEA_DMO_CMM
   - ZE_CODE_GRP, ZE_CODE_VAL, ZE_CODE_NM 등 확인
   - _Requirements: 11.1_
 
@@ -72,7 +80,7 @@
   - 한글 레이블 정의 (SCRTEXT_S/M/L)
   - _Requirements: 11.5_
 
-### 0.3 데이터베이스 테이블 생성
+### 0.3 데이터베이스 테이블 생성 (Package : ZEA_CMM)
 
 - [ ] 0.3.1 ZEA_CODE 테이블 생성
 

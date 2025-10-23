@@ -6,7 +6,20 @@
 
 ## 구현 태스크
 
-- [ ] 1. 도메인 및 데이터 엘리먼트 생성
+-[ ] 0/ 사전작업
+
+- [ ] 0.1.1 ZEA_DMO_ORG 패키지 생성 (Org Domin & DataElement Manage Module)
+
+  - Package Type: Development
+  - Description: 조직모듈 도메인 및 데이터 엘리먼트 관리 패키지
+  - Superpackage: ZEA_DMO
+
+  - [ ] 0.1.2 ZEA_ORG 패키지 생성 (Org Manage Module)
+  - Package Type: Development
+  - Description: 조직모듈 관리 패키지
+  - Superpackage: ZEACCOUNTING
+
+- [ ] 1. 도메인 및 데이터 엘리먼트 생성 (Package : ZEA_DMO_ORG)
 
   - 조직 관련 도메인 정의
   - 데이터 엘리먼트 생성 (한글 레이블 포함)
@@ -42,7 +55,7 @@
   - 검색 도움말 연결 (필요 시)
   - _요구사항: 11.5_
 
-- [ ] 2. 데이터베이스 테이블 생성
+- [ ] 2. 데이터베이스 테이블 생성 (Package : ZEA_ORG)
 
   - 조직 관련 테이블 생성
   - Draft 테이블 생성
