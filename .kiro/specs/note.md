@@ -1,5 +1,5 @@
-목적 : .claude\skills 에 cdsview 타입별 생성 스킬 추가
-내용 : .claude\skills 에 스킬을 추가합니다. adt에서 인식할수 있도록 C:\neo\sap_rap\ZEACCOUNTING\src\zea_core\zea_cmm 에 등록된 cdsview 타입별 생성 패턴을 분석하여 추가 해야합니다.
+목적 : .claude\skills 에 cdsview 타입별 파일 생성 스킬 추가
+내용 : .claude\skills 에 스킬을 추가합니다. adt에서 인식 할수 있도록 C:\neo\sap_rap\ZEACCOUNTING\src\zea_core\zea_cmm 에 등록된 cdsview 타입별 생성된(필요한 파일들) 파일들을 확인 해야합니다.
 
 -복잡하지만..결국.. 다음 task가 통합된 실행 task
 .kiro\specs\budget\common-module-rap\[tasks-reorganized.md](http://tasks-reorganized.md/)
