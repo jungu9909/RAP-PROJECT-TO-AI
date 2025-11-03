@@ -1,0 +1,11 @@
+@EndUserText: {
+  label: 'Service Definition for ZC_EACODE'
+}
+@ObjectModel: {
+  leadingEntity: {
+    name: 'ZC_EACODE'
+  }
+}
+define service ZUI_CODE_O4 provider contracts odata_v4_ui {
+  expose ZC_EACODE;
+}

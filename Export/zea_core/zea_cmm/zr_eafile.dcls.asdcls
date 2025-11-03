@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZR_EAFILE'
+@MappingRole: true
+define role ZR_EAFILE {
+  grant select on ZR_EAFILE
+  where TRUE;
+}

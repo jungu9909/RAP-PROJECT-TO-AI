@@ -1,0 +1,240 @@
+@Metadata.layer: #CORE
+@UI: {
+  headerInfo: {
+    typeName: '공통코드',
+    typeNamePlural: '공통코드 목록',
+    title: {
+      type: #STANDARD,
+      label: '코드 이름',
+      value: 'CodeNameKo'
+    },
+    description: {
+      type: #STANDARD,
+      label: '코드 값',
+      value: 'CodeValue'
+    }
+  }
+}
+annotate view ZC_EACODE with
+{
+  // Section Area - Facets
+  @UI.facet: [
+    {
+      id: 'BasicInfo',
+      purpose: #STANDARD,
+      type: #IDENTIFICATION_REFERENCE,
+      label: '기본 정보',
+      position: 10
+    },
+    {
+      id: 'AdminInfo',
+      purpose: #STANDARD,
+      type: #FIELDGROUP_REFERENCE,
+      label: '관리 정보',
+      targetQualifier: 'AdminData',
+      position: 20
+    },
+    {
+      purpose: #HEADER,
+      label: '코드 정보',
+      type: #FIELDGROUP_REFERENCE,
+      targetQualifier: 'HeaderInfo',
+      position: 10
+    },
+    {
+      purpose: #HEADER,
+      label: '상태',
+      type: #FIELDGROUP_REFERENCE,
+      targetQualifier: 'HeaderStatus',
+      position: 20
+    }
+  ]
+
+  // CodeID - Hidden in list, shown in object page
+  @UI.hidden: true
+  CodeID;
+
+  // CodeGroup - 코드 그룹
+  @UI.lineItem: [{
+    position: 10,
+    importance: #HIGH,
+    label: '코드 그룹'
+  }]
+  @UI.identification: [{
+    position: 10,
+    label: '코드 그룹'
+  }]
+  @UI.selectionField: [{
+    position: 10
+  }]
+  @UI.fieldGroup: [{
+    qualifier: 'HeaderInfo',
+    position: 10,
+    label: '코드 그룹'
+  }]
+  @EndUserText.label: '코드 그룹'
+  CodeGroup;
+
+  // CodeValue - 코드 값
+  @UI.lineItem: [{
+    position: 20,
+    importance: #HIGH,
+    label: '코드 값'
+  }]
+  @UI.identification: [{
+    position: 20,
+    label: '코드 값'
+  }]
+  @UI.selectionField: [{
+    position: 20
+  }]
+  @UI.fieldGroup: [{
+    qualifier: 'HeaderInfo',
+    position: 20,
+    label: '코드 값'
+  }]
+  @EndUserText.label: '코드 값'
+  CodeValue;
+
+  // CodeNameKo - 코드 이름 (한글)
+  @UI.lineItem: [{
+    position: 30,
+    importance: #HIGH,
+    label: '코드 이름'
+  }]
+  @UI.identification: [{
+    position: 30,
+    label: '코드 이름 (한글)'
+  }]
+  @UI.selectionField: [{
+    position: 30
+  }]
+  @EndUserText.label: '코드 이름 (한글)'
+  CodeNameKo;
+
+  // CodeNameEn - 코드 이름 (영문)
+  @UI.lineItem: [{
+    position: 40,
+    importance: #MEDIUM,
+    label: '영문 이름'
+  }]
+  @UI.identification: [{
+    position: 40,
+    label: '코드 이름 (영문)'
+  }]
+  @EndUserText.label: '코드 이름 (영문)'
+  CodeNameEn;
+
+  // CodeDesc - 코드 설명
+  @UI.identification: [{
+    position: 50,
+    label: '설명'
+  }]
+  @UI.multiLineText: true
+  @EndUserText.label: '설명'
+  CodeDesc;
+
+  // ParentCodeID - 상위 코드
+  @UI.identification: [{
+    position: 60,
+    label: '상위 코드'
+  }]
+  @EndUserText.label: '상위 코드'
+  ParentCodeID;
+
+  // SortOrder - 정렬 순서
+  @UI.lineItem: [{
+    position: 50,
+    importance: #MEDIUM,
+    label: '정렬 순서'
+  }]
+  @UI.identification: [{
+    position: 70,
+    label: '정렬 순서'
+  }]
+  @EndUserText.label: '정렬 순서'
+  SortOrder;
+
+  // IsSystem - 시스템 코드 여부
+  @UI.lineItem: [{
+    position: 60,
+    importance: #MEDIUM,
+    label: '시스템 코드'
+  }]
+  @UI.identification: [{
+    position: 80,
+    label: '시스템 코드'
+  }]
+  @UI.fieldGroup: [{
+    qualifier: 'HeaderStatus',
+    position: 10,
+    label: '시스템 코드'
+  }]
+  @EndUserText.label: '시스템 코드'
+  IsSystem;
+
+  // IsActive - 사용 여부
+  @UI.lineItem: [{
+    position: 70,
+    importance: #HIGH,
+    label: '사용 여부'
+  }]
+  @UI.identification: [{
+    position: 90,
+    label: '사용 여부'
+  }]
+  @UI.selectionField: [{
+    position: 40
+  }]
+  @UI.fieldGroup: [{
+    qualifier: 'HeaderStatus',
+    position: 20,
+    label: '사용 여부'
+  }]
+  @EndUserText.label: '사용 여부'
+  IsActive;
+
+  // CreatedBy - 생성자
+  @UI.fieldGroup: [{
+    qualifier: 'AdminData',
+    position: 10,
+    label: '생성자'
+  }]
+  @EndUserText.label: '생성자'
+  CreatedBy;
+
+  // CreatedAt - 생성일시
+  @UI.fieldGroup: [{
+    qualifier: 'AdminData',
+    position: 20,
+    label: '생성일시'
+  }]
+  @EndUserText.label: '생성일시'
+  CreatedAt;
+
+  // LastChangedBy - 최종 변경자
+  @UI.fieldGroup: [{
+    qualifier: 'AdminData',
+    position: 30,
+    label: '최종 변경자'
+  }]
+  @EndUserText.label: '최종 변경자'
+  LastChangedBy;
+
+  // LastChangedAt - 최종 변경일시
+  @UI.fieldGroup: [{
+    qualifier: 'AdminData',
+    position: 40,
+    label: '최종 변경일시'
+  }]
+  @EndUserText.label: '최종 변경일시'
+  LastChangedAt;
+
+  // LocalLastChangedAt - Hidden
+  @UI.hidden: true
+  LocalLastChangedAt;
+
+  // _BaseEntity - Hidden
+  @UI.hidden: true
+  _BaseEntity;
+}
