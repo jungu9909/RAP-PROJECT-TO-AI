@@ -17,4 +17,8 @@ use etag
   use action Resume;
   use action Prepare;
 
+  use action setActive;
+  use action setInactive;
+  use action copyCode;
+
 }

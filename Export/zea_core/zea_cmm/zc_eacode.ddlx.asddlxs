@@ -13,14 +13,38 @@ annotate view ZC_EACODE with
     position: 10 , 
     type: #IDENTIFICATION_REFERENCE
   } ]
-  @UI.identification: [ {
-    position: 10 , 
-    label: 'CodeID'
-  } ]
-  @UI.lineItem: [ {
-    position: 10 , 
-    label: 'CodeID'
-  } ]
+  @UI.identification: [ 
+    {
+      position: 10 , 
+      label: 'CodeID'
+    },
+    {
+      type: #FOR_ACTION,
+      dataAction: 'copyCode',
+      label: '코드 복사'
+    },
+    {
+      type: #FOR_ACTION,
+      dataAction: 'setActive',
+      label: '활성화'
+    },
+    {
+      type: #FOR_ACTION,
+      dataAction: 'setInactive',
+      label: '비활성화'
+    }
+  ]
+  @UI.lineItem: [ 
+    {
+      position: 10 , 
+      label: 'CodeID'
+    },
+    {
+      type: #FOR_ACTION,
+      dataAction: 'copyCode',
+      label: '복사'
+    }
+  ]
   @UI.selectionField: [ {
     position: 10 
   } ]

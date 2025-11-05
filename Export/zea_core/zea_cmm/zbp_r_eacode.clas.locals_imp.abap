@@ -6,6 +6,10 @@ CLASS lhc_zr_eacode DEFINITION INHERITING FROM cl_abap_behavior_handler.
            request requested_authorizations FOR zreacode
         RESULT result,
 
+      " Instance Features
+      get_instance_features FOR INSTANCE FEATURES
+        IMPORTING keys REQUEST requested_features FOR zreacode RESULT result,
+
       " Validation Methods
       validatecodegroup FOR VALIDATE ON SAVE
         IMPORTING keys FOR zreacode~validatecodegroup,
@@ -31,12 +35,46 @@ CLASS lhc_zr_eacode DEFINITION INHERITING FROM cl_abap_behavior_handler.
         IMPORTING keys FOR ACTION zreacode~setactive RESULT result,
 
       setinactive FOR MODIFY
-        IMPORTING keys FOR ACTION zreacode~setinactive RESULT result.
+        IMPORTING keys FOR ACTION zreacode~setinactive RESULT result,
+
+      " Factory Action
+      copycode FOR MODIFY
+        IMPORTING keys FOR ACTION zreacode~copycode.
 ENDCLASS.
 
 CLASS lhc_zr_eacode IMPLEMENTATION.
 
   METHOD get_global_authorizations.
+  ENDMETHOD.
+
+  METHOD get_instance_features.
+    " 인스턴스별 기능 제어
+    READ ENTITIES OF zr_eacode IN LOCAL MODE
+      ENTITY zreacode
+        FIELDS ( issystem isactive )
+        WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_codes).
+
+    result = VALUE #(
+      FOR ls_code IN lt_codes
+        ( %tky = ls_code-%tky
+          %action-setactive = COND #( WHEN ls_code-isactive = 'Y'
+                                       THEN if_abap_behv=>fc-o-disabled
+                                       ELSE if_abap_behv=>fc-o-enabled )
+          %action-setinactive = COND #( WHEN ls_code-isactive = 'N'
+                                        THEN if_abap_behv=>fc-o-disabled
+                                        ELSE if_abap_behv=>fc-o-enabled )
+          %action-copycode = COND #( WHEN ls_code-issystem = abap_true
+                                     THEN if_abap_behv=>fc-o-disabled
+                                     ELSE if_abap_behv=>fc-o-enabled )
+          %delete = COND #( WHEN ls_code-issystem = abap_true
+                           THEN if_abap_behv=>fc-o-disabled
+                           ELSE if_abap_behv=>fc-o-enabled )
+          %update = COND #( WHEN ls_code-issystem = abap_true
+                           THEN if_abap_behv=>fc-o-disabled
+                           ELSE if_abap_behv=>fc-o-enabled )
+        )
+    ).
   ENDMETHOD.
 
   METHOD validatecodegroup.
@@ -259,6 +297,75 @@ CLASS lhc_zr_eacode IMPLEMENTATION.
         %param = ls_result
       )
     ).
+  ENDMETHOD.
+
+  METHOD copycode.
+    " 코드 복사 Factory Action (RAP110 패턴)
+    " 원본 코드를 읽어서 새로운 코드 생성
+    READ ENTITIES OF zr_eacode IN LOCAL MODE
+      ENTITY zreacode
+        ALL FIELDS
+        WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_source_codes).
+
+    " 복사본 생성을 위한 데이터 준비
+    DATA lt_create TYPE TABLE FOR CREATE zr_eacode.
+
+    LOOP AT lt_source_codes INTO DATA(ls_source).
+      " 복사본 데이터 생성
+      APPEND VALUE #(
+        %cid = |CID_{ sy-tabix }|
+        codegroup = ls_source-codegroup
+        codevalue = |{ ls_source-codevalue }_COPY|  " CodeValue에 '_COPY' 추가
+        codenameko = |{ ls_source-codenameko } (복사본)|
+        codenameen = |{ ls_source-codenameen } (Copy)|
+        codedesc = ls_source-codedesc
+        parentcodeid = ls_source-parentcodeid
+        sortorder = ls_source-sortorder
+        issystem = abap_false  " 시스템 코드 아님으로 설정
+        isactive = ls_source-isactive
+      ) TO lt_create.
+    ENDLOOP.
+
+    " 새로운 코드 생성
+    MODIFY ENTITIES OF zr_eacode IN LOCAL MODE
+      ENTITY zreacode
+        CREATE FIELDS (
+          codegroup
+          codevalue
+          codenameko
+          codenameen
+          codedesc
+          parentcodeid
+          sortorder
+          issystem
+          isactive
+        )
+        WITH lt_create
+      MAPPED mapped
+      FAILED failed
+      REPORTED reported.
+
+    " 성공 메시지 추가
+    IF mapped-zreacode IS NOT INITIAL.
+      READ ENTITIES OF zr_eacode IN LOCAL MODE
+        ENTITY zreacode
+          ALL FIELDS
+          WITH VALUE #( FOR <mapped> IN mapped-zreacode (
+            %tky = <mapped>-%tky
+          ) )
+        RESULT DATA(lt_created_codes).
+
+      LOOP AT lt_created_codes INTO DATA(ls_created).
+        APPEND VALUE #(
+          %tky = ls_created-%tky
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-success
+            text = |코드가 성공적으로 복사되었습니다: { ls_created-codevalue }|
+          )
+        ) TO reported-zreacode.
+      ENDLOOP.
+    ENDIF.
   ENDMETHOD.
 
 ENDCLASS.

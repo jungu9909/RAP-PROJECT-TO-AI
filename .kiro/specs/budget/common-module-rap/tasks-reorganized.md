@@ -78,7 +78,7 @@
 
 ### 1.3 UI Annotations
 
-- [ ] 1.3
+- [x] 1.3
 
   - 1.3.1 Metadata Extension (ZC_EACODE.ddlx) 개선
     [ zsport\src\zc_match.ddlx.asddlxs ] 참고 한다.
