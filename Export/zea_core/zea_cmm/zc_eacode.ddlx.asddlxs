@@ -13,9 +13,9 @@ annotate view ZC_EACODE with
     position: 10 , 
     type: #IDENTIFICATION_REFERENCE
   } ]
-  @UI.identification: [ 
+  @UI.identification: [
     {
-      position: 10 , 
+      position: 10 ,
       label: 'CodeID'
     },
     {
@@ -32,6 +32,11 @@ annotate view ZC_EACODE with
       type: #FOR_ACTION,
       dataAction: 'setInactive',
       label: '비활성화'
+    },
+    {
+      type: #FOR_ACTION,
+      dataAction: 'batchSetStatus',
+      label: '배치 상태 변경'
     }
   ]
   @UI.lineItem: [ 

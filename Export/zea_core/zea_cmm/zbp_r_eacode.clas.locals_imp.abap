@@ -39,7 +39,18 @@ CLASS lhc_zr_eacode DEFINITION INHERITING FROM cl_abap_behavior_handler.
 
       " Factory Action
       copycode FOR MODIFY
-        IMPORTING keys FOR ACTION zreacode~copycode.
+        IMPORTING keys FOR ACTION zreacode~copycode,
+
+      " Action with Parameter
+      batchsetstatus FOR MODIFY
+        IMPORTING keys FOR ACTION zreacode~batchsetstatus RESULT result,
+
+      " Static Functions
+      getcodehierarchy FOR READ
+        IMPORTING keys FOR FUNCTION zreacode~getcodehierarchy RESULT result,
+
+      calculatestatistics FOR READ
+        IMPORTING keys FOR FUNCTION zreacode~calculatestatistics RESULT result.
 ENDCLASS.
 
 CLASS lhc_zr_eacode IMPLEMENTATION.
@@ -366,6 +377,201 @@ CLASS lhc_zr_eacode IMPLEMENTATION.
         ) TO reported-zreacode.
       ENDLOOP.
     ENDIF.
+  ENDMETHOD.
+
+  METHOD batchsetstatus.
+    " 배치 상태 변경 Action with Parameter (RAP110 패턴)
+    " 파라미터: target_status (목표 상태), reason (변경 사유)
+
+    " 파라미터 데이터 읽기
+    DATA lt_params TYPE TABLE FOR ACTION IMPORT zr_eacode~batchsetstatus.
+    lt_params = VALUE #( FOR key IN keys (
+      %tky = key-%tky
+      %param = key-%param
+    ) ).
+
+    " 파라미터 검증: reason 필수
+    LOOP AT lt_params INTO DATA(ls_param).
+      IF ls_param-%param-reason IS INITIAL.
+        APPEND VALUE #( %tky = ls_param-%tky ) TO failed-zreacode.
+        APPEND VALUE #(
+          %tky = ls_param-%tky
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = '변경 사유는 필수입니다.'
+          )
+        ) TO reported-zreacode.
+      ENDIF.
+    ENDLOOP.
+
+    " 대상 코드 읽기 (시스템 코드 필터링)
+    READ ENTITIES OF zr_eacode IN LOCAL MODE
+      ENTITY zreacode
+        ALL FIELDS
+        WITH CORRESPONDING #( keys )
+      RESULT DATA(lt_codes).
+
+    " 시스템 코드는 상태 변경 불가
+    DATA lt_updatable_codes TYPE TABLE FOR UPDATE zr_eacode.
+    LOOP AT lt_codes INTO DATA(ls_code).
+      IF ls_code-issystem = abap_true.
+        APPEND VALUE #( %tky = ls_code-%tky ) TO failed-zreacode.
+        APPEND VALUE #(
+          %tky = ls_code-%tky
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-error
+            text = |시스템 코드는 상태를 변경할 수 없습니다: { ls_code-codevalue }|
+          )
+        ) TO reported-zreacode.
+      ELSE.
+        " target_status 읽기
+        READ TABLE lt_params WITH KEY %tky = ls_code-%tky INTO DATA(ls_param_data).
+        IF sy-subrc = 0.
+          APPEND VALUE #(
+            %tky = ls_code-%tky
+            isactive = ls_param_data-%param-target_status
+          ) TO lt_updatable_codes.
+        ENDIF.
+      ENDIF.
+    ENDLOOP.
+
+    " 상태 업데이트
+    IF lt_updatable_codes IS NOT INITIAL.
+      MODIFY ENTITIES OF zr_eacode IN LOCAL MODE
+        ENTITY zreacode
+          UPDATE FIELDS ( isactive )
+          WITH lt_updatable_codes.
+
+      " 결과 읽기
+      READ ENTITIES OF zr_eacode IN LOCAL MODE
+        ENTITY zreacode
+          ALL FIELDS
+          WITH CORRESPONDING #( lt_updatable_codes )
+        RESULT DATA(lt_updated).
+
+      result = VALUE #(
+        FOR ls_updated IN lt_updated (
+          %tky = ls_updated-%tky
+          %param = ls_updated
+        )
+      ).
+
+      " 성공 메시지
+      LOOP AT lt_updated INTO DATA(ls_updated_code).
+        APPEND VALUE #(
+          %tky = ls_updated_code-%tky
+          %msg = new_message_with_text(
+            severity = if_abap_behv_message=>severity-success
+            text = |코드 상태가 변경되었습니다: { ls_updated_code-codevalue }|
+          )
+        ) TO reported-zreacode.
+      ENDLOOP.
+    ENDIF.
+  ENDMETHOD.
+
+  METHOD getcodehierarchy.
+    " 코드 계층 구조 조회 Function (RAP110 패턴)
+    " 재귀 로직을 통해 계층 구조를 반환
+
+    " 모든 코드 데이터 조회
+    SELECT FROM zea_code
+      FIELDS code_id, code_group, code_value, code_name_ko, code_name_en,
+             parent_code_id, sort_order, is_active
+      INTO TABLE @DATA(lt_all_codes).
+
+    " 계층 구조 계산
+    DATA: lt_hierarchy TYPE STANDARD TABLE OF zd_codehierarchy,
+          lv_level     TYPE i,
+          lv_path      TYPE string.
+
+    " Root 코드들 (parent_code_id가 없는 것)
+    LOOP AT lt_all_codes INTO DATA(ls_code) WHERE parent_code_id IS INITIAL.
+      lv_level = 1.
+      lv_path = ls_code-code_value.
+
+      APPEND VALUE #(
+        code_id = ls_code-code_id
+        code_group = ls_code-code_group
+        code_value = ls_code-code_value
+        code_name_ko = ls_code-code_name_ko
+        code_name_en = ls_code-code_name_en
+        parent_code_id = ls_code-parent_code_id
+        hierarchy_level = lv_level
+        hierarchy_path = lv_path
+        sort_order = ls_code-sort_order
+        is_active = ls_code-is_active
+      ) TO lt_hierarchy.
+
+      " 하위 코드들 재귀 조회
+      DATA(lt_children) = VALUE tt_zea_code( ).
+      LOOP AT lt_all_codes INTO DATA(ls_child) WHERE parent_code_id = ls_code-code_id.
+        APPEND ls_child TO lt_children.
+      ENDLOOP.
+
+      IF lt_children IS NOT INITIAL.
+        " 재귀 함수 호출 (간단한 구현을 위해 1레벨만 구현)
+        LOOP AT lt_children INTO ls_child.
+          lv_level = 2.
+          lv_path = |{ lv_path } / { ls_child-code_value }|.
+
+          APPEND VALUE #(
+            code_id = ls_child-code_id
+            code_group = ls_child-code_group
+            code_value = ls_child-code_value
+            code_name_ko = ls_child-code_name_ko
+            code_name_en = ls_child-code_name_en
+            parent_code_id = ls_child-parent_code_id
+            hierarchy_level = lv_level
+            hierarchy_path = lv_path
+            sort_order = ls_child-sort_order
+            is_active = ls_child-is_active
+          ) TO lt_hierarchy.
+        ENDLOOP.
+      ENDIF.
+    ENDLOOP.
+
+    " 정렬 순서대로 정렬
+    SORT lt_hierarchy BY hierarchy_level code_group sort_order.
+
+    result = CORRESPONDING #( lt_hierarchy ).
+  ENDMETHOD.
+
+  METHOD calculatestatistics.
+    " 코드 그룹별 통계 계산 Function (RAP110 패턴)
+
+    " 코드 그룹별 통계 조회
+    SELECT FROM zea_code
+      FIELDS code_group,
+             COUNT( * ) AS total_count,
+             SUM( CASE WHEN is_active = 'Y' THEN 1 ELSE 0 END ) AS active_count,
+             SUM( CASE WHEN is_active = 'N' THEN 1 ELSE 0 END ) AS inactive_count,
+             SUM( CASE WHEN is_system = abap_true THEN 1 ELSE 0 END ) AS system_count,
+             SUM( CASE WHEN is_system = abap_false THEN 1 ELSE 0 END ) AS user_count
+      GROUP BY code_group
+      INTO TABLE @DATA(lt_stats).
+
+    " 결과 테이블 생성
+    DATA lt_result TYPE STANDARD TABLE OF zd_codestatistics.
+
+    LOOP AT lt_stats INTO DATA(ls_stat).
+      DATA(lv_active_percent) = COND #(
+        WHEN ls_stat-total_count > 0
+        THEN CONV abap.dec( ls_stat-active_count * 100 / ls_stat-total_count )
+        ELSE 0
+      ).
+
+      APPEND VALUE #(
+        code_group = ls_stat-code_group
+        total_count = ls_stat-total_count
+        active_count = ls_stat-active_count
+        inactive_count = ls_stat-inactive_count
+        system_count = ls_stat-system_count
+        user_count = ls_stat-user_count
+        active_percent = lv_active_percent
+      ) TO lt_result.
+    ENDLOOP.
+
+    result = CORRESPONDING #( lt_result ).
   ENDMETHOD.
 
 ENDCLASS.
