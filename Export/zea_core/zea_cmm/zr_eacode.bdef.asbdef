@@ -44,12 +44,7 @@ authorization master( global )
   // Actions
   action ( features : instance ) setActive result [1] $self;
   action ( features : instance ) setInactive result [1] $self;
-  factory action ( features : instance ) copyCode [1];
-  action batchSetStatus parameter ZD_BATCHSTATUSPARAMS result [1..*] $self;
-
-  // Functions
-  static function getCodeHierarchy result [0..*] ZD_CODEHIERARCHY;
-  static function calculateStatistics result [0..*] ZD_CODESTATISTICS;
+  factory action copyCode [1];
 
   // Side Effects
   side effects
@@ -58,7 +53,6 @@ authorization master( global )
     field ParentCodeID affects field CodeNameKo;
     action setActive affects field IsActive;
     action setInactive affects field IsActive;
-    action batchSetStatus affects field IsActive;
   }
 
   draft action Activate optimized;

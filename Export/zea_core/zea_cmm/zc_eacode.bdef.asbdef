@@ -20,5 +20,4 @@ use etag
   use action setActive;
   use action setInactive;
   use action copyCode;
-
 }
