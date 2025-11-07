@@ -22,19 +22,15 @@
 
 ## Phase 1: 공통코드 (ZEA_CODE) - 핵심 기능 완성 🔴
 
+- 필수 사항 : C:\neo\sap_rap\Export 폴더 파일을 생성 또는 수정한다.
+- 소스 폴더 에는 직접 파일을 수정하지 않는다. C:\neo\sap_rap\Export
 - [ ] 1
 
 ### 1.1 CDS Views 구조
 
 - [x] 1.1
 
-
-
-
-
-
-
-  - [x] 1.1.1 Interface View (ZI_EACODE) 생성
+  - [ ] 1.1.1 Interface View (ZI_EACODE) 생성
 
     - ZEA_CODE 테이블 기반 필드 매핑
     - @VDM.viewType: #BASIC 사용
@@ -42,18 +38,20 @@
     - @Semantics 어노테이션 추가
     - _Requirements: 1.1, 11.1_
 
-  - [x] 1.1.2 Root View (ZR_EACODE) 수정
+  - [ ] 1.1.2 Root View (ZR_EACODE) 수정
 
     - Interface View 참조로 변경
     - Composition 정의 (필요시)
     - _Requirements: 1.1, 11.2_
 
-  - [x] 1.1.3 Consumption View (ZC_EACODE) 수정
+  - [ ] 1.1.3 Consumption View (ZC_EACODE) 수정
     - @Search 어노테이션 추가
     - redirected to 구문 사용
     - _Requirements: 1.1, 11.3, 13.1_
 
-### 1.2 Behavior Definition & Implementation 
+### 1.2 Behavior Definition & Implementation
+
+- [x] 1.2
 
 - [ ] 1.2.1 Behavior Definition (ZR_EACODE.bdef) 수정
 
@@ -78,24 +76,30 @@
   - setActive, setInactive
   - _Requirements: 1.8, 12.5_
 
-### 1.3 UI Annotations 
+### 1.3 UI Annotations
 
-- [ ] 1.3.1 Metadata Extension (ZC_EACODE.ddlx) 개선
+- [x] 1.3
 
-  - 한글 레이블
-  - @UI.headerInfo, @UI.facet, @UI.lineItem
-  - _Requirements: 11.5, 13.1-13.5_
+  - 1.3.1 Metadata Extension (ZC_EACODE.ddlx) 개선
+    [ zsport\src\zc_match.ddlx.asddlxs ] 참고 한다.
+  - 1.3.2 Service Definition & Binding
 
-- [ ] 1.3.2 Service Definition & Binding
-  - ZUI_EACODE_O4 확인
-  - Service Binding Publish
-  - _Requirements: 13.1_
+  - [ ] 1.3.1 Metadata Extension (ZC_EACODE.ddlx) 개선
+
+    - 한글 레이블
+    - @UI.headerInfo, @UI.facet, @UI.lineItem
+    - _Requirements: 11.5, 13.1-13.5_
+
+  - [ ] 1.3.2 Service Definition & Binding
+    - ZUI_EACODE_O4 확인
+    - Service Binding Publish
+    - _Requirements: 13.1_
 
 ---
 
 ## Phase 2: RAP110 고급 기능 추가 - 공통코드 🟠
 
-### 2.1 Advanced Actions 
+### 2.1 Advanced Actions
 
 - [ ] 2.1.1 copyCode factory action 추가
 

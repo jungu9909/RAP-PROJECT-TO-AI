@@ -1,0 +1,83 @@
+managed implementation in class ZBP_R_EACODE unique;
+strict ( 2 );
+with draft;
+extensible;
+define behavior for ZR_EACODE alias ZrEacode
+persistent table ZEA_CODE
+extensible
+draft table ZEACODE_D
+etag master LocalLastChangedAt
+lock master total etag LastChangedAt
+authorization master( global )
+{
+  field ( readonly )
+   CodeID,
+   CreatedBy,
+   CreatedAt,
+   LastChangedBy,
+   LastChangedAt,
+   LocalLastChangedAt;
+
+  field ( numbering : managed )
+   CodeID;
+
+  field ( mandatory )
+   CodeGroup,
+   CodeValue,
+   CodeNameKo,
+   IsActive;
+
+  create;
+  update;
+  delete;
+
+  // Validations
+  validation validateCodeGroup on save { field CodeGroup; create; update; }
+  validation validateCodeValue on save { field CodeValue; create; update; }
+  validation validateParentCode on save { field ParentCodeID; create; update; }
+  validation validateSystemCode on save { field IsSystem; delete;  }
+  validation checkDuplicateCode on save { field CodeGroup, CodeValue; create; update; }
+
+  // Determinations
+  determination setDefaultValues on modify { create; }
+
+  // Actions
+  action ( features : instance ) setActive result [1] $self;
+  action ( features : instance ) setInactive result [1] $self;
+  factory action copyCode [1];
+
+  // Side Effects
+  side effects
+  {
+    field CodeGroup affects field CodeValue;
+    field ParentCodeID affects field CodeNameKo;
+    action setActive affects field IsActive;
+    action setInactive affects field IsActive;
+  }
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for ZEA_CODE corresponding extensible
+  {
+    CodeID = code_id;
+    CodeGroup = code_group;
+    CodeValue = code_value;
+    CodeNameKo = code_name_ko;
+    CodeNameEn = code_name_en;
+    CodeDesc = code_desc;
+    ParentCodeID = parent_code_id;
+    SortOrder = sort_order;
+    IsSystem = is_system;
+    IsActive = is_active;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+
+}

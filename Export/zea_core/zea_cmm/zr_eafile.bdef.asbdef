@@ -1,0 +1,55 @@
+managed implementation in class ZBP_R_EAFILE unique;
+strict ( 2 );
+with draft;
+extensible;
+define behavior for ZR_EAFILE alias ZrEafile
+persistent table ZEA_FILE
+extensible
+draft table ZEAFILE_D
+etag master LocalLastChangedAt
+lock master total etag LastChangedAt
+authorization master( global )
+{
+  field ( readonly )
+   FileID,
+   CreatedBy,
+   CreatedAt,
+   LastChangedBy,
+   LastChangedAt,
+   LocalLastChangedAt;
+
+  field ( numbering : managed )
+   FileID;
+
+
+  create;
+  update;
+  delete;
+
+  draft action Activate optimized;
+  draft action Discard;
+  draft action Edit;
+  draft action Resume;
+  draft determine action Prepare;
+
+  mapping for ZEA_FILE corresponding extensible
+  {
+    FileID = file_id;
+    FileName = file_name;
+    FileTypeCodeID = file_type_code_id;
+    FileSize = file_size;
+    FilePath = file_path;
+    MimeType = mime_type;
+    EntityType = entity_type;
+    EntityID = entity_id;
+    Version = version;
+    IsVirusScanned = is_virus_scanned;
+    IsActive = is_active;
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
+  }
+
+}

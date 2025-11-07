@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZC_EACODE'
+@MappingRole: true
+define role ZC_EACODE {
+  grant select on ZC_EACODE
+  where INHERITING CONDITIONS FROM ENTITY ZR_EACODE REPLACING { ROOT WITH _BaseEntity };
+}

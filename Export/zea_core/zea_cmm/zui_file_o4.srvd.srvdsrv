@@ -1,0 +1,11 @@
+@EndUserText: {
+  label: 'Service Definition for ZC_EAFILE'
+}
+@ObjectModel: {
+  leadingEntity: {
+    name: 'ZC_EAFILE'
+  }
+}
+define service ZUI_FILE_O4 provider contracts odata_v4_ui {
+  expose ZC_EAFILE;
+}

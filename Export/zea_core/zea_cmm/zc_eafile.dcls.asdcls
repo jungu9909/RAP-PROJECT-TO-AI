@@ -1,0 +1,6 @@
+@EndUserText.label: 'ZC_EAFILE'
+@MappingRole: true
+define role ZC_EAFILE {
+  grant select on ZC_EAFILE
+  where INHERITING CONDITIONS FROM ENTITY ZR_EAFILE REPLACING { ROOT WITH _BaseEntity };
+}
