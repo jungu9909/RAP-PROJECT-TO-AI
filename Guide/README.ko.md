@@ -1,9 +1,30 @@
-# MCP 기반 SAP RAP 개발 가이드
+# SAP RAP 개발 가이드
 
-이 문서는 로컬 MCP 서버(sap-rap-analyzer)를 활용해 사용자의 요구를 일관되게 수집하고, 설계를 정리하며, 실행 가능한 작업으로 분해하기 위한 표준 가이드입니다. Kiro 등 IDE의 MCP 클라이언트에서 본 가이드의 템플릿을 그대로 사용하면 에이전트가 도구를 정확히 호출하고, 산출물을 팀 표준에 맞춰 생성합니다.
+이 문서는 **MCP 서버(sap-rap-analyzer)**와 **GS RAP Skills**를 활용한 표준 SAP RAP 개발 가이드입니다. 회사의 프로덕션 패턴을 분석하여 생성된 9개의 전용 스킬을 통해 일관된 코드 품질을 유지하고, 빠르게 개발할 수 있습니다.
+
+## 개요
+
+### MCP 서버
+로컬 MCP 서버를 활용해 요구사항을 수집하고, 설계를 정리하며, 실행 가능한 작업으로 분해합니다.
+
+### GS RAP Skills (9개)
+회사의 실제 프로덕션 코드를 분석하여 추출한 RAP 패턴 스킬입니다.
+
+| # | 스킬명 | 목적 | 주요 사용 시나리오 |
+|---|--------|------|-------------------|
+| 1 | **gs-rap-history-pattern** | History 테이블 + Saver | 모든 CUD 작업 이력 추적 |
+| 2 | **gs-rap-table-function** | Table Function + AMDP | 복잡한 SQL 로직, HANA 최적화 |
+| 3 | **gs-rap-app-job** | Application Job + Email | 배치 작업, 스케줄링, 이메일 발송 |
+| 4 | **gs-rap-draft-pattern** | Draft 테이블 + Managed | Fiori Elements Draft 기능 |
+| 5 | **gs-rap-instance-features** | 동적 필드 제어 | Key 필드 저장 후 readonly |
+| 6 | **gs-rap-advanced-validation** | Regex + 중복 체크 | 고급 검증 (형식, 중복, 규칙) |
+| 7 | **gs-rap-unmanaged** | Unmanaged RAP | 외부 시스템 통합, 완전 제어 |
+| 8 | **gs-rap-deep-action** | Deep Parameter Action | 일괄 처리, 부모-자식 데이터 |
+| 9 | **gs-rap-http-service** | HTTP Service REST API | 외부 시스템 REST API 통합 |
 
 참고: 세부 배경과 기준은 다음 스펙 묶음을 참고하세요.
 - 요구사항/설계/작업: `.kiro/specs/sap-rap-pattern-analyzer/`
+- Skills 정의: `.claude/skills/gs-rap-*/`
 
 ---
 
@@ -117,6 +138,113 @@
   }
 }
 ```
+
+---
+
+## Skills 사용 가이드
+
+### Skills 선택 기준
+
+개발 시나리오에 따라 적절한 스킬을 선택하세요:
+
+#### 1. 기본 CRUD + 이력 관리
+```
+요구사항: "예산 Master 엔티티를 만들고, 모든 변경 이력을 추적해야 합니다."
+
+사용 스킬:
+→ gs-rap-draft-pattern (Draft 기능 필요 시)
+→ gs-rap-instance-features (Key 필드 보호)
+→ gs-rap-advanced-validation (중복 체크)
+→ gs-rap-history-pattern (이력 추적)
+```
+
+#### 2. 복잡한 계산 및 집계
+```
+요구사항: "만료일까지 남은 일수를 계산하고, Criticality에 따라 색상을 표시해야 합니다."
+
+사용 스킬:
+→ gs-rap-table-function (AMDP로 복잡한 계산)
+```
+
+#### 3. 배치 작업 및 알림
+```
+요구사항: "매일 자동으로 만료 예정 항목을 집계하여 이메일로 발송해야 합니다."
+
+사용 스킬:
+→ gs-rap-app-job (스케줄링 + 이메일)
+```
+
+#### 4. 외부 시스템 통합
+```
+요구사항: "외부 REST API로 데이터를 조회하고, JSON으로 송장을 생성해야 합니다."
+
+사용 스킬:
+→ gs-rap-unmanaged (외부 API READ)
+→ gs-rap-http-service (REST API 엔드포인트)
+```
+
+#### 5. 일괄 처리 Action
+```
+요구사항: "여러 송장을 선택해서 한 번에 확정하고 전기해야 합니다."
+
+사용 스킬:
+→ gs-rap-deep-action (Deep Parameter Action)
+```
+
+### Skills 호출 방법
+
+#### 방법 1: 명시적 호출
+```
+Skill(gs-rap-history-pattern)
+```
+
+#### 방법 2: 자연어 요청 (자동 선택)
+```
+"이 엔티티에 History 추적 기능을 추가해주세요"
+→ 자동으로 gs-rap-history-pattern 선택됨
+```
+
+### Skills 조합 패턴
+
+복잡한 요구사항은 여러 스킬을 조합하여 사용합니다:
+
+#### 패턴 A: 표준 Master 엔티티
+```
+1. gs-rap-draft-pattern (Draft 테이블)
+2. gs-rap-instance-features (Key 필드 readonly)
+3. gs-rap-advanced-validation (중복 체크)
+4. gs-rap-history-pattern (이력 저장)
+```
+
+#### 패턴 B: 복잡한 리포팅
+```
+1. gs-rap-table-function (데이터 집계)
+2. gs-rap-unmanaged (외부 데이터 조회)
+3. gs-rap-app-job (정기 리포트 이메일)
+```
+
+#### 패턴 C: 외부 시스템 연동
+```
+1. gs-rap-http-service (REST API)
+2. gs-rap-deep-action (일괄 처리)
+3. gs-rap-history-pattern (처리 이력)
+```
+
+### 스킬별 산출물
+
+각 스킬이 생성하는 산출물:
+
+| 스킬 | 생성 파일 |
+|------|----------|
+| gs-rap-history-pattern | ztable_h (History 테이블), Saver 클래스 |
+| gs-rap-table-function | ZI_*_TF (Table Function CDS), zcl_* (AMDP 클래스) |
+| gs-rap-app-job | zcl_*_jobcatalog (Job 클래스), ztable (로그 테이블) |
+| gs-rap-draft-pattern | ztable_d (Draft 테이블), BDEF with draft |
+| gs-rap-instance-features | get_instance_features 메서드 |
+| gs-rap-advanced-validation | beforesave validation 메서드 |
+| gs-rap-unmanaged | READ, LOCK 메서드 구현 |
+| gs-rap-deep-action | Abstract Entity (Parent-Child), Deep Action Handler |
+| gs-rap-http-service | if_http_service_extension 구현 클래스 |
 
 ---
 
