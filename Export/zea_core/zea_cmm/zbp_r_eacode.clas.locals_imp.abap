@@ -41,6 +41,11 @@ CLASS lhc_zr_eacode DEFINITION INHERITING FROM cl_abap_behavior_handler.
         IMPORTING keys FOR ACTION ZrEacode~copycode RESULT result.
 ENDCLASS.
 
+CLASS lsc_zr_eacode DEFINITION INHERITING FROM cl_abap_behavior_saver.
+  PROTECTED SECTION.
+    METHODS save_modified REDEFINITION.
+ENDCLASS.
+
 CLASS lhc_zr_eacode IMPLEMENTATION.
 
   METHOD get_global_authorizations.
@@ -348,6 +353,137 @@ CLASS lhc_zr_eacode IMPLEMENTATION.
           APPEND VALUE #( %tky = <ls_key>-%tky ) TO failed-zreacode.
       ENDTRY.
     ENDLOOP.
+  ENDMETHOD.
+
+ENDCLASS.
+
+CLASS lsc_zr_eacode IMPLEMENTATION.
+
+  METHOD save_modified.
+    DATA: lt_code_create TYPE TABLE FOR CREATE zea_code,
+          lt_code_update TYPE TABLE FOR UPDATE zea_code,
+          lt_code_delete TYPE TABLE OF zea_code,
+          lt_history     TYPE TABLE OF zea_code_h.
+
+    DATA(lv_timestamp) = cl_abap_tstmp=>utclong2tstmp( utclong_current( ) ).
+    DATA(lv_user) = sy-uname.
+
+    " ========================================
+    " 1. CREATE 처리
+    " ========================================
+    IF create-zreacode IS NOT INITIAL.
+      " READ ENTITIES로 생성될 데이터 가져오기
+      READ ENTITIES OF zr_eacode IN LOCAL MODE
+        ENTITY ZrEacode
+          ALL FIELDS
+          WITH CORRESPONDING #( create-zreacode )
+        RESULT DATA(lt_create_codes).
+
+      " ZEA_CODE 테이블에 INSERT
+      lt_code_create = CORRESPONDING #( lt_create_codes MAPPING FROM ENTITY ).
+      IF lt_code_create IS NOT INITIAL.
+        INSERT zea_code FROM TABLE @lt_code_create.
+        IF sy-subrc = 0.
+          " 히스토리 기록 (CREATE)
+          lt_history = VALUE #( FOR ls_code IN lt_create_codes
+            ( history_uuid    = cl_system_uuid=>create_uuid_x16_static( )
+              code_id         = ls_code-codeid
+              change_type     = 'C'  " Create
+              code_group      = ls_code-codegroup
+              code_value      = ls_code-codevalue
+              code_name_ko    = ls_code-codenameko
+              code_name_en    = ls_code-codenameen
+              code_desc       = ls_code-codedesc
+              parent_code_id  = ls_code-parentcodeid
+              sort_order      = ls_code-sortorder
+              is_system       = ls_code-issystem
+              is_active       = ls_code-isactive
+              changed_at      = lv_timestamp
+              changed_by      = lv_user ) ).
+        ENDIF.
+      ENDIF.
+    ENDIF.
+
+    " ========================================
+    " 2. UPDATE 처리
+    " ========================================
+    IF update-zreacode IS NOT INITIAL.
+      " READ ENTITIES로 수정될 데이터 가져오기
+      READ ENTITIES OF zr_eacode IN LOCAL MODE
+        ENTITY ZrEacode
+          ALL FIELDS
+          WITH CORRESPONDING #( update-zreacode )
+        RESULT DATA(lt_update_codes).
+
+      " ZEA_CODE 테이블 UPDATE
+      LOOP AT lt_update_codes INTO DATA(ls_update_code).
+        UPDATE zea_code FROM @( CORRESPONDING #( ls_update_code MAPPING FROM ENTITY ) ).
+        IF sy-subrc = 0.
+          " 히스토리 기록 (UPDATE)
+          APPEND VALUE #(
+            history_uuid    = cl_system_uuid=>create_uuid_x16_static( )
+            code_id         = ls_update_code-codeid
+            change_type     = 'U'  " Update
+            code_group      = ls_update_code-codegroup
+            code_value      = ls_update_code-codevalue
+            code_name_ko    = ls_update_code-codenameko
+            code_name_en    = ls_update_code-codenameen
+            code_desc       = ls_update_code-codedesc
+            parent_code_id  = ls_update_code-parentcodeid
+            sort_order      = ls_update_code-sortorder
+            is_system       = ls_update_code-issystem
+            is_active       = ls_update_code-isactive
+            changed_at      = lv_timestamp
+            changed_by      = lv_user
+          ) TO lt_history.
+        ENDIF.
+      ENDLOOP.
+    ENDIF.
+
+    " ========================================
+    " 3. DELETE 처리
+    " ========================================
+    IF delete-zreacode IS NOT INITIAL.
+      " 삭제 전 현재 데이터 조회 (히스토리 기록용)
+      SELECT FROM zea_code
+        FIELDS *
+        FOR ALL ENTRIES IN @delete-zreacode
+        WHERE code_id = @delete-zreacode-codeid
+        INTO TABLE @lt_code_delete.
+
+      IF lt_code_delete IS NOT INITIAL.
+        " 히스토리 기록 (DELETE)
+        LOOP AT lt_code_delete INTO DATA(ls_delete_code).
+          APPEND VALUE #(
+            history_uuid    = cl_system_uuid=>create_uuid_x16_static( )
+            code_id         = ls_delete_code-code_id
+            change_type     = 'D'  " Delete
+            code_group      = ls_delete_code-code_group
+            code_value      = ls_delete_code-code_value
+            code_name_ko    = ls_delete_code-code_name_ko
+            code_name_en    = ls_delete_code-code_name_en
+            code_desc       = ls_delete_code-code_desc
+            parent_code_id  = ls_delete_code-parent_code_id
+            sort_order      = ls_delete_code-sort_order
+            is_system       = ls_delete_code-is_system
+            is_active       = ls_delete_code-is_active
+            changed_at      = lv_timestamp
+            changed_by      = lv_user
+          ) TO lt_history.
+        ENDLOOP.
+
+        " ZEA_CODE 테이블에서 DELETE
+        DELETE zea_code FROM TABLE @lt_code_delete.
+      ENDIF.
+    ENDIF.
+
+    " ========================================
+    " 4. 히스토리 테이블에 INSERT
+    " ========================================
+    IF lt_history IS NOT INITIAL.
+      INSERT zea_code_h FROM TABLE @lt_history.
+    ENDIF.
+
   ENDMETHOD.
 
 ENDCLASS.
