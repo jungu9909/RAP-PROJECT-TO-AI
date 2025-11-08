@@ -44,7 +44,7 @@ authorization master( global )
   // Actions
   action ( features : instance ) setActive result [1] $self;
   action ( features : instance ) setInactive result [1] $self;
-  factory action copyCode [1];
+  factory action copyCode [1] $self;
 
   // Side Effects
   side effects

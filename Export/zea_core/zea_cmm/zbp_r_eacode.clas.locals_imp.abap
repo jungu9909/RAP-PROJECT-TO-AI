@@ -38,7 +38,7 @@ CLASS lhc_zr_eacode DEFINITION INHERITING FROM cl_abap_behavior_handler.
         IMPORTING keys FOR ACTION ZrEacode~setinactive RESULT result,
 
       copycode FOR MODIFY
-        IMPORTING keys FOR ACTION ZrEacode~copycode.
+        IMPORTING keys FOR ACTION ZrEacode~copycode RESULT result.
 ENDCLASS.
 
 CLASS lhc_zr_eacode IMPLEMENTATION.
@@ -329,9 +329,25 @@ CLASS lhc_zr_eacode IMPLEMENTATION.
             isactive = 'Y'
           )
         )
-        MAPPED mapped
+        MAPPED DATA(ls_mapped)
         FAILED failed
         REPORTED reported.
+
+    " Factory action은 새로 생성된 인스턴스의 키를 result로 반환
+    LOOP AT keys ASSIGNING FIELD-SYMBOL(<ls_key>).
+      DATA(lv_idx) = sy-tabix.
+      DATA(lv_cid) = |copycode_{ lv_idx }|.
+
+      TRY.
+          APPEND VALUE #(
+            %cid = lv_cid
+            %tky = ls_mapped-zreacode[ %cid = lv_cid ]-%tky
+          ) TO result.
+        CATCH cx_sy_itab_line_not_found.
+          " MAPPED에서 CID를 찾지 못한 경우 - 생성 실패
+          APPEND VALUE #( %tky = <ls_key>-%tky ) TO failed-zreacode.
+      ENDTRY.
+    ENDLOOP.
   ENDMETHOD.
 
 ENDCLASS.
