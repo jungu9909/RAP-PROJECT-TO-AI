@@ -76,6 +76,13 @@
   - setActive, setInactive
   - _Requirements: 1.8, 12.5_
 
+- [ ] 1.2.5 사용자 액션 이력 기록 구현
+  - setActive, setInactive, copyCode 액션 실행 시 ZEA_CODE_HIST에 이력 기록
+  - 변경 타입: 'A' (Action)
+  - 액션 유형 (action_type) 기록: 'SETACTIVE', 'SETINACTIVE', 'COPYCODE'
+  - 작업 폴더: C:\neo\sap_rap_mcp\Export
+  - _Requirements: 1.8, 12.5, History Pattern_
+
 ### 1.3 UI Annotations
 
 - [x] 1.3
