@@ -496,6 +496,175 @@
 
 ---
 
+## History Pattern Implementation
+
+### Overview
+
+All Master Data module entities must implement the History pattern for audit trail and change tracking. This is critical for tracking both SAP synchronization changes and manual modifications.
+
+**Reference**: `C:\neo\sap_rap_mcp\.kiro\specs\budget\common-module-rap\tasks-reorganized.md` - Section "📜 RAP History 패턴 가이드"
+
+### Entities Requiring History Tables
+
+1. **ZEA_MD_COMPANY_CODE** → **ZEA_MD_COMPANY_CODE_HIST**
+2. **ZEA_MD_COST_CENTER** → **ZEA_MD_COST_CENTER_HIST**
+3. **ZEA_MD_GL_ACCOUNT** → **ZEA_MD_GL_ACCOUNT_HIST**
+4. **ZEA_MD_PROFIT_CENTER** → **ZEA_MD_PROFIT_CENTER_HIST**
+5. **ZEA_MD_WBS_ELEMENT** → **ZEA_MD_WBS_ELEMENT_HIST**
+
+**Note**: ZEA_SYNC_LOG is a log table and does not require history tracking.
+
+### Implementation Tasks
+
+- [ ] 21. Implement History Pattern for Master Data Module
+
+  - Create history tables for all master data entities
+  - Implement Saver Class with save_modified method
+  - Track both SAP sync and manual modifications
+  - _Requirements: Audit and compliance requirements_
+  - _Reference: C:\neo\sap_rap_mcp\Export\zea_core\zea_cmm\zbp_r_eacode.clas.locals_imp.abap_
+
+#### 21.1 Company Code History
+
+- [ ] 21.1.1 Create ZEA_MD_COMPANY_CODE_HIST table
+
+  - Include all fields from ZEA_MD_COMPANY_CODE
+  - Add history_uuid (PK), change_type ('C'/'U'/'D'/'S')
+  - Add created_at, created_by for audit trail
+  - Add sync_source field to track if change came from SAP sync or manual entry
+  - Reference: `common-module-rap/tasks-reorganized.md` - History 테이블 구조 템플릿
+
+- [ ] 21.1.2 Implement Saver Class for Company Code
+  - Create lsc_zr_eamdcompanycode class
+  - Implement save_modified method for CREATE/UPDATE/DELETE
+  - Track source of change (SAP sync vs manual)
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:441`
+
+#### 21.2 Cost Center History
+
+- [ ] 21.2.1 Create ZEA_MD_COST_CENTER_HIST table
+
+  - Include all fields from ZEA_MD_COST_CENTER
+  - Add history fields (history_uuid, change_type, created_at, created_by)
+  - Add sync_source field
+
+- [ ] 21.2.2 Implement Saver Class for Cost Center
+  - Create lsc_zr_eamdcostcenter class
+  - Implement save_modified method
+  - Track both sync and manual changes
+
+#### 21.3 GL Account History
+
+- [ ] 21.3.1 Create ZEA_MD_GL_ACCOUNT_HIST table
+
+  - Include all fields from ZEA_MD_GL_ACCOUNT
+  - Add history fields
+  - Add sync_source field
+
+- [ ] 21.3.2 Implement Saver Class for GL Account
+  - Create lsc_zr_eamdglaccount class
+  - Implement save_modified method
+  - Track chart of accounts changes
+
+#### 21.4 Profit Center History
+
+- [ ] 21.4.1 Create ZEA_MD_PROFIT_CENTER_HIST table
+
+  - Include all fields from ZEA_MD_PROFIT_CENTER
+  - Add history fields
+  - Add sync_source field
+
+- [ ] 21.4.2 Implement Saver Class for Profit Center
+  - Create lsc_zr_eamdprofitcenter class
+  - Implement save_modified method
+
+#### 21.5 WBS Element History
+
+- [ ] 21.5.1 Create ZEA_MD_WBS_ELEMENT_HIST table
+
+  - Include all fields from ZEA_MD_WBS_ELEMENT
+  - Add history fields
+  - Add sync_source field
+  - Track hierarchy changes
+
+- [ ] 21.5.2 Implement Saver Class for WBS Element
+  - Create lsc_zr_eamdwbselement class
+  - Implement save_modified method
+  - Track parent-child relationship changes
+
+### Special Considerations for Master Data
+
+**Change Type 'S' for SAP Sync**:
+
+In addition to standard change types (C/U/D/A), master data history uses:
+
+- **'S'** = SAP Sync (changes from SAP system synchronization)
+
+This allows differentiation between:
+
+- Manual changes by users (C/U/D)
+- Automated changes from SAP sync (S)
+
+**Implementation Pattern for Sync Operations**:
+
+```abap
+METHOD synchronize_from_sap.
+  " ... sync logic ...
+
+  " After successful sync, log history
+  DATA: lt_sync_history TYPE STANDARD TABLE OF zea_md_[entity]_hist.
+
+  LOOP AT lt_synced_data INTO DATA(ls_data).
+    APPEND VALUE #(
+      history_uuid  = cl_system_uuid=>create_uuid_x16_static( )
+      [entity_id]   = ls_data-[entity_id]
+      change_type   = 'S'  " SAP Sync
+      sync_source   = 'SAP_API'
+      " ... all fields ...
+      created_at    = lv_timestamp
+      created_by    = 'SAP_SYNC_USER'
+    ) TO lt_sync_history.
+  ENDLOOP.
+
+  IF lt_sync_history IS NOT INITIAL.
+    INSERT zea_md_[entity]_hist FROM TABLE @lt_sync_history.
+  ENDIF.
+ENDMETHOD.
+```
+
+### History Pattern Guidelines
+
+**Reference Document**: `C:\neo\sap_rap_mcp\.kiro\specs\budget\common-module-rap\tasks-reorganized.md` - Section "📜 RAP History 패턴 가이드"
+
+**Key Principles for Master Data**:
+
+1. **Change Types**:
+   - 'C' = Create (manual)
+   - 'U' = Update (manual)
+   - 'D' = Delete (manual)
+   - 'S' = SAP Sync
+   - 'A' = Action (if applicable)
+
+2. **Sync Source Tracking**:
+   - Add sync_source field to history tables
+   - Values: 'MANUAL', 'SAP_API', 'SAP_RFC', 'BATCH_JOB'
+
+3. **Hierarchy Changes**:
+   - For WBS Element and Cost Center, track hierarchy changes
+   - Log parent_id changes separately for audit purposes
+
+### Testing Requirements
+
+- [ ] 21.6 Test History Implementation
+  - Test manual CREATE/UPDATE/DELETE operations log correctly
+  - Test SAP sync operations log with change_type = 'S'
+  - Test sync_source field captures correct source
+  - Verify hierarchy change tracking for WBS and Cost Center
+  - Validate timestamps and user tracking
+  - Test performance with large sync batches (10,000+ records)
+
+---
+
 작성일: 2025-01-22
 작성자: Kiro AI Assistant
-버전: 1.0.0
+버전: 1.1.0 (History Pattern 추가)

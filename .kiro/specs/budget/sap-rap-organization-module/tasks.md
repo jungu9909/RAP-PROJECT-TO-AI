@@ -791,3 +791,192 @@
 - Side Effects 단위 테스트 추가
 - UI 테스트에 Value Help 및 Side Effects 검증 추가
 - 성능 테스트 추가
+
+---
+
+## History Pattern Implementation
+
+### Current Status
+
+The Organization module already has **ZEA_ORG_HISTORY** table defined (Task 2.5). However, the current implementation plan uses Determination methods for logging changes, which is not the recommended RAP pattern.
+
+### Recommended Approach: Saver Class Pattern
+
+**Reference**: `C:\neo\sap_rap_mcp\.kiro\specs\budget\common-module-rap\tasks-reorganized.md` - Section "📜 RAP History 패턴 가이드"
+
+**Current Plan** (Task 8.2):
+```abap
+logChanges: 변경 이력을 ZEA_ORG_HISTORY에 기록  " ❌ Not recommended
+```
+
+**Recommended Pattern**:
+- Use **Saver Class** with `save_modified` method
+- Automatically captures CREATE/UPDATE/DELETE operations
+- More robust and consistent with RAP best practices
+
+### Implementation Tasks
+
+- [ ] 21. Refactor History Implementation to Saver Class Pattern
+
+  - Replace Determination-based history logging with Saver Class
+  - Implement separate history tables for each entity
+  - Track organizational changes comprehensively
+  - _Requirements: 6.1, 6.2, 6.3, 6.4_
+  - _Reference: C:\neo\sap_rap_mcp\Export\zea_core\zea_cmm\zbp_r_eacode.clas.locals_imp.abap:441_
+
+#### 21.1 History Table Restructuring
+
+**Current Design**:
+- Single table `ZEA_ORG_HISTORY` for all entities
+
+**Recommended Design**:
+- Separate history tables per entity for better query performance and data management
+
+- [ ] 21.1.1 Create ZEA_ORG_COMPANY_HIST table
+
+  - Include all fields from ZEA_ORG_COMPANY
+  - Add history_uuid (PK), change_type ('C'/'U'/'D'/'A')
+  - Add created_at, created_by for audit trail
+  - Reference: `common-module-rap/tasks-reorganized.md` - History 테이블 구조 템플릿
+
+- [ ] 21.1.2 Create ZEA_ORG_DEPARTMENT_HIST table
+
+  - Include all fields from ZEA_ORG_DEPARTMENT
+  - Add history fields
+  - Track hierarchy changes (parent_id, dept_level, dept_path)
+
+- [ ] 21.1.3 Create ZEA_ORG_EMPLOYEE_HIST table
+
+  - Include all fields from ZEA_ORG_EMPLOYEE
+  - Add history fields
+  - Track employment status changes
+
+- [ ] 21.1.4 Create ZEA_ORG_EMP_DEPT_HIST table
+  - Include all fields from ZEA_ORG_EMP_DEPT
+  - Add history fields
+  - Track department assignment changes
+
+#### 21.2 Saver Class Implementation
+
+- [ ] 21.2.1 Implement Company Saver Class
+
+  - Create lsc_zr_orgcompany class inheriting from cl_abap_behavior_saver
+  - Implement save_modified method for CREATE/UPDATE/DELETE
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:441`
+
+- [ ] 21.2.2 Implement Department Saver Class
+
+  - Create lsc_zr_orgdepartment class
+  - Track hierarchy changes in history
+  - Log dept_level and dept_path changes
+
+- [ ] 21.2.3 Implement Employee Saver Class
+
+  - Create lsc_zr_orgemployee class
+  - Track employment status changes
+
+- [ ] 21.2.4 Implement Employee-Department Assignment Saver Class
+  - Create lsc_zr_orgempdept class
+  - Track is_primary changes for main department assignments
+
+#### 21.3 Action History Implementation
+
+- [ ] 21.3.1 Track Department Move Action
+
+  - Implement log_action_history helper method
+  - Track MoveDepartment action with change_type = 'A'
+  - Log source and target parent departments
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:405`
+
+- [ ] 21.3.2 Track Employee Assignment Actions
+  - Track AssignToDepartment action
+  - Track RemoveFromDepartment action
+  - Log is_primary changes
+
+### Special Considerations for Organization Module
+
+**Hierarchy Change Tracking**:
+
+For Department entity, track hierarchical structure changes:
+
+```abap
+METHOD save_modified.
+  " ... standard CREATE/UPDATE/DELETE logic ...
+
+  " Special handling for hierarchy changes
+  IF update-zrorgdepartment IS NOT INITIAL.
+    READ ENTITIES OF zr_orgdepartment IN LOCAL MODE
+      ENTITY zrorgdepartment
+        ALL FIELDS
+        WITH CORRESPONDING #( update-zrorgdepartment )
+      RESULT DATA(lt_departments).
+
+    " Check for parent_id changes
+    LOOP AT lt_departments INTO DATA(ls_dept).
+      " Query old value from database
+      SELECT SINGLE parent_id, dept_level, dept_path
+        FROM zea_org_department
+        WHERE department_id = @ls_dept-departmentid
+        INTO @DATA(ls_old).
+
+      IF ls_old-parent_id <> ls_dept-parentid.
+        " Log hierarchy change with special flag
+        APPEND VALUE #(
+          history_uuid    = cl_system_uuid=>create_uuid_x16_static( )
+          department_id   = ls_dept-departmentid
+          change_type     = 'U'
+          hierarchy_change = abap_true  " Special flag
+          old_parent_id   = ls_old-parent_id
+          new_parent_id   = ls_dept-parentid
+          " ... all other fields ...
+        ) TO lt_history.
+      ENDIF.
+    ENDLOOP.
+  ENDIF.
+ENDMETHOD.
+```
+
+**Primary Department Assignment Tracking**:
+
+For Employee-Department assignment, track primary assignment changes:
+
+```abap
+" Track when is_primary changes from true to false
+IF ls_old-is_primary = 'Y' AND ls_new-is_primary = 'N'.
+  " Log primary assignment change
+ENDIF.
+```
+
+### Business-Specific Action Tracking
+
+**Department Actions**:
+- MOVEDEPARTMENT - Moving a department to a new parent
+
+**Employee Actions**:
+- ASSIGNTODEPARTMENT - Assigning employee to department
+- REMOVEFROMDEPARTMENT - Removing employee from department
+- SETPRIMARYDEPARTMENT - Setting primary department assignment
+
+### Migration Consideration
+
+If ZEA_ORG_HISTORY table already contains data:
+
+- [ ] 21.4 History Data Migration (if needed)
+  - Analyze existing ZEA_ORG_HISTORY data
+  - Create migration script to distribute data to entity-specific history tables
+  - Validate migrated data integrity
+  - Keep ZEA_ORG_HISTORY as archive if needed
+
+### Testing Requirements
+
+- [ ] 21.5 Test History Implementation
+  - Test CREATE operations for all entities
+  - Test UPDATE operations including hierarchy changes
+  - Test DELETE operations preserve data before deletion
+  - Test department move action logging
+  - Test employee assignment action logging
+  - Test is_primary flag change tracking
+  - Verify hierarchy change tracking (parent_id, dept_level, dept_path)
+  - Validate timestamps and user tracking
+
+---

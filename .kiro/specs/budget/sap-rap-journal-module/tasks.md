@@ -518,3 +518,177 @@
   - 운영자 교육 프로그램 구성
   - 헬프데스크 지원 체계 구축
   - _Requirements: 1.8_
+
+---
+
+## History Pattern Implementation
+
+### Current Status
+
+The Journal module already has **ZEA_JOURNAL_HISTORY** table defined (Task 1.3) for recording journal entry history.
+
+**Reference**: `C:\neo\sap_rap_mcp\.kiro\specs\budget\common-module-rap\tasks-reorganized.md` - Section "📜 RAP History 패턴 가이드"
+
+### Existing History Table
+
+- **ZEA_JOURNAL_HISTORY**: Captures journal entry changes and audit trail
+
+### Recommended Enhancement: Complete Saver Class Pattern
+
+The existing history table should be enhanced with proper Saver Class implementation following RAP best practices.
+
+### Implementation Tasks
+
+- [ ] 17. Implement Complete History Pattern for Journal Module
+
+  - Enhance ZEA_JOURNAL_HISTORY with proper change types
+  - Implement Saver Class for automatic change tracking
+  - Track both header and line changes
+  - Track posting and reversal actions
+  - _Requirements: 1.5, 1.6, Audit requirements_
+  - _Reference: C:\neo\sap_rap_mcp\Export\zea_core\zea_cmm\zbp_r_eacode.clas.locals_imp.abap_
+
+#### 17.1 History Table Enhancement
+
+- [ ] 17.1.1 Enhance ZEA_JOURNAL_HISTORY structure
+
+  - Add change_type field ('C'/'U'/'D'/'P'/'R')
+  - 'P' = Posted (journal posting action)
+  - 'R' = Reversed (journal reversal action)
+  - Add created_at, created_by for audit trail
+  - Reference: `common-module-rap/tasks-reorganized.md` - History 테이블 구조 템플릿
+
+- [ ] 17.1.2 Create ZEA_JOURNAL_LINE_HIST table
+
+  - Include all fields from ZEA_JOURNAL_LINE
+  - Add history fields (history_uuid, change_type, created_at, created_by)
+  - Track line item changes separately from header
+
+#### 17.2 Saver Class Implementation
+
+- [ ] 17.2.1 Implement Header Saver Class
+
+  - Create lsc_zr_journal class inheriting from cl_abap_behavior_saver
+  - Implement save_modified method for CREATE/UPDATE/DELETE
+  - Track journal status changes (DRAFT → POSTED → REVERSED)
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:441`
+
+- [ ] 17.2.2 Implement Line Saver Class
+  - Create lsc_zr_journal_line class
+  - Track debit/credit amount changes
+  - Track GL account changes
+
+#### 17.3 Posting Action History
+
+- [ ] 17.3.1 Implement Posting Action Logging
+
+  - Implement log_action_history helper method
+  - Track POST action with change_type = 'P'
+  - Track REVERSE action with change_type = 'R'
+  - Store idempotency key for duplicate detection
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:405`
+
+- [ ] 17.3.2 Track Balance Validation
+  - Log balance validation results
+  - Track debit/credit balance checks
+  - Store validation error history for troubleshooting
+
+### Special Considerations for Journal Module
+
+**Idempotency Key Tracking**:
+
+```abap
+METHOD post_journal.
+  " 1. Check idempotency
+  SELECT SINGLE FROM zea_journal_history
+    WHERE idempotency_key = @iv_idempotency_key
+    INTO @DATA(ls_existing).
+
+  IF sy-subrc = 0.
+    " Already posted - return existing result
+    RETURN.
+  ENDIF.
+
+  " 2. Perform posting logic
+  " ...
+
+  " 3. Log posting action
+  INSERT zea_journal_history FROM VALUE #(
+    history_uuid     = cl_system_uuid=>create_uuid_x16_static( )
+    journal_id       = lv_journal_id
+    change_type      = 'P'  " Posted
+    idempotency_key  = iv_idempotency_key
+    posting_time     = utclong_current( )
+    posted_by        = sy-uname
+    " ... all journal fields ...
+  ).
+ENDMETHOD.
+```
+
+**Balance Tracking**:
+
+Track balance changes in history for audit:
+
+```abap
+" Log balance validation in history
+APPEND VALUE #(
+  history_uuid    = cl_system_uuid=>create_uuid_x16_static( )
+  journal_id      = ls_journal-journalid
+  change_type     = 'V'  " Validation
+  debit_total     = lv_debit_sum
+  credit_total    = lv_credit_sum
+  balance_status  = COND #( WHEN lv_debit_sum = lv_credit_sum
+                            THEN 'BALANCED'
+                            ELSE 'UNBALANCED' )
+  " ...
+) TO lt_history.
+```
+
+**Failed Queue Integration**:
+
+Link history with failed queue for retry tracking:
+
+```abap
+" When journal posting fails
+INSERT zea_failed_queue FROM VALUE #( ... ).
+
+" Also log in history
+INSERT zea_journal_history FROM VALUE #(
+  change_type  = 'F'  " Failed
+  error_code   = lv_error_code
+  error_message = lv_error_msg
+  retry_count  = 0
+  " ...
+).
+```
+
+### Business-Specific Change Types
+
+**Journal Change Types**:
+- 'C' = Create (draft creation)
+- 'U' = Update (draft modification)
+- 'D' = Delete (draft deletion)
+- 'P' = Posted (journal posting)
+- 'R' = Reversed (journal reversal)
+- 'V' = Validation (balance check, GL account validation)
+- 'F' = Failed (posting failure)
+
+**Action Tracking**:
+- POST - Post journal to ledger
+- REVERSE - Reverse posted journal
+- RETRY - Retry failed posting
+- VALIDATE - Validate balance and GL accounts
+
+### Testing Requirements
+
+- [ ] 17.4 Test History Implementation
+  - Test journal CREATE/UPDATE/DELETE data history
+  - Test posting action history (change_type = 'P')
+  - Test reversal action history (change_type = 'R')
+  - Test idempotency key duplicate detection
+  - Test balance validation logging
+  - Test failed queue integration
+  - Test retry attempt tracking
+  - Verify timestamps and user tracking
+
+---

@@ -1141,7 +1141,260 @@
 
 ---
 
+## History Pattern Implementation
+
+### Overview
+
+The Authority module requires comprehensive history tracking for all authorization changes, role assignments, and security audits. This is critical for compliance and security investigations.
+
+**Reference**: `C:\neo\sap_rap_mcp\.kiro\specs\budget\common-module-rap\tasks-reorganized.md` - Section "📜 RAP History 패턴 가이드"
+
+### Entities Requiring History Tables
+
+1. **ZEA_AUTH_ROLE** → **ZEA_AUTH_ROLE_HIST**
+2. **ZEA_AUTH_OBJECT** → **ZEA_AUTH_OBJECT_HIST**
+3. **ZEA_AUTH_ACTION** → **ZEA_AUTH_ACTION_HIST**
+4. **ZEA_AUTH_USER_ROLE** → **ZEA_AUTH_USER_ROLE_HIST**
+5. **ZEA_AUTH_SCOPE_RESTR** → **ZEA_AUTH_SCOPE_RESTR_HIST**
+6. **ZEA_AUTH_SOD_RULE** → **ZEA_AUTH_SOD_RULE_HIST**
+7. **ZEA_AUTH_SOD_VIOLATION** → **ZEA_AUTH_SOD_VIOLATION_HIST** (optional, already a log table)
+8. **ZEA_AUTH_AUDIT_LOG** → No history needed (already an audit log)
+
+### Implementation Tasks
+
+- [ ] 19. Implement History Pattern for Authority Module
+
+  - Create history tables for all authority entities
+  - Implement Saver Class with save_modified method
+  - Track security-critical changes with detailed audit trail
+  - _Requirements: Security audit and compliance requirements_
+  - _Reference: C:\neo\sap_rap_mcp\Export\zea_core\zea_cmm\zbp_r_eacode.clas.locals_imp.abap_
+
+#### 19.1 Role History
+
+- [ ] 19.1.1 Create ZEA_AUTH_ROLE_HIST table
+
+  - Include all fields from ZEA_AUTH_ROLE
+  - Add history_uuid (PK), change_type ('C'/'U'/'D'/'A')
+  - Add created_at, created_by for audit trail
+  - Track role hierarchy changes (parent_role_id)
+  - Reference: `common-module-rap/tasks-reorganized.md` - History 테이블 구조 템플릿
+
+- [ ] 19.1.2 Implement Role Saver Class
+  - Create lsc_zr_auth_role class inheriting from cl_abap_behavior_saver
+  - Implement save_modified method for CREATE/UPDATE/DELETE
+  - Track is_active status changes
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:441`
+
+#### 19.2 Authorization Object History
+
+- [ ] 19.2.1 Create ZEA_AUTH_OBJECT_HIST table
+
+  - Include all fields from ZEA_AUTH_OBJECT
+  - Add history fields
+  - Track object hierarchy changes
+
+- [ ] 19.2.2 Implement Object Saver Class
+  - Create lsc_zr_auth_object class
+  - Implement save_modified method
+
+#### 19.3 Action History
+
+- [ ] 19.3.1 Create ZEA_AUTH_ACTION_HIST table
+
+  - Include all fields from ZEA_AUTH_ACTION
+  - Add history fields
+
+- [ ] 19.3.2 Implement Action Saver Class
+  - Create lsc_zr_auth_action class
+  - Implement save_modified method
+
+#### 19.4 User Role Assignment History (Critical for Security)
+
+- [ ] 19.4.1 Create ZEA_AUTH_USER_ROLE_HIST table
+
+  - Include all fields from ZEA_AUTH_USER_ROLE
+  - Add history fields
+  - **Security Critical**: Track all role assignments/removals
+  - Track assignment_type, assignment_status changes
+  - Track validity period changes
+
+- [ ] 19.4.2 Implement User Role Assignment Saver Class
+
+  - Create lsc_zr_auth_user_role class
+  - Implement save_modified method
+  - **Special logging** for security-critical assignments
+
+- [ ] 19.4.3 Implement Assignment Action History
+  - Implement log_action_history helper method
+  - Track ASSIGN, REVOKE, SUSPEND, REACTIVATE actions
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:405`
+
+#### 19.5 Scope Restriction History
+
+- [ ] 19.5.1 Create ZEA_AUTH_SCOPE_RESTR_HIST table
+
+  - Include all fields from ZEA_AUTH_SCOPE_RESTR
+  - Add history fields
+  - Track scope_type and scope_value changes
+
+- [ ] 19.5.2 Implement Scope Restriction Saver Class
+  - Create lsc_zr_auth_scope_restr class
+  - Implement save_modified method
+
+#### 19.6 SOD Rule History
+
+- [ ] 19.6.1 Create ZEA_AUTH_SOD_RULE_HIST table
+
+  - Include all fields from ZEA_AUTH_SOD_RULE
+  - Add history fields
+  - Track conflicting_role changes
+
+- [ ] 19.6.2 Implement SOD Rule Saver Class
+  - Create lsc_zr_auth_sod_rule class
+  - Implement save_modified method
+
+### Special Considerations for Authority Module
+
+**Security-Critical Change Tracking**:
+
+User role assignments require enhanced logging with security context:
+
+```abap
+METHOD save_modified.
+  " Enhanced logging for role assignments
+  IF create-zrauthUserRole IS NOT INITIAL.
+    READ ENTITIES OF zr_auth_user_role IN LOCAL MODE
+      ENTITY zrauthUserRole
+        ALL FIELDS
+        WITH CORRESPONDING #( create-zrauthUserRole )
+      RESULT DATA(lt_assignments).
+
+    LOOP AT lt_assignments INTO DATA(ls_assignment).
+      " Standard history record
+      APPEND VALUE #(
+        history_uuid      = cl_system_uuid=>create_uuid_x16_static( )
+        user_role_id      = ls_assignment-userroleid
+        change_type       = 'C'
+        employee_id       = ls_assignment-employeeid
+        role_id           = ls_assignment-roleid
+        assignment_type   = ls_assignment-assignmenttype
+        assignment_status = ls_assignment-assignmentstatus
+        valid_from        = ls_assignment-validfrom
+        valid_to          = ls_assignment-validto
+        created_at        = lv_timestamp
+        created_by        = sy-uname
+
+        " Security context
+        assigned_by       = sy-uname
+        assignment_reason = ls_assignment-assignmentreason
+        ip_address        = cl_abap_context_info=>get_user_ip_address( )
+        terminal_id       = cl_abap_context_info=>get_user_terminal_id( )
+      ) TO lt_history.
+
+      " Also log to audit log for security monitoring
+      INSERT zea_auth_audit_log FROM VALUE #(
+        audit_uuid   = cl_system_uuid=>create_uuid_x16_static( )
+        event_type   = 'ROLE_ASSIGNED'
+        severity     = 'INFO'
+        employee_id  = ls_assignment-employeeid
+        role_code    = ls_assignment-roleid
+        performed_by = sy-uname
+        event_time   = utclong_current( )
+        details      = |Role assigned: { ls_assignment-roleid }|
+      ).
+    ENDLOOP.
+  ENDIF.
+ENDMETHOD.
+```
+
+**SOD Violation Tracking**:
+
+When SOD violations are detected, log the violation attempt:
+
+```abap
+METHOD check_sod_violation.
+  " ... SOD check logic ...
+
+  IF lv_violation_detected = abap_true.
+    " Log violation in history
+    INSERT zea_auth_sod_violation_hist FROM VALUE #(
+      violation_uuid = cl_system_uuid=>create_uuid_x16_static( )
+      employee_id    = iv_employee_id
+      role1_id       = lv_role1
+      role2_id       = lv_role2
+      sod_rule_id    = ls_rule-sodruleid
+      detected_at    = utclong_current( )
+      detected_by    = sy-uname
+      violation_status = 'DETECTED'
+      " ...
+    ).
+
+    " Also log to audit log
+    INSERT zea_auth_audit_log FROM VALUE #(
+      event_type = 'SOD_VIOLATION'
+      severity   = 'ERROR'
+      " ...
+    ).
+  ENDIF.
+ENDMETHOD.
+```
+
+### Business-Specific Action Tracking
+
+**Role Actions**:
+- ACTIVATE, DEACTIVATE
+- INHERIT_FROM_PARENT (hierarchy changes)
+
+**User Role Assignment Actions**:
+- ASSIGN - Assign role to user
+- REVOKE - Revoke role from user
+- SUSPEND - Temporarily suspend role assignment
+- REACTIVATE - Reactivate suspended role
+- EXTEND_VALIDITY - Extend validity period
+- RESTRICT_SCOPE - Add scope restriction
+
+**SOD Actions**:
+- DETECT_VIOLATION - SOD violation detected
+- APPROVE_EXCEPTION - Approve SOD exception
+- REJECT_EXCEPTION - Reject SOD exception
+
+### History Pattern Guidelines
+
+**Reference Document**: `C:\neo\sap_rap_mcp\.kiro\specs\budget\common-module-rap\tasks-reorganized.md` - Section "📜 RAP History 패턴 가이드"
+
+**Key Principles for Authority Module**:
+
+1. **Change Types**:
+   - 'C' = Create
+   - 'U' = Update
+   - 'D' = Delete
+   - 'A' = Action (role assignment, SOD approval, etc.)
+
+2. **Security Context**:
+   - Always log IP address and terminal ID for security events
+   - Track assignment_reason for all role assignments
+   - Log both to history table AND audit log for critical changes
+
+3. **Dual Logging**:
+   - History tables: Complete data snapshots
+   - Audit log (ZEA_AUTH_AUDIT_LOG): Security event summary
+
+### Testing Requirements
+
+- [ ] 19.7 Test History Implementation
+  - Test role CREATE/UPDATE/DELETE operations
+  - Test user role assignment history tracking
+  - Test SOD violation detection and logging
+  - Test security context capture (IP, terminal)
+  - Test dual logging (history + audit log)
+  - Test action history (ASSIGN, REVOKE, SUSPEND, etc.)
+  - Verify assignment reason and justification logging
+  - Test performance with high-volume assignment changes
+
+---
+
 작성일: 2025-01-22 (최종 수정: 2025-10-23)
 작성자: Kiro AI Assistant
-버전: 2.0 (개선사항 통합)
+버전: 2.1 (History Pattern 추가)
 총 예상 기간: 20일 (4주)

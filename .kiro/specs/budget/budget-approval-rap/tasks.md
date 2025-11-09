@@ -523,3 +523,158 @@
 3. **품질 요구사항**: 테스트 커버리지 80% 이상, 코드 품질 기준 준수
 4. **통합 요구사항**: 모든 외부 모듈과의 연동이 정상 동작
 5. **사용성 요구사항**: Fiori Elements 기반 직관적인 사용자 인터페이스 제공
+
+---
+
+## History Pattern Implementation
+
+### Current Status
+
+The Budget Approval module already has **ZEA_APPR_HIST** table defined (Task 1.4) for recording approval workflow history.
+
+**Reference**: `C:\neo\sap_rap_mcp\.kiro\specs\budget\common-module-rap\tasks-reorganized.md` - Section "📜 RAP History 패턴 가이드"
+
+### Existing History Table
+
+- **ZEA_APPR_HIST**: Captures approval workflow history including actions, state transitions, and user comments
+
+### Recommended Enhancement: Saver Class Pattern
+
+While ZEA_APPR_HIST tracks workflow history, additional entity-level history tables should be implemented for comprehensive audit trail.
+
+### Implementation Tasks
+
+- [ ] 17. Implement Complete History Pattern for Approval Module
+
+  - Extend existing ZEA_APPR_HIST for workflow actions
+  - Create entity-specific history tables for data changes
+  - Implement Saver Class for automatic change tracking
+  - _Requirements: Audit and compliance requirements_
+  - _Reference: C:\neo\sap_rap_mcp\Export\zea_core\zea_cmm\zbp_r_eacode.clas.locals_imp.abap_
+
+#### 17.1 Additional History Tables
+
+- [ ] 17.1.1 Create ZEA_APPR_HDR_HIST table
+
+  - Include all fields from ZEA_APPR_HDR
+  - Add history_uuid (PK), change_type ('C'/'U'/'D'/'W')
+  - Add created_at, created_by for audit trail
+  - 'W' = Workflow action (different from data changes)
+  - Reference: `common-module-rap/tasks-reorganized.md` - History 테이블 구조 템플릿
+
+- [ ] 17.1.2 Create ZEA_APPR_LINE_HIST table
+
+  - Include all fields from ZEA_APPR_LINE
+  - Add history fields
+  - Track amount and item changes
+
+- [ ] 17.1.3 Create ZEA_APPR_FLOW_HIST table
+  - Include all fields from ZEA_APPR_FLOW
+  - Add history fields
+  - Track approval line changes and delegate assignments
+
+#### 17.2 Saver Class Implementation
+
+- [ ] 17.2.1 Implement Header Saver Class
+
+  - Create lsc_zr_appr_hdr class inheriting from cl_abap_behavior_saver
+  - Implement save_modified method for CREATE/UPDATE/DELETE
+  - Track document status changes
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:441`
+
+- [ ] 17.2.2 Implement Line Saver Class
+
+  - Create lsc_zr_appr_line class
+  - Track line item changes and amount modifications
+
+- [ ] 17.2.3 Implement Flow Saver Class
+  - Create lsc_zr_appr_flow class
+  - Track approval line changes
+
+#### 17.3 Workflow Action History (Using ZEA_APPR_HIST)
+
+The existing ZEA_APPR_HIST table should continue to be used for workflow actions:
+
+- [ ] 17.3.1 Enhance Workflow Action Logging
+
+  - Implement log_action_history helper method
+  - Track actions: SUBMIT, APPROVE, REJECT, DELEGATE, RECALL, WITHDRAW
+  - Use ZEA_APPR_HIST for workflow history
+  - Use entity_HIST tables for data changes
+  - Reference: `zbp_r_eacode.clas.locals_imp.abap:405`
+
+- [ ] 17.3.2 Track Budget Reservation Actions
+  - Log budget reservation creation
+  - Log budget confirmation
+  - Track budget release
+
+### Special Considerations for Approval Module
+
+**Dual History Tracking**:
+
+1. **Workflow History (ZEA_APPR_HIST)**:
+   - Action type (SUBMIT, APPROVE, REJECT, etc.)
+   - State transitions (DRAFT → SUBMITTED → APPROVED)
+   - Approver comments and decision timestamps
+   - Delegate assignments
+
+2. **Data History (ZEA_APPR_HDR_HIST, etc.)**:
+   - Document field changes (title, amount, etc.)
+   - Line item modifications
+   - Approval flow modifications
+
+**Implementation Pattern**:
+
+```abap
+METHOD approve_document.
+  " 1. Perform approval logic
+  MODIFY ENTITIES OF zr_appr_hdr IN LOCAL MODE
+    ENTITY zrapprhdr
+      UPDATE FIELDS ( approval_status )
+      WITH VALUE #( FOR key IN keys (
+        %tky = key-%tky
+        approval_status = 'APPROVED'
+      ) ).
+
+  " 2. Log workflow action in ZEA_APPR_HIST
+  INSERT zea_appr_hist FROM TABLE @VALUE #( FOR key IN keys (
+    history_uuid = cl_system_uuid=>create_uuid_x16_static( )
+    document_id  = key-documentid
+    action_type  = 'APPROVE'
+    performer_id = sy-uname
+    action_time  = utclong_current( )
+    comment      = iv_comment
+    " ... workflow-specific fields ...
+  ) ).
+
+  " 3. Data changes logged automatically by Saver Class in ZEA_APPR_HDR_HIST
+ENDMETHOD.
+```
+
+### Business-Specific Action Tracking
+
+**Document Actions** (log in ZEA_APPR_HIST):
+- SUBMIT - Submit for approval
+- APPROVE - Approve document
+- REJECT - Reject document
+- DELEGATE - Delegate to another approver
+- RECALL - Recall submitted document
+- WITHDRAW - Withdraw from approval process
+
+**Budget Actions** (log in ZEA_APPR_HIST):
+- RESERVE_BUDGET - Reserve budget amount
+- CONFIRM_BUDGET - Confirm budget usage
+- RELEASE_BUDGET - Release reserved budget
+
+### Testing Requirements
+
+- [ ] 17.4 Test History Implementation
+  - Test document CREATE/UPDATE/DELETE data history
+  - Test workflow action history (SUBMIT, APPROVE, REJECT)
+  - Test dual history: data changes vs workflow actions
+  - Test budget reservation action logging
+  - Test approver delegation history
+  - Verify timestamps and user tracking
+  - Test comment and payload storage
+
+---
