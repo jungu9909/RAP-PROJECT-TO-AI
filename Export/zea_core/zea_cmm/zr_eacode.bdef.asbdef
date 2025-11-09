@@ -3,6 +3,7 @@ strict ( 2 );
 with draft;
 extensible;
 define behavior for ZR_EACODE alias ZrEacode
+with additional save
 persistent table ZEA_CODE
 extensible
 draft table ZEACODE_D
@@ -44,7 +45,7 @@ authorization master( global )
   // Actions
   action ( features : instance ) setActive result [1] $self;
   action ( features : instance ) setInactive result [1] $self;
-  factory action copyCode [1] $self;
+  action ( features : instance ) copyCode result [1] $self;
 
   // Side Effects
   side effects

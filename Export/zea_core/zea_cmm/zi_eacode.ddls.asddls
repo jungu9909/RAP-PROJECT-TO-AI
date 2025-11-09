@@ -1,6 +1,13 @@
-@AccessControl.authorizationCheck: #CHECK
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@AccessControl.authorizationCheck: #NOT_REQUIRED
 @EndUserText.label: '공통코드 - 인터페이스 뷰'
 @VDM.viewType: #BASIC
+@Metadata.ignorePropagatedAnnotations: true
+@ObjectModel.usageType:{
+    serviceQuality: #X,
+    sizeCategory: #S,
+    dataClass: #MIXED
+}
 define view entity ZI_EACODE
   as select from zea_code
 
