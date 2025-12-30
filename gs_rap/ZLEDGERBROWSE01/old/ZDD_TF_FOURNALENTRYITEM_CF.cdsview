@@ -1,0 +1,34 @@
+@EndUserText.label: '[FI] 총계정원장 개별조회 리스트 커스텀필드 추가'
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+@ClientHandling.type: #CLIENT_DEPENDENT
+@ClientHandling.algorithm: #SESSION_VARIABLE
+
+define table function ZDD_TF_FOURNALENTRYITEM_CF   
+  with parameters
+    @Environment.systemField : #CLIENT
+    p_mandt : mandt
+//     p_mandt : abap.clnt
+//    p_mandt : abap.char(4)
+returns 
+{   
+//    key client : abap.clnt;
+//    key client : abap.char(4);
+    key client : mandt; 
+    SourceLedger       : abap.char(2);
+    CompanyCode        : bukrs;   
+    FiscalYear         : gjahr; 
+    AccountingDocument : belnr_d;
+    LedgerGLLineItem   : abap.char(6); 
+    Ledger             : fins_ledger;
+    employeecode       : abap.char(50);
+    Employeenm         : abap.char(30);
+    Employee           : abap.char(50);
+    ActivityCode       : abap.char(30);  
+    Country            : abap.char(20);
+    Countrynm          : abap.char(30);
+    ExecutiveBranch    : abap.char(30); 
+    licenseplate       : abap.char(20);
+        
+}  
+implemented by method
+  zcl_wbsreport_custfd_amdp=>get_customfield;

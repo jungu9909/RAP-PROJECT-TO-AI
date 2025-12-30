@@ -1,0 +1,4 @@
+@EndUserText.label: 'Service Definition for P&L Report'
+define service ZSD_PNL_REPORT {
+  expose ZC_PnL_Report as PnLReport;
+}

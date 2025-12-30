@@ -1,0 +1,63 @@
+"zcl_wbsreport_custfd_amdp 복사*
+CLASS zcl_wbsreport_custfd_amdp_01 DEFINITION
+  PUBLIC
+  FINAL
+  CREATE PUBLIC .
+  PUBLIC SECTION.
+    INTERFACES if_amdp_marker_hdb .
+    CLASS-METHODS get_customfield FOR TABLE FUNCTION zdd_tf_fournalentryitem_cf_01 .
+  PROTECTED SECTION.
+  PRIVATE SECTION.
+ENDCLASS.
+
+
+
+CLASS ZCL_WBSREPORT_CUSTFD_AMDP_01 IMPLEMENTATION.
+
+
+  METHOD get_customfield BY DATABASE FUNCTION
+      FOR HDB
+      LANGUAGE SQLSCRIPT
+      OPTIONS READ-ONLY
+      USING ZDD_I_JOURNALENTRYITEM_WR ZDD_ACT_DISTRATE.
+
+       LT_DISTRATE = SELECT *
+                       FROM ZDD_ACT_DISTRATE;
+
+    LT_JounalEntry = SELECT SourceLedger
+                          ,CompanyCode
+                          ,FiscalYear
+                          ,AccountingDocument
+                          ,LedgerGLLineItem
+                          ,Ledger
+                          ,YY1_employeecode_JEI AS employeecode
+                          ,YY1_Employeenm_COB as Employeenm
+                          ,YY1_Employee_COB as Employee
+                          ,YY1_ActivityCode_COB AS ActivityCode
+                          ,YY1_Country_COB AS Country
+                          ,YY1_Countrynm_COB AS Countrynm
+                          ,YY1_ExecutiveBranch_COB AS ExecutiveBranch
+                          ,YY1_licenseplate_COB AS licenseplate
+                      FROM ZDD_I_JOURNALENTRYITEM_WR;
+
+
+
+        RETURN
+            select session_context ('CLIENT') as client
+                  ,SourceLedger
+                  ,CompanyCode
+                  ,FiscalYear
+                  ,AccountingDocument
+                  ,LedgerGLLineItem
+                  ,Ledger
+                  ,YY1_employeecode_JEI AS employeecode
+                  ,YY1_Employeenm_COB as Employeenm
+                  ,YY1_Employee_COB as Employee
+                  ,YY1_ActivityCode_COB AS ActivityCode
+                  ,YY1_Country_COB AS Country
+                  ,YY1_Countrynm_COB AS Countrynm
+                  ,YY1_ExecutiveBranch_COB AS ExecutiveBranch
+                  ,YY1_licenseplate_COB AS licenseplate
+           FROM ZDD_I_JOURNALENTRYITEM_WR;
+  ENDMETHOD.
+ENDCLASS.

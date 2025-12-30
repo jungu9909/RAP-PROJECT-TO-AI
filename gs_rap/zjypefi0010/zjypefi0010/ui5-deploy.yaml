@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://sap.github.io/ui5-tooling/schema/ui5.yaml.json
+
+specVersion: "3.1"
+metadata:
+  name: com.jype.fi.zjypefi0010
+type: application
+builder:
+  resources:
+    excludes:
+      - /test/**
+      - /localService/**
+  customTasks:
+    - name: deploy-to-abap
+      afterTask: generateCachebusterInfo
+      configuration:
+        target:
+          destination: C60_DEV_SAML_ASSERTION
+          url: https://my409532-api.s4hana.cloud.sap
+        app:
+          name: YY1_WBSLVREPORT
+          description: "[FI]총계정원장 개별조회 레포트"
+          package: ZLEDGERBROWSE01
+          transport: 
+        exclude:
+          - /test/

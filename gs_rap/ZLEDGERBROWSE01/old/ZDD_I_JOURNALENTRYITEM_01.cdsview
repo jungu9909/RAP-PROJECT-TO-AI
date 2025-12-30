@@ -1,0 +1,858 @@
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@Metadata: { ignorePropagatedAnnotations: true,
+             allowExtensions: true }
+@EndUserText.label: 'Journal Entry Item Browser'
+
+@AccessControl: {authorizationCheck: #NOT_REQUIRED}
+@ObjectModel: { usageType.sizeCategory: #XXL,
+                usageType.dataClass:  #MIXED,
+                usageType.serviceQuality: #D,
+                supportedCapabilities: [#ANALYTICAL_PROVIDER, #SQL_DATA_SOURCE, #CDS_MODELING_DATA_SOURCE],
+                modelingPattern: #ANALYTICAL_CUBE }
+@Analytics: { dataCategory: #CUBE,
+              internalName: #LOCAL }
+
+@UI : {
+    headerInfo: {
+          typeName: 'Journal Entry',
+          typeNamePlural: 'Journal Entries',
+          title: { type: #STANDARD, value: 'AccountingDocument' },
+          description: { type: #STANDARD, value: 'LedgerGLLineItem' }
+    }, 
+    textArrangement: #TEXT_LAST 
+}
+@Search.searchable : true  
+define view entity ZDD_I_JOURNALENTRYITEM_01 
+  as select from    I_JournalEntryItem      as Main
+/*
+    left outer join I_HierRuntimeRprstnNode as _WBSLV4 on  Main.WBSElement    =  _WBSLV4.WBSElement
+                                                       and _WBSLV4.NodeType   =  'L'
+                                                       and _WBSLV4.WBSElement is not null
+                                                       and _WBSLV4.WBSElement != ''
+    left outer join I_HierRuntimeRprstnNode as _WBSLV3 on  Main.WBSElement    =  _WBSLV4.WBSElement
+                                                       and _WBSLV4.WBSElement is not null
+                                                       and _WBSLV4.WBSElement != ''
+                                                       and _WBSLV4.ParentNode =  _WBSLV3.HierarchyNode
+    left outer join I_HierRuntimeRprstnNode as _WBSLV2 on  Main.WBSElement    =  _WBSLV4.WBSElement
+                                                       and _WBSLV4.WBSElement is not null
+                                                       and _WBSLV4.WBSElement != ''
+                                                       and _WBSLV4.ParentNode =  _WBSLV3.HierarchyNode
+                                                       and _WBSLV3.ParentNode =  _WBSLV2.HierarchyNode
+    left outer join I_HierRuntimeRprstnNode as _WBSLV1 on  Main.WBSElement    =  _WBSLV4.WBSElement
+                                                       and _WBSLV4.WBSElement is not null
+                                                       and _WBSLV4.WBSElement != ''
+                                                       and _WBSLV4.ParentNode =  _WBSLV3.HierarchyNode
+                                                       and _WBSLV3.ParentNode =  _WBSLV2.HierarchyNode
+                                                       and _WBSLV2.ParentNode =  _WBSLV1.HierarchyNode
+  association [1..1] to I_GLAccountLineItemRawData as _Extension on  $projection.SourceLedger       = _Extension.SourceLedger
+                                                                 and $projection.CompanyCode        = _Extension.CompanyCode
+                                                                 and $projection.FiscalYear         = _Extension.FiscalYear
+                                                                 and $projection.AccountingDocument = _Extension.AccountingDocument
+                                                                 and $projection.LedgerGLLineItem   = _Extension.LedgerGLLineItem
+  */
+   association [0..1] to I_EnterpriseProjectElement as _EntProjectElment on Main.WBSElementInternalID = _EntProjectElment.WBSElementInternalID
+  // redefine the wrong text association (wrong in I_JournalEntryItem and higher ; cannot be correted there because of compatibility)
+{
+      @ObjectModel.foreignKey.association: '_SourceLedger'
+      @UI : {
+          fieldGroup: [ {
+              qualifier: '_DOCUMENT',
+              groupLabel: 'Financial Accounting Fields',
+              position: 20,
+              exclude: false,
+              importance: #HIGH,
+              type: #STANDARD
+            } ],
+          hidden: true
+      }
+      @Consumption.valueHelpDefinition: [{
+        entity: { name: 'ZDD_VH_LEDGER_01' , element: 'Ledger'}
+      }]
+  key Main.SourceLedger,
+
+      @Consumption: {
+          semanticObject: 'CompanyCode',
+          filter: { multipleSelections: true },
+          valueHelpDefinition : [{ 
+            entity: {
+                name: 'ZDD_VH_LEDGERCOMPANYCODE_01' ,
+                element: 'CompanyCode'
+      }}]}
+      @UI : {
+        fieldGroup: [{
+            qualifier: '_BASIC',
+            groupLabel: 'Basic Fields',
+            position: 02,
+            exclude: false,
+            importance: #HIGH,
+            type: #STANDARD }],
+        lineItem: [{ position: 10 }],
+        selectionField: [{position: 20}]
+      }
+      @ObjectModel: {
+        foreignKey.association: '_CompanyCode',
+        text.element: ['CompanyCodeName']
+      }
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+  key Main.CompanyCode,
+
+      @ObjectModel.foreignKey.association: '_FiscalYear'
+      @UI.fieldGroup: [{ qualifier: '_FISCAL', groupLabel: 'Fiscal Calendar Fields', position: 01, exclude: false, importance: #HIGH, type: #STANDARD }]
+      //@Consumption.valueHelp: '_FiscalYear'
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_FiscalYearForCompanyCode' , element: 'FiscalYear' },
+                                           additionalBinding: [ { localElement: 'CompanyCode' , element: 'CompanyCode' } ]
+                                        }]
+      @UI.hidden: true
+  key Main.FiscalYear,
+
+      @ObjectModel.foreignKey.association: '_JournalEntry'
+      @UI.fieldGroup: [{ qualifier: '_DOCUMENT', groupLabel: 'Financial Accounting Fields', position: 01, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @Consumption.semanticObject: 'AccountingDocument'
+      @UI.lineItem: [{ position: 40 }]
+      @ObjectModel.text.element: ['AccountingDocumentHeaderText']
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+  key Main.AccountingDocument,
+
+      @UI.hidden: true
+  key Main.LedgerGLLineItem,
+
+      @ObjectModel.foreignKey.association: '_Ledger'
+      @Consumption.filter: { selectionType : #SINGLE, multipleSelections: false, mandatory: true }
+      @UI.fieldGroup: [{ qualifier: '_BASIC', groupLabel: 'Basic Fields', position: 01, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.selectionField: [{position: 10}]
+      @ObjectModel.text.association: '_LedgerText'
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZDD_VH_LEDGER_01' , element: 'Ledger' }
+                                  }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+  key Main.Ledger,
+
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      Main._CompanyCode.CompanyCodeName                                                                            as CompanyCodeName,
+
+      Main._JournalEntry.AccountingDocumentHeaderText,
+
+      @ObjectModel.foreignKey.association: '_GLAccountInChartOfAccounts'
+      @UI.selectionField: [{position: 30}]
+      @UI.identification:[{position:20, importance:#HIGH}]
+      @Consumption.filter: { multipleSelections: true }
+      @UI.fieldGroup: [{ qualifier: '_BASIC', groupLabel: 'Basic Fields', position: 03, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZDD_VH_GLACCOUNTINCOMPCD_01' , element: 'GLAccount' },
+                                           additionalBinding: [ { localElement: 'CompanyCode' , element: 'CompanyCode' } ]
+                                        }]
+      @UI.lineItem: [{ position: 20 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      Main.GLAccount,
+ 
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      Main._GLAccountTxt[1: Language = $session.system_language].GLAccountLongName                                 as GLAccountLongName,
+
+      @UI.fieldGroup: [{ qualifier: '_REFERENCE', groupLabel: 'Reference Fields', position: 09, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.hidden: true
+      Main.AssignmentReference,
+
+      @UI: {
+        fieldGroup: [{ qualifier: '_DOCUMENT', groupLabel: 'Financial Accounting Fields', position: 09, exclude: false, importance: #HIGH, type: #STANDARD }],
+        lineItem: [{ position: 30 }]
+      }
+      @Consumption.valueHelpDefinition: [{
+           entity: { name: 'ZCC_VH_ACCDOCTYPESTD'
+                    ,element: 'AccountingDocumentType' }}]
+      @ObjectModel.text.association: '_AccountingDocumentTypeText'
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      Main.AccountingDocumentType,
+
+      Main._AccountingDocumentTypeText[1: Language = $session.system_language].AccountingDocumentTypeName as AccountingDocumentTypeName,
+
+      @ObjectModel.foreignKey.association: '_ChartOfAccounts'
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_ChartOfAccountsStdVH', element: 'ChartOfAccounts' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_ACCOUNT', groupLabel: 'Account Assignment Fields', position: 01, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.hidden: true
+      Main.ChartOfAccounts,
+
+      @UI.fieldGroup: [{ qualifier: '_BASIC', groupLabel: 'Basic Fields', position: 04, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.lineItem: [{ position: 70 }]
+      Main.PostingDate,
+
+      @UI.fieldGroup: [{ qualifier: '_DOCUMENT', groupLabel: 'Financial Accounting Fields', position: 11, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_PostingKey'
+      @UI.hidden: true
+      Main.PostingKey,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_TaxCodeValueHelp', element: 'TaxCode' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_DOCUMENT', groupLabel: 'Financial Accounting Fields', position: 13, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.lineItem: [{ position: 80 }]
+      Main.TaxCode,
+
+      @UI.hidden: true
+      Main.AccountingDocumentItem,
+ 
+      @UI.fieldGroup: [{ qualifier: '_DOCUMENT', groupLabel: 'Financial Accounting Fields', position: 16, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.lineItem: [{ position: 110 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      Main.ClearingJournalEntry, 
+
+      @ObjectModel.foreignKey.association: '_ProfitCenter'
+      @Consumption.semanticObject: 'ProfitCenter'
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_ProfitCenterVH' , element: 'ProfitCenter' },
+                                           additionalBinding: [ { localElement: 'ControllingArea' , element: 'ControllingArea' },
+                                                                { localElement: 'Segment' , element: 'Segment' } ]
+                                        }]
+      @UI.fieldGroup: [{ qualifier: '_ACCOUNT', groupLabel: 'Account Assignment Fields', position: 02, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_PROFITCENTERTXT'
+      //@ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.lineItem: [{ position: 120 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      Main.ProfitCenter,
+
+      //Main._ProfitCenterTxt[1: Language = $session.system_language].ProfitCenterLongName                           as ProfitCenter_Text,
+
+      //@EndUserText: {
+      //  label: '손익센터',
+      //  quickInfo: '손익센터'
+      //}
+      //cast(Main._ProfitCenterTxt[1: Language = $session.system_language].ProfitCenterLongName as abap.char( 100 )) as ProfitCenterText,
+
+      @UI.fieldGroup: [{ qualifier: '_DOCUMENT', groupLabel: 'Financial Accounting Fields', position: 10, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_AccountingDocumentCategory'
+      @UI.hidden: true
+      Main.AccountingDocumentCategory,
+
+      @ObjectModel.foreignKey.association: '_Segment'
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_SegmentStdVH', element: 'Segment' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_ACCOUNT', groupLabel: 'Account Assignment Fields', position: 05, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_SegmentText'
+      @UI.hidden: true
+      Main.Segment,
+
+      @UI.hidden: true
+      Main._Segment._Text[1: Language = $session.system_language].SegmentName                                      as SegmentText,
+
+      @UI.hidden: true
+      Main.DocumentItemText,
+
+      @ObjectModel.foreignKey.association: '_LedgerFiscalYearForVariant'
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_FiscalYearForCompanyCode' , element: 'FiscalYear' },
+                                           additionalBinding: [ { localElement: 'CompanyCode' , element: 'CompanyCode' } ]
+                                        }]
+      @UI.fieldGroup: [{ qualifier: '_FISCAL', groupLabel: 'Fiscal Calendar Fields', position: 02, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @Semantics.fiscal.year: true
+      @UI.hidden: true
+      Main.LedgerFiscalYear,
+
+      @UI.fieldGroup: [{ qualifier: '_FISCAL', groupLabel: 'Fiscal Calendar Fields', position: 03, exclude: false, importance: #HIGH, type: #STANDARD }]
+      //@ObjectModel.foreignKey.association: '_FiscalPeriodForVariant'
+      @Semantics.fiscal.period: true
+      @UI.hidden: true
+      Main.FiscalPeriod,
+      
+      _EntProjectElment.ProjectElement,
+      
+      _EntProjectElment.ProjectElementDescription,
+/*
+      @UI.fieldGroup: [{ qualifier: '_CONTROLLING', groupLabel: 'Cost Accounting Fields', position: 17, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.lineItem: [{ position: 130 }]
+      @EndUserText: {
+        label: 'WBS',
+        quickInfo: 'WBS'
+      }
+      @ObjectModel.text.element: [ 'WBSLV4Text' ]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZDD_VH_GLOBALHIER' , element: 'WBSElement' }}]
+      cast( Main.WBSElement as abap.char( 24 ) )                                                                   as WBSLV4,
+
+      @Search: {
+              defaultSearchElement: true,
+              fuzzinessThreshold: 0.85
+            }
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZDD_VH_GLOBALHIERTXT' , element: 'WBSElement_Text' }}]
+      _WBSLV4._Text[1: Language = $session.system_language].HierarchyNodeText                                      as WBSLV4Text,
+
+      @EndUserText: {
+        label: 'WBS_L3',
+        quickInfo: 'WBS_L3'
+      }
+      @UI.lineItem: [{ position: 150 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZDD_VH_GLOBALHIERTXT' , element: 'WBSElement_Text' }}]
+      _WBSLV3._Text[1: Language = $session.system_language].HierarchyNodeText                                      as WBSLV3Text,
+
+      @EndUserText: {
+              label: 'WBS_L2',
+              quickInfo: 'WBS_L2'
+            }
+      @UI.lineItem: [{ position: 160 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZDD_VH_GLOBALHIERTXT' , element: 'WBSElement_Text' }}]
+      _WBSLV2._Text[1: Language = $session.system_language].HierarchyNodeText                                      as WBSLV2Text,
+
+      @EndUserText: {
+              label: 'WBS_L1',
+              quickInfo: 'WBS_L1'
+            }
+      @UI.lineItem: [{ position: 170 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'ZDD_VH_GLOBALHIERTXT' , element: 'WBSElement_Text' }}]
+      _WBSLV1._Text[1: Language = $session.system_language].HierarchyNodeText                                      as WBSLV1Text,
+*/
+
+      @Search: {
+              defaultSearchElement: true,
+              fuzzinessThreshold: 0.85
+            }
+      Main._LedgerText[1: Language = $session.system_language].LedgerName                                          as LedgerText,
+
+
+      @ObjectModel.filter.enabled: true
+      @DefaultAggregation: #SUM
+      @Semantics: { amount : {currencyCode: 'CompanyCodeCurrency'} }
+      @UI: {
+        fieldGroup: [{ qualifier: '_AMOUNT1_QUANTITY', groupLabel: 'Amount and Quantity Fields', position: 03, exclude: false, importance: #HIGH, type: #STANDARD }],
+        lineItem: [{ position: 80 }]
+      }
+      @Consumption.filter.hidden:true
+      Main.AmountInCompanyCodeCurrency,
+
+      @ObjectModel.foreignKey.association: '_CompanyCodeCurrency'
+      @Consumption.filter.hidden:true
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_CurrencyStdVH' , element: 'Currency' }}]
+      Main.CompanyCodeCurrency,
+
+      @ObjectModel.filter.enabled: true
+      @DefaultAggregation: #SUM
+      @UI : {
+        lineItem: [{ position: 90 }],
+        fieldGroup: [{ qualifier: '_AMOUNT1_QUANTITY', groupLabel: 'Amount and Quantity Fields', position: 15, exclude: false, importance: #HIGH, type: #STANDARD }],
+        selectionField: [{exclude: true}]
+      }
+      @Semantics: { amount : {currencyCode: 'TransactionCurrency'} }
+      @Consumption.filter.hidden:true
+      Main.AmountInTransactionCurrency,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_CurrencyStdVH', element: 'Currency' }
+                                       }]
+      @ObjectModel.foreignKey.association: '_TransactionCurrency'
+      @Consumption.filter.hidden:true
+      Main.TransactionCurrency,
+
+      @DefaultAggregation: #SUM
+      @UI.lineItem: [{ position: 60 }]
+      Main.NumberOfItems,
+
+      @Consumption.hidden: true
+      @Analytics.internalName: #LOCAL
+      Main.WBSElementInternalID,
+
+      @Consumption.hidden: true
+      @Analytics.internalName: #LOCAL
+      @UI.hidden: true
+      Main.PartnerWBSElementInternalID,
+
+      @Analytics.internalName: #LOCAL
+      @ObjectModel.foreignKey.association: '_TimeSheetOvertimeCat'
+      @UI.fieldGroup: [{ qualifier: '_CONTROLLING', groupLabel: 'Cost Accounting Fields', position: 22, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.hidden: true
+      Main.TimeSheetOvertimeCategory,
+
+      @ObjectModel.foreignKey.association: '_CostCenter'
+      @Consumption.semanticObject: 'CostCenter'
+      @Consumption.valueHelpDefinition: [
+        { entity:  { name:    'I_CostCenterStdVH',
+                     element: 'CostCenter' },
+          additionalBinding: [{ localElement: 'ControllingArea',
+                                element: 'ControllingArea' }]
+        }]
+      @UI : {
+          fieldGroup: [{ qualifier: '_CONTROLLING', groupLabel: 'Cost Accounting Fields', position: 02, exclude: false, importance: #HIGH, type: #STANDARD }],
+          lineItem: [{ position: 121 }]
+      }
+      @ObjectModel.text.association: '_COSTCENTERTXT'
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      Main.CostCenter,
+
+      //Main._CostCenterTxt[1: Language = $session.system_language].CostCenterName                                   as CostCenter_Text,
+
+      @Consumption.valueHelpDefinition: [ { entity:  { name:    'I_ControllingAreaStdVH', element: 'ControllingArea' }
+                                        }]
+      @UI.fieldGroup: [{ qualifier: '_CONTROLLING', groupLabel: 'Cost Accounting Fields', position: 01, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @Consumption.semanticObject: 'ControllingArea'
+      @ObjectModel.foreignKey.association: '_ControllingArea'
+      @ObjectModel.text.association: '_ControllingAreaText'
+      Main.ControllingArea,
+
+      @Consumption.valueHelpDefinition: [{ entity: { name: 'I_ProfitCenterVH' , element: 'ProfitCenter' },
+                                           additionalBinding: [ { localElement: 'ControllingArea' , element: 'ControllingArea' } ]
+                                        }]
+      @UI.fieldGroup: [{ qualifier: '_PARTNER', groupLabel: 'Partner Fields', position: 02, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.PartnerProfitCenter,
+
+      @ObjectModel.foreignKey.association: '_SoldProduct'
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 10, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_SoldProductText'
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.SoldProduct,
+
+      @ObjectModel.foreignKey.association: '_SubLedgerAccLineItemType'
+      @UI.fieldGroup: [{ qualifier: '_ACCOUNT', groupLabel: 'Account Assignment Fields', position: 14, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.SubLedgerAcctLineItemType,
+
+      @Analytics.internalName: #LOCAL
+      @ObjectModel.foreignKey.association: '_SponsoredProgram'
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 40, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.SponsoredProgram,
+
+      @Analytics.internalName: #LOCAL
+      @ObjectModel.foreignKey.association: '_SponsoredClass'
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 41, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.SponsoredClass,
+
+      @ObjectModel.foreignKey.association: '_PubSecBudgetCnsmpnAmtType'
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_PubSecBdgtCnsmpnAmtType', element: 'PubSecBudgetCnsmpnAmtType' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 39, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.PubSecBudgetCnsmpnAmtType,
+
+      @ObjectModel.foreignKey.association: '_PubSecBudgetCnsmpnType'
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 38, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.PubSecBudgetCnsmpnType,
+
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 32, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_PubSecBudgetAccount'
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.PubSecBudgetAccount,
+
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 04, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.BudgetPeriod,
+
+      @UI.fieldGroup: [{ qualifier: '_PARTNER', groupLabel: 'Partner Fields', position: 22, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.PartnerBudgetPeriod,
+
+      @Consumption.valueHelpDefinition: [  { entity: { name: 'I_GLAccountInCompanyCodeStdVH' , element: 'GLAccount' },
+                                           additionalBinding: [ { localElement: 'CashLedgerCompanyCode' , element: 'CompanyCode' } ]
+                                        }]
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 31, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_CashLedgerAccount'
+      @UI.hidden: true
+      Main.CashLedgerAccount,
+
+      @Consumption.valueHelpDefinition: [
+        { entity:  { name:    'I_FinMgmtAreaStdVH',
+                     element: 'FinancialManagementArea' }
+        }]
+      //      @ObjectModel.text.association: '_FinancialManagementAreaText'
+      @ObjectModel.foreignKey.association: '_FinancialManagementArea'
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 01, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.hidden: true
+      Main.FinancialManagementArea,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_FundStdVH', element: 'Fund' },
+                                           additionalBinding: [ { localElement: 'FinancialManagementArea' , element: 'FinancialManagementArea' } ]
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 02, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_FundText'
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.Fund,
+      //   FinancialManagementArea,
+
+      @Consumption.valueHelpDefinition: [
+        { entity:  { name:    'I_FundStdVH',
+                     element: 'Fund' },
+          additionalBinding: [{ localElement: 'FinancialManagementArea',
+                                element: 'FinancialManagementArea' }]
+        }]
+      @UI.fieldGroup: [{ qualifier: '_PARTNER', groupLabel: 'Partner Fields', position: 20, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_PartnerFundText'
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.PartnerFund,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_GrantStdVH', element: 'GrantID' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 03, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.GrantID,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_GrantStdVH', element: 'GrantID' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_PARTNER', groupLabel: 'Partner Fields', position: 21, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.PartnerGrant,
+
+
+      @UI.fieldGroup: [{ qualifier: '_CONTROLLING', groupLabel: 'Cost Accounting Fields', position: 14, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @Consumption.semanticObject: 'Order'
+      @ObjectModel.foreignKey.association: '_Order'
+      @ObjectModel.text.control: #ASSOCIATED_TEXT_UI_HIDDEN
+      @UI.hidden: true
+      Main.OrderID,
+
+      @ObjectModel.foreignKey.association: '_Customer'
+      @Consumption.valueHelpDefinition:[
+        { entity: { name: 'I_Customer_VH', element: 'Customer' },
+          qualifier: 'CustMultiAddr1',
+          label: 'Customers with Standard Address'}]
+      @Consumption.semanticObject: 'Customer'
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 06, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_CustomerText'
+      @UI.hidden: true
+      Main.Customer,
+
+      @ObjectModel.foreignKey.association: '_BusinessArea'
+      @Consumption.valueHelpDefinition: [{ entity:  { name: 'I_BusinessAreaStdVH', element: 'BusinessArea' }
+                                        }]
+      @UI.fieldGroup: [{ qualifier: '_ACCOUNT', groupLabel: 'Account Assignment Fields', position: 04, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_BusinessAreaText'
+      @UI.hidden: true
+      Main.BusinessArea,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_Supplier_VH', element: 'Supplier' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 05, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @Consumption.semanticObject: 'Supplier'
+      @ObjectModel.foreignKey.association: '_Supplier'
+      @ObjectModel.text.association: '_SupplierText'
+      @UI.hidden: true
+      Main.Supplier,
+
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 31, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_ServiceDocumentType'
+      @UI.hidden: true
+      Main.ServiceDocumentType,
+
+      @Consumption.semanticObject: 'ServiceDocument'
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 32, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_ServiceDocument'
+      @UI.hidden: true
+      Main.ServiceDocument,
+
+      @Consumption.semanticObject: 'SalesOrder'
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_SalesDocumentStdVH', element: 'SalesDocument' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 02, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_SalesDocument'
+      @UI.hidden: true
+      Main.SalesDocument,
+
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 08, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_DistributionChannel'
+      @UI.hidden: true
+      Main.DistributionChannel,
+
+      @ObjectModel.foreignKey.association: '_FunctionalArea'
+      @UI.fieldGroup: [{ qualifier: '_ACCOUNT', groupLabel: 'Account Assignment Fields', position: 03, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.text.association: '_FunctionalAreaText'
+      @UI.hidden: true
+      Main.FunctionalArea,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_SalesOrganization', element: 'SalesOrganization' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_LOGISTICS', groupLabel: 'Logistic Fields', position: 07, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_SalesOrganization'
+      @UI.hidden: true
+      Main.SalesOrganization,
+
+      @ObjectModel.foreignKey.association: '_FinancialAccountType'
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_FinancialAccountTypeStdVH', element: 'FinancialAccountType' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_ACCOUNT', groupLabel: 'Account Assignment Fields', position: 09, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @UI.hidden: true
+      Main.FinancialAccountType,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_FiscalYearVariantStdVH', element: 'FiscalYearVariant' }
+                                       }]
+      @ObjectModel.foreignKey.association: '_FiscalYearVariant'
+      @Semantics.fiscal.yearVariant: true
+      @UI.hidden: true
+      Main.FiscalYearVariant,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_CompanyCodeStdVH', element: 'CompanyCode' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 33, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_PubSecBudgetAccountCoCode'
+      @UI.hidden: true
+      Main.PubSecBudgetAccountCoCode,
+
+      @Consumption.valueHelpDefinition: [  { entity:  { name: 'I_CompanyCodeStdVH', element: 'CompanyCode' }
+                                       }]
+      @UI.fieldGroup: [{ qualifier: '_PUBLIC_SECTOR', groupLabel: 'Public Sector Management Fields', position: 30, exclude: false, importance: #HIGH, type: #STANDARD }]
+      @ObjectModel.foreignKey.association: '_CashLedgerCompanyCode'
+      @UI.hidden: true
+      Main.CashLedgerCompanyCode,
+/*
+      @EndUserText: {
+          label: '사원번호',
+          quickInfo: '사원번호'
+      }
+      @UI.lineItem: [{ position: 122 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_employeecode_JEI,
+
+      @EndUserText: {
+          label: '사원명',
+          quickInfo: '사원명'
+      }
+      @UI.lineItem: [{ position: 123 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_Employeenm_COB,
+
+      @EndUserText: {
+          label: '사원번호',
+          quickInfo: '사원번호'
+      }
+      @UI.lineItem: [{ position: 124 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_Employee_COB,
+
+      @EndUserText: {
+          label: '활동코드',
+          quickInfo: '활동코드'
+      }
+      @UI.lineItem: [{ position: 125 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_ActivityCode_COB,
+
+      @EndUserText: {
+          label: '국가',
+          quickInfo: '국가'
+      }
+      @UI.lineItem: [{ position: 126 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_Country_COB,
+
+      @EndUserText: {
+          label: '집행부서',
+          quickInfo: '집행부서'
+      }
+      @UI.lineItem: [{ position: 127 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_ExecutiveBranch_COB,
+
+      @EndUserText: {
+          label: '국가명',
+          quickInfo: '국가명'
+      }
+      @UI.lineItem: [{ position: 128 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_Countrynm_COB,
+      @EndUserText: {
+          label: '차량번호',
+          quickInfo: '차량번호'
+      }
+      @UI.lineItem: [{ position: 129 }]
+      @Search: {
+        defaultSearchElement: true,
+        fuzzinessThreshold: 0.85
+      }
+      YY1_licenseplate_COB,
+*/
+
+      @UI.hidden: true
+      Main.CustomerGroup,
+
+      @UI.hidden: true
+      Main.Product,
+
+      @UI.hidden: true
+      Main.OriginCostCtrActivityType,
+
+      @UI.hidden: true
+      Main.PartnerProjectInternalID,
+
+      @UI.hidden: true
+      Main.ValuationArea,
+
+      @UI.hidden: true
+      Main.OriginCostCenter,
+
+      @UI.hidden: true
+      Main.ProjectInternalID,
+
+      @UI.hidden: true
+      Main._ControllingAreaText.ControllingAreaName                                                                as ControllingAreaText,
+
+      @UI.hidden: true
+      Main.CustomerSupplierIndustry,
+
+      @UI.hidden: true
+      Main.OrganizationDivision,
+
+      @UI.hidden: true
+      Main.PartnerOrderCategory,
+
+      @UI.hidden: true
+      Main.IsOpenItemManaged,
+
+      @UI.hidden: true
+      Main.CustomerSupplierCountry,
+
+      @UI.hidden: true
+      Main.ClearingDate,
+
+      @UI.hidden: true
+      Main.AssetClass,
+
+      @UI.hidden: true
+      Main.ClearingJournalEntryFiscalYear,
+
+      @UI.hidden: true
+      cast(Main._ProfitCenterTxt[1: Language = $session.system_language].ProfitCenterLongName as abap.char( 100 )) as ProfitCenterText,
+
+      Main._AccountingDocumentType,
+      Main._Supplier,
+      Main._Customer,
+      Main._Order,
+      Main._ServiceDocument,
+      Main._SalesDocument,
+      Main._SourceLedger,
+      Main._CompanyCode,
+      Main._FiscalYear,
+      Main._JournalEntry,
+      Main._Ledger,
+      Main._GLAccountInChartOfAccounts,
+      Main._ChartOfAccounts,
+      Main._LedgerFiscalYearForVariant,
+      Main._CompanyCodeCurrency,
+      Main._TimeSheetOvertimeCat,
+      Main._SoldProduct,
+      Main._SubLedgerAccLineItemType,
+      Main._SponsoredProgram,
+      Main._SponsoredClass,
+      Main._PubSecBudgetCnsmpnAmtType,
+      Main._PubSecBudgetCnsmpnType,
+      Main._PubSecBudgetAccount,
+      Main._BudgetPeriod,
+      Main._PartnerBudgetPeriod,
+      Main._CashLedgerAccount,
+      Main._FinancialManagementArea,
+      Main._Fund,
+      Main._PartnerFund,
+      Main._Grant,
+      Main._PartnerGrant,
+      Main._BusinessArea,
+      Main._FunctionalArea,
+      Main._FinancialAccountType,
+      Main._LedgerText,
+      Main._AccountingDocumentTypeText,
+      Main._PostingKey,
+      Main._AccountingDocumentCategory,
+      Main._SegmentText,
+      Main._WBSElementBasicData,
+      Main._CostCenterTxt,
+      Main._SoldProductText,
+      Main._BudgetPeriodText,
+      Main._FundText,
+      Main._PartnerFundText,
+      Main._CustomerText,
+      Main._BusinessAreaText,
+      Main._SupplierText,
+      Main._ServiceDocumentType,
+      Main._DistributionChannel,
+      Main._FunctionalAreaText,
+      Main._SalesOrganization,
+      Main._FiscalYearVariant,
+      Main._PubSecBudgetAccountCoCode,
+      Main._CashLedgerCompanyCode,
+      Main._TransactionCurrency,
+      Main._ProfitCenter,
+      Main._CostCenter,
+      Main._ProfitCenterTxt,
+      Main._Segment,
+      Main._ControllingArea,
+      Main._ControllingAreaText,
+      Main._CustomerGroup,
+      Main._CurrentCostCenter,
+      Main._ProductText,
+      Main._Product,
+      Main._OriginCostCtrActivityType,
+      Main._CurrentProfitCenter,
+      Main._OriginCostCenter,
+      Main._GLAccountTxt,
+      
+      _EntProjectElment
+}

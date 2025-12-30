@@ -1,0 +1,3 @@
+@EndUserText.label: 'G/L Account'
+@AbapCatalog.sqlViewName: 'ZDEGLACCT'
+define type ZDE_GLACCT : CHAR10;

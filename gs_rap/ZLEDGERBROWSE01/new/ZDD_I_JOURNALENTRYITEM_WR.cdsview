@@ -1,0 +1,93 @@
+@AbapCatalog.viewEnhancementCategory: [#NONE]
+@EndUserText.label: 'safe-I_JOURNALENTRYITEM-wrapping'
+@AccessControl: {authorizationCheck: #NOT_REQUIRED}
+@ObjectModel: { usageType.sizeCategory: #XXL,
+                usageType.dataClass:  #MIXED,
+                usageType.serviceQuality: #D,
+                supportedCapabilities: [#ANALYTICAL_PROVIDER, #SQL_DATA_SOURCE, #CDS_MODELING_DATA_SOURCE],
+                modelingPattern: #ANALYTICAL_CUBE }
+@Analytics: { dataCategory: #CUBE,
+              internalName: #LOCAL }
+@Metadata: { ignorePropagatedAnnotations: true,
+             allowExtensions: true }
+@UI : {
+    headerInfo: {
+          typeName: 'Journal Entry',
+          typeNamePlural: 'Journal Entries',
+          title: { type: #STANDARD, value: 'AccountingDocument' },
+          description: { type: #STANDARD, value: 'LedgerGLLineItem' }
+    },
+    textArrangement: #TEXT_LAST
+}
+define view entity ZDD_I_JOURNALENTRYITEM_WR
+  as select from I_JournalEntryItem as _I_JournalEntryItem
+{
+
+      /* =======================
+         Mandatory Analytical Keys
+         ======================= */
+      @ObjectModel.foreignKey.association: '_SourceLedger'
+      @AnalyticsDetails.query.axis: #ROWS
+  key _I_JournalEntryItem.SourceLedger            as SourceLedger,
+      @ObjectModel.foreignKey.association: '_CompanyCode'
+      @AnalyticsDetails.query.axis: #ROWS
+  key _I_JournalEntryItem.CompanyCode             as CompanyCode,
+      @ObjectModel.foreignKey.association: '_FiscalYear'
+      //@Semantics.fiscal.year: true
+      @AnalyticsDetails.query.axis: #ROWS
+  key _I_JournalEntryItem.FiscalYear              as FiscalYear,
+      @AnalyticsDetails.query.axis: #ROWS
+  key _I_JournalEntryItem.AccountingDocument      as AccountingDocument,
+      @AnalyticsDetails.query.axis: #ROWS
+  key _I_JournalEntryItem.LedgerGLLineItem        as LedgerGLLineItem,
+      @ObjectModel.foreignKey.association: '_Ledger'
+      @ObjectModel.text.association: '_LedgerText'
+      @AnalyticsDetails.query.axis: #ROWS
+  key _I_JournalEntryItem.Ledger                  as Ledger,
+
+
+
+      _I_JournalEntryItem.GLAccount               as GLAccount,
+
+      _I_JournalEntryItem.ChartOfAccounts         as ChartOfAccounts,
+      /* =======================
+         Dates / Amounts
+         ======================= */
+
+      _I_JournalEntryItem.PostingDate,
+
+
+      _I_JournalEntryItem.DocumentDate,
+
+
+      @ObjectModel.foreignKey.association: '_CompanyCodeCurrency'
+      _I_JournalEntryItem.CompanyCodeCurrency,
+
+      @Semantics.amount.currencyCode: 'CompanyCodeCurrency'
+      _I_JournalEntryItem.AmountInCompanyCodeCurrency,
+
+      /* =======================
+         Custom Fields (AMDP 사용)
+         ======================= */
+      _I_JournalEntryItem.YY1_employeecode_JEI    as YY1_employeecode_JEI,
+      _I_JournalEntryItem.YY1_Employeenm_COB      as YY1_Employeenm_COB,
+      _I_JournalEntryItem.YY1_Employee_COB        as YY1_Employee_COB,
+      _I_JournalEntryItem.YY1_ActivityCode_COB    as YY1_ActivityCode_COB,
+      _I_JournalEntryItem.YY1_Country_COB         as YY1_Country_COB,
+      _I_JournalEntryItem.YY1_Countrynm_COB       as YY1_Countrynm_COB,
+      _I_JournalEntryItem.YY1_ExecutiveBranch_COB as YY1_ExecutiveBranch_COB,
+      _I_JournalEntryItem.YY1_licenseplate_COB    as YY1_licenseplate_COB,
+
+      /* =======================
+       Associations (exposed)
+       ======================= */
+      _I_JournalEntryItem._SourceLedger,
+      _I_JournalEntryItem._SourceLedgerText,
+      _I_JournalEntryItem._CompanyCode,
+      _I_JournalEntryItem._FiscalYear,
+      _I_JournalEntryItem._JournalEntry,
+      _I_JournalEntryItem._Ledger,
+      _I_JournalEntryItem._LedgerText,
+      _I_JournalEntryItem._CompanyCodeCurrency,
+      _I_JournalEntryItem._GLAccountInChartOfAccounts
+}
