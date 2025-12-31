@@ -27,6 +27,11 @@
 👉 **[04_HOW_IT_WORKS.ko.md](04_HOW_IT_WORKS.ko.md)**
 *   *핵심 내용: Ingestion, Vector DB, Embedding Model 아키텍처*
 
+### 5단계: 새로운 파일을 학습시키고 싶어요 (Maintenance)
+새롭게 개발한 프로그램이나 문서를 AI가 알게 하려면 어떻게 해야 하는지 설명합니다.
+👉 **[05_ADDING_NEW_PROJECT.ko.md](05_ADDING_NEW_PROJECT.ko.md)**
+*   *핵심 내용: `PROCESS_DIRS` 업데이트 및 Ingestion 실행 방법*
+
 ---
 
 ## 📂 기타 참고 문서
