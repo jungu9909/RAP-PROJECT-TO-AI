@@ -19,6 +19,9 @@ PROCESS_DIRS = [
     r"c:\neo\sap_rap_mcp\abap-platform-rap-workshops",
     r"c:\neo\sap_rap_mcp\abap-platform-rap110",
     r"c:\neo\sap_rap_mcp\abap-platform-rap100",
+    r"c:\neo\sap_rap_mcp\gs_rap\MM-수입제비용 배부",
+    r"c:\neo\sap_rap_mcp\gs_rap\SD-재고 수불부(타계정출고 상세)",
+    r"c:\neo\sap_rap_mcp\gs_rap\SD-판매계획대비 실적 및 매출이익계획 실적 리포트",
 ]
 MAIN_SKILL_FILE = r"c:\neo\sap_rap_mcp\SAP_RAP_SKILLS.markdown"
 
@@ -31,16 +34,50 @@ def get_embedding_model():
     return SentenceTransformer(EMBEDDING_MODEL)
 
 def chunk_text(text: str, chunk_size: int = 1000, overlap: int = 200) -> List[str]:
-    """Simple text chunking with overlap."""
+    """
+    Smart text chunking that respects word boundaries and newlines.
+    tries to keep chunks under chunk_size, but avoids splitting words.
+    """
     if not text:
         return []
-    
+        
     chunks = []
-    start = 0
-    while start < len(text):
-        end = start + chunk_size
-        chunks.append(text[start:end])
-        start += (chunk_size - overlap)
+    current_chunk = []
+    current_length = 0
+    
+    # Split by lines first to preserve code structure where possible
+    lines = text.split('\n')
+    
+    for line in lines:
+        line_len = len(line) + 1 # +1 for newline
+        
+        # If adding this line exceeds chunk size and we have content
+        if current_length + line_len > chunk_size and current_chunk:
+            # Store current chunk
+            chunk_str = '\n'.join(current_chunk)
+            chunks.append(chunk_str)
+            
+            # Start new chunk with overlap
+            # Simple overlap: keep last N lines that fit in overlap size
+            overlap_chunk = []
+            overlap_len = 0
+            for prev_line in reversed(current_chunk):
+                if overlap_len + len(prev_line) + 1 <= overlap:
+                    overlap_chunk.insert(0, prev_line)
+                    overlap_len += len(prev_line) + 1
+                else:
+                    break
+            
+            current_chunk = overlap_chunk
+            current_length = overlap_len
+            
+        current_chunk.append(line)
+        current_length += line_len
+        
+    # Add the last chunk
+    if current_chunk:
+        chunks.append('\n'.join(current_chunk))
+        
     return chunks
 
 def parse_markdown_with_headers(content: str) -> List[Dict]:
@@ -81,9 +118,10 @@ def process_file(filepath: str) -> List[Dict]:
         chunks_data = []
         
         if ext == '.md':
-            # Special handling for SAP_RAP_SKILLS which uses =========== separator
-            if "SAP_RAP_SKILLS" in filename:
-                parts = re.split(r'={10,}', content)
+            # Special handling for files using separator lines (========== or ##########)
+            # Check if likely to have separators (SAP_RAP_SKILLS or files in gs_rap) or just try splitting
+            if "SAP_RAP_SKILLS" in filename or re.search(r'={10,}|#{10,}', content):
+                parts = re.split(r'={10,}|#{10,}', content)
                 for part in parts:
                     if not part.strip():
                         continue
@@ -136,6 +174,15 @@ def main():
     
     # Initialize DB and Model
     client = get_chroma_client()
+    
+    # RESET COLLECTION to avoid ghost data
+    try:
+        print(f"Resetting collection '{COLLECTION_NAME}'...")
+        client.delete_collection(name=COLLECTION_NAME)
+        print("Collection deleted.")
+    except Exception as e:
+        print(f"Collection likely didn't exist or couldn't be deleted: {e}")
+    
     collection = client.get_or_create_collection(name=COLLECTION_NAME)
     model = get_embedding_model()
     
