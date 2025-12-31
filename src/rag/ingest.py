@@ -19,6 +19,7 @@ PROCESS_DIRS = [
     r"c:\neo\sap_rap_mcp\abap-platform-rap-workshops",
     r"c:\neo\sap_rap_mcp\abap-platform-rap110",
     r"c:\neo\sap_rap_mcp\abap-platform-rap100",
+    r"c:\neo\sap_rap_mcp\references\internal_standards",
     r"c:\neo\sap_rap_mcp\projects\gs_rap\MM-수입제비용 배부",
     r"c:\neo\sap_rap_mcp\projects\gs_rap\SD-재고 수불부(타계정출고 상세)",
     r"c:\neo\sap_rap_mcp\projects\gs_rap\SD-판매계획대비 실적 및 매출이익계획 실적 리포트",

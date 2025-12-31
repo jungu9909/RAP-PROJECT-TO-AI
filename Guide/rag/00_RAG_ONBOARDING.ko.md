@@ -12,10 +12,11 @@
 👉 **[01_AI_AGENT_RAP_BENEFITS.ko.md](01_AI_AGENT_RAP_BENEFITS.ko.md)**
 *   *핵심 내용: "우리 코드를 아는 AI", 반복 작업 제거, 3배 빠른 개발 속도*
 
-### 2단계: 어떻게 일해야 하나요? (Workflow)
-실제 프로젝트를 진행할 때, 요구사항 분석부터 구현까지 AI와 어떻게 협업하는지 보여줍니다.
+### 2단계: 어떻게 일해야 하나요? (Workflow & Scenarios)
+실제 프로젝트를 진행할 때의 협업 방법과, 상황에 맞는 개발 시나리오(Managed/Unmanaged) 선택법을 다룹니다.
 👉 **[02_RAG_WORKFLOW.ko.md](02_RAG_WORKFLOW.ko.md)**
-*   *핵심 내용: Requirements -> Design -> Implementation 각 단계별 AI 활용법*
+👉 **[../../references/internal_standards/02_DEVELOPMENT_SCENARIOS.ko.md](../../references/internal_standards/02_DEVELOPMENT_SCENARIOS.ko.md)**
+*   *핵심 내용: 업무 흐름 시뮬레이션 및 Managed vs Unmanaged 판단 기준*
 
 ### 3단계: 사용법을 알려주세요 (User Guide)
 구체적인 명령어와 설정 방법을 다룹니다. 개발 환경을 세팅하고 실제로 AI를 호출하는 방법입니다.
