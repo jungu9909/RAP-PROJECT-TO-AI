@@ -112,6 +112,19 @@ MODIFY ENTITIES OF zr_entity IN LOCAL MODE
 
 #[[file:.claude/skills/sap-cds-generator/SKILL.md]] #[[file:.claude/skills/sap-behavior-impl/SKILL.md]] #[[file:.claude/skills/sap-eml-operations/SKILL.md]] #[[file:.claude/skills/sap-korean-labels/SKILL.md]] #[[file:.claude/skills/sap-fiori-annotations/SKILL.md]] #[[file:.claude/skills/sap-rap-advanced/SKILL.md]] #[[file:.claude/skills/sap-test-generator/SKILL.md]]
 
+## AI/RAG 활용 가이드
+
+이 프로젝트는 SAP RAP 전문 지식을 제공하는 **로컬 RAG(Retrieval-Augmented Generation) 시스템**을 갖추고 있습니다.
+
+- **도구 이름**: `ask_sap_rap_expert`
+- **사용 시점**:
+  - SAP RAP 표준 구현 패턴이 궁금할 때
+  - "Managed BO에서 Validation을 어떻게 구현해?"와 같은 질문이 들어올 때
+  - 정확한 문법이나 예제 코드가 필요할 때
+- **사용 방법**:
+  - 모르는 것이나 확신이 서지 않는 구현 방식에 대해서는 주저 말고 `ask_sap_rap_expert` 도구를 호출하여 확인하세요.
+  - 사용자에게 답변하기 전에 RAG를 통해 검증된 정보를 먼저 검색하는 것을 권장합니다.
+
 ## 작업 흐름
 
 ### 새 엔티티 생성 시:

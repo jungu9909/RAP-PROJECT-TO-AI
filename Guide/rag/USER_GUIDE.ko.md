@@ -99,12 +99,13 @@ MCP 서버를 실행하면 AI 에이전트(Claude 등)가 자동으로 `ask_sap_
 
 1. MCP 서버 실행:
    ```bash
-   python src/server.py
+   python -m src.server
    ```
 
 2. AI 에이전트에게 질문:
    - "SAP RAP에서 Validation을 구현하는 방법을 알려줘."
    - "Unmanaged BO의 구현 예시를 보여줘."
+
 
 ### 수동 테스트
 
@@ -114,7 +115,26 @@ MCP 서버를 실행하면 AI 에이전트(Claude 등)가 자동으로 `ask_sap_
 python tests/test_rag_manual.py
 ```
 
-## 4. 문제 해결 (Troubleshooting)
+## 4. 다양한 AI 에이전트 설정 가이드 (Agent Configuration)
+
+새로운 에이전트나 IDE(Cursor, Windsurf 등)를 도입할 때 RAG를 원활하게 사용하기 위한 체크리스트입니다.
+
+### 4-1. 규칙 기반 에이전트 (Cursor, Windsurf)
+이들은 프로젝트 루트의 설정 파일을 통해 RAG의 존재를 인식합니다.
+- **확인 사항**: 프로젝트 루트에 `.cursorrules` 또는 `.windsurfrules` 파일이 있는지 확인하세요.
+- **설정 내용**: 해당 파일 내에 **"AI/RAG 활용 가이드"** 섹션이 포함되어 있어야 합니다. 이 섹션은 에이전트에게 `ask_sap_rap_expert` 도구의 사용 시점과 방법을 알려줍니다.
+
+### 4-2. MCP 지원 에이전트 (Claude Desktop, Kiro, Antigravity)
+이들은 MCP(Model Context Protocol)를 통해 서버와 통신합니다.
+- **확인 사항**: MCP 서버가 실행 중이어야 합니다 (`python -m src.server`).
+- **연동**: 에이전트 설정에서 이 프로젝트의 MCP 서버를 등록했는지 확인하세요. 연결되면 `ask_sap_rap_expert` 도구가 자동으로 목록에 나타납니다.
+
+### 4-3. 기타 에이전트 (Copilot, Gemini, Codex 등)
+MCP나 전용 룰 파일을 지원하지 않는 일반적인 LLM을 사용할 때는 명시적인 지시가 필요합니다.
+- **프롬프트 전략**: 질문 서두에 *"이 문제는 SAP RAP 표준/샘플 지식이 필요해. RAG 검색 결과나 공식 가이드를 참고해서 답변해줘"* 라고 명시하세요.
+- **수동 컨텍스트 제공**: 필요시 `tests/test_rag_manual.py`를 실행하여 나온 검색 결과를 복사해서 프롬프트에 제공할 수도 있습니다.
+
+## 5. 문제 해결 (Troubleshooting)
 
 - **검색 결과가 없음**: `ingest.py`를 실행했는지 확인하세요. `chroma_db` 폴더가 생성되어 있어야 합니다.
 - **Import Error**: 가상 환경(`source .venv/bin/activate` 또는 `source .venv/Scripts/activate`)이 활성화되어 있는지 확인하세요.
