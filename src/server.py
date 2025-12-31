@@ -35,6 +35,7 @@ from .tools.generate_behavior import generate_behavior_definition, generate_beha
 from .tools.generate_service import generate_service_definition, generate_service_binding
 from .tools.generate_full_program import generate_full_rap_program
 from .tools.validate_code import validate_generated_code
+from .rag.query import query_knowledge_base
 
 # Initialize logger (will be configured later)
 logger = structlog.get_logger(__name__)
@@ -517,6 +518,29 @@ def register_tools(server: Server) -> None:
                     },
                     "required": ["code", "code_type"]
                 }
+            ),
+            Tool(
+                name="ask_sap_rap_expert",
+                description=(
+                    "Ask a question about SAP RAP programming and best practices. "
+                    "Retrieves relevant context from the knowledge base (official guides, samples) "
+                    "to help answer the question."
+                ),
+                inputSchema={
+                    "type": "object",
+                    "properties": {
+                        "query_text": {
+                            "type": "string",
+                            "description": "The question or query to search for"
+                        },
+                        "n_results": {
+                            "type": "integer",
+                            "description": "Number of results to return",
+                            "default": 5
+                        }
+                    },
+                    "required": ["query_text"]
+                }
             )
         ]
     
@@ -635,6 +659,16 @@ def register_tools(server: Server) -> None:
                     code_type=arguments.get("code_type"),
                     check_best_practices=arguments.get("check_best_practices", True)
                 )
+
+            elif name == "ask_sap_rap_expert":
+                context = query_knowledge_base(
+                    query_text=arguments.get("query_text"),
+                    n_results=arguments.get("n_results", 5)
+                )
+                result = {
+                    "status": "success",
+                    "context": context
+                }
 
             else:
                 error_msg = f"Unknown tool: {name}"
