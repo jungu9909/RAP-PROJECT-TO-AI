@@ -6,7 +6,7 @@ import os
 import re
 from pathlib import Path
 
-tools_dir = Path(__file__).parent / "src" / "tools"
+tools_dir = Path(__file__).parent.parent / "src" / "tools"
 
 print("=" * 80)
 print("MCP Tools Analysis - Requirements Parsing")

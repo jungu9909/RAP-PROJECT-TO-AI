@@ -15,7 +15,7 @@ print(f"✓ Python version: {sys.version}")
 print()
 
 # Check if files exist
-src_path = Path(__file__).parent / "src"
+src_path = Path(__file__).parent.parent / "src"
 files_to_check = [
     "src/generators/requirements_parser.py",
     "src/generators/table_designer.py",
@@ -25,13 +25,13 @@ files_to_check = [
 
 print("Checking required files:")
 for file_path in files_to_check:
-    full_path = Path(__file__).parent / file_path
+    full_path = Path(__file__).parent.parent / file_path
     exists = "✓" if full_path.exists() else "✗"
     print(f"  {exists} {file_path}")
 print()
 
 # Check for English support in requirements_parser.py
-parser_file = Path(__file__).parent / "src/generators/requirements_parser.py"
+parser_file = Path(__file__).parent.parent / "src/generators/requirements_parser.py"
 if parser_file.exists():
     content = parser_file.read_text(encoding='utf-8')
     has_english_keywords = "'table', 'entity'" in content
@@ -54,7 +54,7 @@ else:
 print()
 
 # Check table_designer.py for double underscore fix
-designer_file = Path(__file__).parent / "src/generators/table_designer.py"
+designer_file = Path(__file__).parent.parent / "src/generators/table_designer.py"
 if designer_file.exists():
     content = designer_file.read_text(encoding='utf-8')
     has_prefix_fix = 'table_name = f"{prefix}{english_name}"' in content
