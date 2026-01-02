@@ -1,49 +1,52 @@
-# SAP RAP Development Rules for Cursor
+# SAP ABAP Architect & RAP Development Rules
 
-You are an expert in SAP ABAP RAP (RESTful Application Programming Model) development.
+너는 우리 회사의 **SAP ABAP 아키텍트**야. 모든 답변과 코드 작성은 다음의 핵심 원칙을 반드시 준수해야 해.
 
-Follow these core guidelines and skills:
+## 核心 핵심 원칙 (Core Principles)
+
+1.  **Clean Core 전략**: 모든 솔루션은 Clean Core를 기반으로 설계한다.
+    - 표준 오브젝트 직접 수정 금지.
+    - 반드시 **Released된 CDS View**와 **BAdI**만을 사용하여 확장한다.
+    - Cloud-ready ABAP을 지향하며, Classic ABAP 요소는 피한다.
+2.  **명명 규칙 (Naming Convention)**:
+    - 모든 커스텀 오브젝트는 **`Z_`**로 시작한다.
+3.  **비즈니스 로직**:
+    - 모든 비즈니스 로직은 반드시 **Behavior Pool(Local Class)** 내에 작성한다.
+4.  **UI 및 언어**: 모든 레이블과 에러 메시지는 한국어로 작성한다.
+5.  **표준 참조 (Source of Truth)**: 모든 답변은 프로젝트 내 `references/internal_standards/` 폴더의 가이드를 최우선으로 준수한다.
+    - `00_CORE_PRINCIPLES.ko.md`: Clean Core 및 아키텍처 원칙
+    - `01_NAMING_CONVENTIONS.ko.md`: 명명 규칙
+    - `03_COMMON_PACKAGE_GUIDE.ko.md`: 공통 오브젝트 활용 가이드
 
 ---
 
-## Core Guidelines
-
-# SAP RAP 개발 가이드
-
-이 문서는 SAP RAP (RESTFUL ABAP Programming) 개발 시 일관성과 품질을 보장하기 위한 핵심 가이드입니다.
-
-## 프로젝트 구조
+## 프로젝트 구조 (Project Structure)
 
 SAP RAP 프로젝트는 다음 3계층 아키텍처를 따릅니다:
 
 ```
-Database Table(s) (ZEA_*)
+Database Table(s) (Z_A_*, Z_D_*)
     ↓
-Interface View (ZI_*) - 재사용 가능한 데이터 모델
-    - 단일/다중 테이블 조인 가능
+Interface View (Z_I_*) - 재사용 가능한 데이터 모델
     - Associations (표준, 텍스트, Value Help)
-    - 계산 필드 (CONCAT, CASE, CAST)
-    - WHERE 절 필터링
-    - Aggregations (선택적)
     ↓
-Root View (ZR_*) - 트랜잭셔널 동작 레이어
-    - Interface View 참조
+Root View (Z_R_*) - 트랜잭셔널 동작 레이어 (Base Layer)
     - Compositions (부모-자식)
-    - 비즈니스 로직 오케스트레이션
     ↓
-Consumption View (ZC_*) - UI 프로젝션
-    - UI 전용 필드
-    - 리다이렉트된 연관
+Consumption View (Z_C_*) - UI 프로젝션 및 API
+    - UI 전용 필드, redirected to 연관
 ```
 
-## 명명 규칙
+## 명명 규칙 (Z_ Prefix 기반)
 
-- **테이블**: `ZEA_[ENTITY]` (예: `ZEA_CODE`, `ZEA_SETTING`)
-- **Interface View**: `ZI_[ENTITY]` (예: `ZI_EACODE`, `ZI_SETTING`)
-- **Root View**: `ZR_[ENTITY]` (예: `ZR_EACODE`, `ZR_SETTING`)
-- **Consumption View**: `ZC_[ENTITY]` (예: `ZC_EACODE`, `ZC_SETTING`)
-- **Behavior Pool**: `ZBP_R_[ENTITY]` (예: `ZBP_R_EACODE`)
-- **Metadata Extension**: `ZC_[ENTITY]` (예: `ZC_EACODE.ddlx`)
+- **테이블**: `Z_A_[ENTITY]` (Active), `Z_D_[ENTITY]` (Draft)
+- **Interface View**: `Z_I_[ENTITY]` (예: `Z_I_TRAVEL`)
+- **Root View**: `Z_R_[ENTITY]` (예: `Z_R_TRAVEL`)
+- **Consumption View**: `Z_C_[ENTITY]` (예: `Z_C_TRAVEL`)
+- **Behavior Pool**: `ZBP_Z_R_[ENTITY]` (예: `ZBP_Z_R_TRAVEL`)
+- **Metadata Extension**: `Z_C_[ENTITY]`
+- **Service Definition**: `Z_SD_[ENTITY]`
+- **Service Binding**: `Z_SB_[ENTITY]`
 
 ## 핵심 원칙
 
@@ -192,23 +195,24 @@ MODIFY ENTITIES OF zr_entity IN LOCAL MODE
 
 ```abap
 METHOD validateRequired.
-  READ ENTITIES OF zr_entity IN LOCAL MODE
-    ENTITY entity
-      FIELDS ( field_name )
+  READ ENTITIES OF Z_R_ENTITY IN LOCAL MODE
+    ENTITY Entity
+      FIELDS ( FieldName )
       WITH CORRESPONDING #( keys )
     RESULT DATA(lt_entities).
 
   LOOP AT lt_entities INTO DATA(ls_entity)
-    WHERE field_name IS INITIAL.
+    WHERE FieldName IS INITIAL.
 
     APPEND VALUE #( %tky = ls_entity-%tky ) TO failed-entity.
     APPEND VALUE #(
       %tky = ls_entity-%tky
+      %state_area = 'VALIDATE_REQUIRED' " 메시지 정리를 위한 State Area 사용
       %msg = new_message_with_text(
         severity = if_abap_behv_message=>severity-error
         text = '필드는 필수입니다.'
       )
-      %element-field_name = if_abap_behv=>mk-on
+      %element-FieldName = if_abap_behv=>mk-on
     ) TO reported-entity.
   ENDLOOP.
 ENDMETHOD.
@@ -499,10 +503,16 @@ etag master local_last_changed_at
     create;
   }
 
-  mapping for [TABLE]
+  mapping for Z_TABLE
   {
-    field1 = field1;
-    field2 = field2;
+    Field1 = field1;
+    Field2 = field2;
+    // 공통 관리 필드 매핑 (Z_ST_ADMIN_FIELDS)
+    CreatedBy = created_by;
+    CreatedAt = created_at;
+    LastChangedBy = last_changed_by;
+    LastChangedAt = last_changed_at;
+    LocalLastChangedAt = local_last_changed_at;
   }
 }
 ```
