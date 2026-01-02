@@ -1,275 +1,87 @@
-# SAP RAP 패턴 분석기 - 빠른 시작 가이드
+# SAP RAP 패턴 분석기 & RAG - 빠른 시작 가이드
 
-## 사전 준비물
+이 가이드는 SAP RAP 패턴 분석기 MCP 서버와 RAG(검색 증강 생성) 지식 저장소를 설정하고 사용하는 방법을 설명합니다.
 
-- Python 3.10 이상
-- pip 패키지 관리자
-- Git(리포지토리 클론용)
-- GitHub 개인 액세스 토큰(선택이지만 권장)
+## 📋 사전 준비물
 
-## 설치
+- **Python 3.10 이상**
+- **pip** 패키지 관리자
+- **Git**
+- **GitHub 토큰** (리포지토리 분석을 위해 권장)
 
-1. 리포지토리 클론
+## ⚙️ 설치 및 설정
 
+1. **클론 및 의존성 설치**:
    ```bash
    git clone <repository-url>
    cd sap-rap-pattern-analyzer
-   ```
-
-2. 의존성 설치
-
-   ```bash
    pip install -r requirements.txt
    ```
 
-3. 환경 설정
-
+2. **환경 설정**:
    ```bash
    cp .env.example .env
+   # .env 파일을 열어 GITHUB_TOKEN 및 주요 설정을 입력하세요.
    ```
 
-   `.env`를 열고 GitHub 토큰을 입력하세요:
-
-   ```env
-   GITHUB_TOKEN=your_github_token_here
+3. **설정 검증**:
+   ```bash
+   python test_server.py
    ```
 
-## 빠른 점검
+## 🧠 지식 저장소 관리 (RAG)
 
-서버가 정상 초기화되는지 확인:
+이 시스템은 로컬 문서와 코드를 학습하여 AI가 정확한 답변을 제공할 수 있도록 로컬 벡터 데이터베이스를 포함하고 있습니다.
 
+### 📁 디렉토리 구조
+최적의 결과를 위해 리소스를 다음 폴더에 정리하세요:
+- **`learning_resources/`**: 공식 SAP 샘플(RAP100, RAP110 등)을 여기에 저장합니다.
+- **`projects/`**: 현재 개발 중인 커스텀 RAP 프로젝트를 여기에 위치시킵니다.
+- **`references/`**: 표준 문서, 치트 시트, 내부 지침 등을 보관합니다.
+
+### 🔄 인덱스 업데이트
+폴더 내의 파일이 추가되거나 변경된 경우, AI의 지식을 업데이트하기 위해 아래 명령어를 실행하세요:
 ```bash
-python test_server.py
+python -m src.rag.ingest
 ```
 
-예상 출력:
+## 🤖 MCP 서버 사용법
 
-```
-============================================================
-SAP RAP Pattern Analyzer MCP Server - Initialization Test
-============================================================
-Testing server initialization...
-✅ Server initialized successfully
-...
-All tests passed! 🎉
-============================================================
-```
-
-## 서버 실행
-
-### 단독 실행(Standalone)
-
+### 서버 실행
+stdio 방식으로 서버를 시작합니다:
 ```bash
 python -m src.server
 ```
 
-서버는 stdio를 통해 MCP 프로토콜 메시지를 수신합니다.
-
-### Kiro IDE와 함께 사용
-
-1. MCP 서버 설정
-
-   `.kiro/settings/mcp.json` 편집:
-
-   ```json
-   {
-     "mcpServers": {
-       "sap-rap-analyzer": {
-         "command": "python",
-         "args": ["-m", "src.server"],
-         "cwd": "/absolute/path/to/sap-rap-pattern-analyzer",
-         "env": {
-           "PYTHONPATH": "/absolute/path/to/sap-rap-pattern-analyzer",
-           "GITHUB_TOKEN": "your_token_here"
-         },
-         "disabled": false,
-         "autoApprove": [
-           "analyze_official_guide",
-           "analyze_custom_project",
-           "analyze_fiori_patterns",
-           "generate_standards_guide"
-         ]
-       }
-     }
-   }
-   ```
-
-   Windows에서는 `command`를 `py`, `args`를 `["-3", "-m", "src"]`로 설정해도 됩니다.
-
-2. Kiro 재시작 또는 MCP Server 뷰에서 서버 리로드
-
-3. Kiro 채팅 또는 MCP 프로토콜로 도구 실행
-
-## 도구 사용 예시
-
-### 1. 공식 SAP RAP 가이드 분석
-
+### IDE (Kiro) 연동
+`mcp.json` 설정에 아래 내용을 추가하여 연동하세요:
 ```json
 {
-  "tool": "analyze_official_guide",
-  "arguments": {
-    "repository_url": "SAP-samples/abap-platform-rap-workshops",
-    "branch": "main"
+  "mcpServers": {
+    "sap-rap-analyzer": {
+      "command": "python",
+      "args": ["-m", "src.server"],
+      "cwd": "C:/neo/sap_rap",
+      "env": {
+        "PYTHONPATH": "C:/neo/sap_rap"
+      }
+    }
   }
 }
 ```
 
-### 2. 커스텀 프로젝트 분석
+## 🛠️ 주요 도구
 
-```json
-{
-  "tool": "analyze_custom_project",
-  "arguments": {
-    "repository_url": "your-org/your-rap-project",
-    "branch": "main",
-    "compare_with_official": true
-  }
-}
-```
+- **`analyze_official_guide`**: SAP 베스트 프랙티스에서 패턴을 학습합니다.
+- **`analyze_custom_project`**: 사용자의 프로젝트가 표준 패턴을 따르는지 스캔합니다.
+- **`generate_standards_guide`**: 통합된 개발 표준 문서를 생성합니다.
 
-### 3. Fiori 패턴 분석
+## 🚀 다음 단계
 
-```json
-{
-  "tool": "analyze_fiori_patterns",
-  "arguments": {
-    "repository_url": "SAP-samples/fiori-elements-feature-showcase"
-  }
-}
-```
-
-### 4. 표준 가이드 생성
-
-```json
-{
-  "tool": "generate_standards_guide",
-  "arguments": {
-    "include_official": true,
-    "include_custom": true,
-    "include_fiori": true,
-    "output_format": "markdown"
-  }
-}
-```
-
-## 환경 변수
-
-### 필수(권장) 설정
-
-| 설정            | 설명                | 기본값 |
-| ---------------- | ------------------- | ------ |
-| `GITHUB_TOKEN`   | GitHub API 토큰     | None   |
-| `LOG_LEVEL`      | 로깅 상세 수준      | INFO   |
-| `CACHE_ENABLED`  | 캐시 사용 여부      | true   |
-
-### 고급 설정
-
-| 설정             | 설명                     | 기본값  |
-| ---------------- | ------------------------ | ------- |
-| `CACHE_TTL`      | 캐시 유지 시간(초)       | 3600    |
-| `MAX_FILE_SIZE`  | 최대 파일 크기(바이트)   | 1048576 |
-| `ANALYSIS_DEPTH` | 분석 강도                | full    |
-| `OUTPUT_FORMAT`  | 기본 출력 형식           | markdown|
-
-자세한 옵션은 `.env.example`를 참고하세요.
-
-## 문제 해결
-
-### 서버가 시작되지 않을 때
-
-**Python 버전 확인:**
-
-```bash
-python --version  # 3.10+ 이어야 합니다
-```
-
-**의존성 확인:**
-
-```bash
-pip install -r requirements.txt
-```
-
-**구성 점검:**
-
-```bash
-python test_server.py
-```
-
-### GitHub API 속도 제한
-
-문제: "Rate limit exceeded" 에러 발생
-
-해결: `.env`에 GitHub 토큰 추가
-
-```env
-GITHUB_TOKEN=your_token_here
-```
-
-인증 요청: 시간당 5000회  
-비인증 요청: 시간당 60회
-
-### 도구 실행 실패
-
-- 서버 로그를 확인하세요(상세 정보 포함)
-- 흔한 원인: 잘못된 리포지토리/브랜치, 비공개 리포지토리(토큰 필요), 네트워크 이슈
-- 해결: 도구 응답의 에러 메시지를 참고해 수정
-
-### 캐시 이슈
-
-**캐시 삭제:**
-
-```bash
-rm -rf .cache
-```
-
-**일시적으로 캐시 비활성화:**
-
-```env
-CACHE_ENABLED=false
-```
-
-## 도움말
-
-- 문서: `docs/`
-- 서버 문서: `docs/mcp_server.md`
-- 구성 문서: `docs/configuration.md`
-- 예제: `examples/`
-
-## 다음 단계
-
-1. 도구 탐색: 다양한 리포지토리를 분석해 보세요
-2. 구성 커스터마이징: 필요에 맞게 설정 조정
-3. 가이드 생성: 팀 개발 표준 수립
-4. 워크플로우 통합: 개발 과정에 접목
-
-## 분석 대상 예시 리포지토리
-
-### 공식 SAP RAP 예제
-
-- `SAP-samples/abap-platform-rap-workshops`
-- `SAP-samples/abap-platform-rap100`
-- `SAP-samples/abap-platform-rap-opensap`
-
-### Fiori 쇼케이스
-
-- `SAP-samples/fiori-elements-feature-showcase`
-- `SAP-samples/fiori-elements-v4-cap-advanced`
-
-## 팁
-
-1. 캐시 활용: 반복 분석 속도를 높입니다
-2. GitHub 토큰 설정: 속도 제한을 피합니다
-3. 공식 패턴부터: 기준선을 마련합니다
-4. 커스텀 프로젝트 비교: 개선 기회를 찾습니다
-5. 정기 가이드 생성: 표준을 최신 상태로 유지합니다
-
-## 지원
-
-1. `docs/` 문서를 먼저 확인
-2. 위 문제 해결 섹션 검토
-3. 서버 로그에서 상세 에러 메시지 확인
-4. `test_server.py`로 구성 검증
+1. **`learning_resources/` 채우기**: 공식 SAP 리포지토리를 이 폴더로 클론하세요.
+2. **`projects/` 정리**: 활발히 개발 중인 RAP 프로젝트를 이 폴더로 이동하거나 연결하세요.
+3. **인제스션 실행**: `python -m src.rag.ingest`를 실행하여 로컬 지식 저장소를 구축하세요.
+4. **AI 활용**: 특정 RAP 구현 방법이나 베스트 프랙티스에 대해 AI에게 질문해 보세요!
 
 ---
-
-**시작할 준비가 되셨나요?** `python test_server.py`로 설정을 확인하세요!
+**도움이 필요하신가요?** `docs/` 폴더를 확인하거나 `python test_server.py`를 실행하세요.
