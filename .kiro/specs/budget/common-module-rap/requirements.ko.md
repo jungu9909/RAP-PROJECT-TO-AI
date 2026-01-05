@@ -2,13 +2,10 @@
 
 ## 소개
 
-이 문서는 web_kiro 프로젝트의 공통 모듈(Common Module)을 SAP BTP RAP(RESTful ABAP Programming) 환경으로 전환하기 위한 요구사항을 정의합니다. 공통 모듈은 시스템 전반에서 재사용되는 기반 기능을 제공하며, 공통코드 관리, 시스템 설정, Value Help, 첨부파일 관리, 로그 관리 등의 핵심 기능을 포함합니다.
+이 문서는 프로젝트의 공통 모듈(Common Module)을 SAP BTP RAP(RESTful ABAP Programming) 환경으로 전환하기 위한 요구사항을 정의합니다. 공통 모듈은 시스템 전반에서 재사용되는 기반 기능을 제공하며, 공통코드 관리, 시스템 설정, Value Help, 첨부파일 관리, 로그 관리 등의 핵심 기능을 포함합니다.
 
 ### SAP RAP 환경에서의 구현 방식
-
-web_kiro의 Common Module 기능을 SAP RAP 환경에 맞춰 다음과 같이 전환합니다:
-
-| web_kiro 기능 | SAP RAP 구현 방식 |
+- SAP BTP RAP 아키텍처를 준수하여 CDS View, Behavior Definition, Service Definition을 설계합니다.
 | -------------- | ------------------ |
 | 공통코드 관리 | 도메인 고정값 + 커스텀 테이블 |
 | 시스템 설정 | 커스텀 설정 테이블 + Customizing |
@@ -18,7 +15,7 @@ web_kiro의 Common Module 기능을 SAP RAP 환경에 맞춰 다음과 같이 �
 | 회계년도 관리 | 회계년도 마스터 테이블 |
 | 배치 작업 | Background Job + 배치 처리 클래스 |
 | 공통 템플릿 | Fiori Elements 표준 템플릿 |
-
+    
 ## 용어집(Glossary)
 
 - CommonSystem: SAP BTP RAP 기반 공통 모듈 시스템
