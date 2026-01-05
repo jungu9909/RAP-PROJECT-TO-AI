@@ -2116,7 +2116,1111 @@ ENDMETHOD.
 
 ---
 
-**문서 버전**: 1.0  
+## GS RAP Skills 연계 가이드
+
+이 Behavior Definition은 **9개의 GS RAP Skills**와 함께 사용하여 더욱 강력한 기능을 구현할 수 있습니다.
+
+### Skills 적용 시나리오
+
+#### 1. History 추적 추가 (gs-rap-history-pattern)
+
+**요구사항:**
+```
+"모든 코드 변경 이력을 추적하고 싶습니다."
+```
+
+**적용 결과:**
+```abap
+" ZEA_CODE_HIST 테이블 자동 생성
+" save_modified 메서드에 이력 저장 로직 추가
+" 변경/삭제 이력 자동 기록
+```
+
+**사용 방법:**
+```
+Skill(gs-rap-history-pattern)
+엔티티: ZR_EACODE
+이력 테이블명: ZEA_CODE_HIST
+추적 필드: CodeGroup, CodeValue, CodeNameKo, IsActive
+```
+
+#### 2. 복잡한 계산 로직 (gs-rap-table-function)
+
+**요구사항:**
+```
+"코드별 사용 빈도를 HANA에서 계산하고 싶습니다."
+```
+
+**적용 결과:**
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+define table function ZI_EACODE_USAGE_TF
+returns {
+  CodeID : abap.char(16);
+  CodeGroup : abap.char(20);
+  UsageCount : abap.int4;
+  LastUsedAt : abap.timestamp;
+}
+implemented by method ZCL_EACODE_AMDP=>get_code_usage;
+```
+
+**사용 방법:**
+```
+Skill(gs-rap-table-function)
+엔티티: ZR_EACODE
+계산 로직: 사용 빈도, 최종 사용일
+```
+
+#### 3. 배치 작업 및 알림 (gs-rap-app-job)
+
+**요구사항:**
+```
+"매일 비활성 코드를 자동으로 정리하고 관리자에게 이메일 발송"
+```
+
+**적용 결과:**
+```abap
+CLASS zcl_eacode_job_catalog DEFINITION PUBLIC.
+  INTERFACES if_apj_dt_exec_object.
+  INTERFACES if_apj_rt_exec_object.
+ENDCLASS.
+
+CLASS zcl_eacode_job_catalog IMPLEMENTATION.
+  METHOD if_apj_rt_exec_object~execute.
+    " 1. 비활성 코드 조회
+    " 2. 정리 작업 수행
+    " 3. 이메일 발송
+  ENDMETHOD.
+ENDCLASS.
+```
+
+**사용 방법:**
+```
+Skill(gs-rap-app-job)
+작업명: CLEANUP_INACTIVE_CODES
+스케줄: 매일 자정
+이메일: admin@company.com
+```
+
+#### 4. 고급 검증 로직 (gs-rap-advanced-validation)
+
+**요구사항:**
+```
+"CodeValue는 영문 대문자와 숫자만 허용 (정규표현식)"
+```
+
+**적용 결과:**
+```abap
+METHOD validatecodevalue.
+  READ ENTITIES OF zr_eacode IN LOCAL MODE
+    ENTITY zreacode
+      FIELDS ( codevalue )
+      WITH CORRESPONDING #( keys )
+    RESULT DATA(lt_codes).
+
+  LOOP AT lt_codes INTO DATA(ls_code).
+    " 정규표현식 검증
+    IF ls_code-codevalue CN 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'.
+      APPEND VALUE #(
+        %tky = ls_code-%tky
+        %msg = new_message_with_text(
+          severity = if_abap_behv_message=>severity-error
+          text = '코드 값은 영문 대문자와 숫자만 허용됩니다.'
+        )
+        %element-codevalue = if_abap_behv=>mk-on
+      ) TO reported-zreacode.
+      APPEND VALUE #( %tky = ls_code-%tky ) TO failed-zreacode.
+    ENDIF.
+  ENDLOOP.
+ENDMETHOD.
+```
+
+**사용 방법:**
+```
+Skill(gs-rap-advanced-validation)
+필드: CodeValue
+검증 규칙: 정규표현식 ^[A-Z0-9]+$
+```
+
+#### 5. 외부 시스템 REST API 연동 (gs-rap-http-service)
+
+**요구사항:**
+```
+"외부 시스템에서 코드 정보를 REST API로 조회하고 싶습니다."
+```
+
+**적용 결과:**
+```abap
+CLASS zcl_eacode_http_service DEFINITION PUBLIC.
+  INTERFACES if_http_service_extension.
+ENDCLASS.
+
+CLASS zcl_eacode_http_service IMPLEMENTATION.
+  METHOD if_http_service_extension~handle_request.
+    " GET /codes?group=COUNTRY
+    DATA(lv_group) = request->get_form_field( 'group' ).
+    
+    " 코드 조회
+    SELECT FROM zea_code
+      FIELDS code_group, code_value, code_name_ko
+      WHERE code_group = @lv_group
+      INTO TABLE @DATA(lt_codes).
+    
+    " JSON 응답
+    response->set_text(
+      /ui2/cl_json=>serialize(
+        data = lt_codes
+        compress = abap_true
+      )
+    ).
+  ENDMETHOD.
+ENDCLASS.
+```
+
+**HTTP Service 정의:**
+```xml
+<service_definition>
+  <name>ZEACODE_HTTP</name>
+  <path>/codes</path>
+  <handler>ZCL_EACODE_HTTP_SERVICE</handler>
+</service_definition>
+```
+
+**사용 방법:**
+```
+Skill(gs-rap-http-service)
+엔드포인트: /codes
+HTTP Method: GET, POST
+인증: Basic Auth
+```
+
+#### 6. 일괄 처리 액션 (gs-rap-deep-action)
+
+**요구사항:**
+```
+"여러 코드를 한 번에 선택해서 일괄 활성화/비활성화"
+```
+
+**Abstract Entity 정의:**
+```cds
+@EndUserText.label: 'Bulk Code Update Parameters'
+define abstract entity ZD_BULK_CODE_UPDATE {
+  @EndUserText.label: 'Target Status'
+  target_status : abap.char(1);
+  
+  @EndUserText.label: 'Reason'
+  reason : abap.char(255);
+  
+  @EndUserText.label: 'Code IDs'
+  code_ids : abap.string(0);
+}
+```
+
+**Deep Action 구현:**
+```abap
+action bulkUpdateStatus parameter ZD_BULK_CODE_UPDATE result [*] $self;
+
+METHOD bulkupdatestatus.
+  DATA lt_code_ids TYPE TABLE OF abap.char16.
+  
+  " 파라미터에서 코드 ID 목록 추출
+  SPLIT keys[ 1 ]-%param-code_ids AT ',' INTO TABLE lt_code_ids.
+  
+  " 일괄 업데이트
+  MODIFY ENTITIES OF zr_eacode IN LOCAL MODE
+    ENTITY zreacode
+      UPDATE FIELDS ( isactive )
+      WITH VALUE #(
+        FOR lv_id IN lt_code_ids (
+          %key-codeid = lv_id
+          isactive = keys[ 1 ]-%param-target_status
+        )
+      )
+    REPORTED reported
+    FAILED failed.
+  
+  " 결과 반환
+  READ ENTITIES OF zr_eacode IN LOCAL MODE
+    ENTITY zreacode
+      ALL FIELDS
+      WITH VALUE #( FOR lv_id IN lt_code_ids ( %key-codeid = lv_id ) )
+    RESULT DATA(lt_result).
+  
+  result = VALUE #(
+    FOR ls_result IN lt_result (
+      %tky = ls_result-%tky
+      %param = ls_result
+    )
+  ).
+ENDMETHOD.
+```
+
+**사용 방법:**
+```
+Skill(gs-rap-deep-action)
+액션명: bulkUpdateStatus
+파라미터: Code IDs, Target Status, Reason
+```
+
+### Skills 조합 패턴
+
+#### 패턴 A: 완전한 Master 엔티티
+```
+1. gs-rap-draft-pattern (기본 Draft)
+2. gs-rap-instance-features (동적 필드 제어)
+3. gs-rap-advanced-validation (고급 검증)
+4. gs-rap-history-pattern (변경 이력)
+```
+
+#### 패턴 B: 외부 연동 엔티티
+```
+1. gs-rap-http-service (REST API)
+2. gs-rap-deep-action (일괄 처리)
+3. gs-rap-history-pattern (처리 이력)
+```
+
+#### 패턴 C: 배치 + 알림
+```
+1. gs-rap-app-job (스케줄링)
+2. gs-rap-table-function (집계 계산)
+3. Email 발송 (내장)
+```
+
+---
+
+## 도메인과 데이터 엘리먼트 관리 가이드
+
+### 개념 이해
+
+#### 도메인 (Domain)
+**기술적 특성을 정의하는 재사용 가능한 객체**
+
+```
+도메인: ZD_CODE_GROUP
+├─ 데이터 타입: CHAR
+├─ 길이: 20
+├─ 대소문자 구분: Yes
+└─ 고정값 (Fixed Values):
+   ├─ COUNTRY = '국가'
+   ├─ CURRENCY = '통화'
+   └─ STATUS = '상태'
+```
+
+**특징:**
+- 데이터 타입과 길이만 정의
+- 고정값(Value Range) 설정 가능
+- 여러 데이터 엘리먼트에서 재사용
+- F4 Help 제공 (고정값 설정 시)
+
+#### 데이터 엘리먼트 (Data Element)
+**의미적 특성을 정의하는 객체**
+
+```
+데이터 엘리먼트: ZE_CODE_GROUP
+├─ 도메인: ZD_CODE_GROUP
+├─ 필드 레이블:
+│  ├─ Short: 코드그룹
+│  ├─ Medium: 코드 그룹
+│  ├─ Long: 공통 코드 그룹
+│  └─ Heading: 그룹
+├─ Search Help: (Optional)
+└─ 문서화: "공통 코드를 그룹화하는 식별자"
+```
+
+**특징:**
+- 비즈니스 의미 부여
+- 다국어 레이블 제공
+- Search Help 연결
+- 문서화 및 설명
+
+### 계층 구조
+
+```
+테이블 필드 (ZEA_CODE-CODE_GROUP)
+    ↓ 참조
+데이터 엘리먼트 (ZE_CODE_GROUP)
+    ↓ 사용
+도메인 (ZD_CODE_GROUP)
+    ↓ 기반
+기본 타입 (CHAR, NUMC, INT4, etc.)
+```
+
+### 명명 규칙
+
+#### 1. 도메인 명명 규칙
+
+| 패턴 | 예시 | 설명 |
+|------|------|------|
+| `ZD_[PURPOSE]` | `ZD_CODE_GROUP` | 일반 도메인 |
+| `ZD_[ENTITY]_[FIELD]` | `ZD_CODE_VALUE` | 특정 필드용 |
+| `ZD_AMOUNT` | `ZD_AMOUNT` | 금액 (통화 연계) |
+| `ZD_QUANTITY` | `ZD_QUANTITY` | 수량 (단위 연계) |
+| `ZD_FLAG` | `ZD_FLAG` | Boolean (X/' ') |
+| `ZD_TIMESTAMP` | `ZD_TIMESTAMP` | 타임스탬프 |
+
+**금액/수량 도메인 특별 규칙:**
+```abap
+" 금액 도메인
+Domain: ZD_AMOUNT
+  Data Type: CURR
+  Length: 15
+  Decimal: 2
+  Reference Table: TCURC
+  Reference Field: WAERS
+
+" 수량 도메인
+Domain: ZD_QUANTITY
+  Data Type: QUAN
+  Length: 13
+  Decimal: 3
+  Reference Table: T006
+  Reference Field: MSEHI
+```
+
+#### 2. 데이터 엘리먼트 명명 규칙
+
+| 패턴 | 예시 | 설명 |
+|------|------|------|
+| `ZE_[ENTITY]_[FIELD]` | `ZE_CODE_GROUP` | 엔티티별 필드 |
+| `ZE_[COMMON]` | `ZE_DESCRIPTION` | 공통 필드 |
+| `ZE_[TYPE]_ID` | `ZE_CODE_ID` | ID 필드 |
+| `ZE_[TYPE]_NAME` | `ZE_CODE_NAME_KO` | 이름 필드 |
+| `ZE_[TYPE]_FLAG` | `ZE_ACTIVE_FLAG` | 플래그 필드 |
+
+### 재사용 전략
+
+#### 전략 1: 공통 도메인 라이브러리
+
+**기본 도메인 세트:**
+```abap
+" 1. 식별자 도메인
+ZD_UUID         -> CHAR(16)  " UUID 형식
+ZD_CODE         -> CHAR(20)  " 일반 코드
+ZD_CODE_SHORT   -> CHAR(10)  " 짧은 코드
+ZD_CODE_LONG    -> CHAR(40)  " 긴 코드
+
+" 2. 텍스트 도메인
+ZD_TEXT_SHORT   -> CHAR(40)  " 짧은 텍스트
+ZD_TEXT_MEDIUM  -> CHAR(100) " 중간 텍스트
+ZD_TEXT_LONG    -> CHAR(255) " 긴 텍스트
+ZD_DESCRIPTION  -> STRING    " 설명 (무제한)
+
+" 3. 숫자 도메인
+ZD_INT4         -> INT4      " 정수
+ZD_DECIMAL_2    -> DEC(15,2) " 소수점 2자리
+ZD_DECIMAL_3    -> DEC(13,3) " 소수점 3자리
+ZD_PERCENTAGE   -> DEC(5,2)  " 퍼센트 (0.00~100.00)
+
+" 4. 날짜/시간 도메인
+ZD_DATE         -> DATS      " 날짜
+ZD_TIME         -> TIMS      " 시간
+ZD_TIMESTAMP    -> TIMESTAMPL " 타임스탬프
+
+" 5. 플래그 도메인
+ZD_FLAG         -> CHAR(1)   " X/' '
+ZD_YESNO        -> CHAR(1)   " Y/N
+  Fixed Values:
+    Y = '예'
+    N = '아니오'
+
+" 6. 금액/수량 도메인
+ZD_AMOUNT       -> CURR(15,2) with TCURC
+ZD_QUANTITY     -> QUAN(13,3) with T006
+ZD_PRICE        -> CURR(11,2) with TCURC
+
+" 7. 통신 도메인
+ZD_EMAIL        -> CHAR(241)  " RFC 5321 표준
+ZD_PHONE        -> CHAR(30)
+ZD_URL          -> CHAR(255)
+```
+
+#### 전략 2: 엔티티별 데이터 엘리먼트
+
+**코드 관리 엔티티 예시:**
+```abap
+" 코드 엔티티 데이터 엘리먼트
+ZE_CODE_ID           -> ZD_UUID
+ZE_CODE_GROUP        -> ZD_CODE
+ZE_CODE_VALUE        -> ZD_CODE
+ZE_CODE_NAME_KO      -> ZD_TEXT_MEDIUM
+ZE_CODE_NAME_EN      -> ZD_TEXT_MEDIUM
+ZE_CODE_DESCRIPTION  -> ZD_DESCRIPTION
+ZE_CODE_SORT_ORDER   -> ZD_INT4
+ZE_CODE_ACTIVE_FLAG  -> ZD_FLAG
+ZE_CODE_SYSTEM_FLAG  -> ZD_FLAG
+```
+
+### 고정값 (Fixed Values) 설정
+
+#### 방법 1: 도메인에서 직접 설정
+
+**시나리오:** 변하지 않는 시스템 코드
+
+```abap
+도메인: ZD_CODE_STATUS
+  Data Type: CHAR(1)
+  Length: 1
+  
+고정값:
+  O = 'Open (열림)'
+  A = 'Approved (승인됨)'
+  X = 'Rejected (거부됨)'
+  C = 'Completed (완료됨)'
+```
+
+**장점:**
+- F4 Help 자동 제공
+- 입력 검증 자동 수행
+- 성능 우수
+
+**단점:**
+- 수정 시 개발 필요
+- 다국어 제한적
+- 사용자가 추가 불가
+
+#### 방법 2: Value Help (Customizing Table)
+
+**시나리오:** 사용자가 관리 가능한 코드
+
+```cds
+@AccessControl.authorizationCheck: #NOT_REQUIRED
+define view entity ZI_CODE_STATUS_VH
+  as select from zea_code
+{
+  @ObjectModel.text.element: ['StatusText']
+  key code_value as Status,
+  
+  @Semantics.text: true
+  code_name_ko as StatusText
+}
+where
+  code_group = 'STATUS'
+  and is_active = 'X';
+```
+
+**CDS View에서 사용:**
+```cds
+@Consumption.valueHelpDefinition: [{
+  entity: {
+    name: 'ZI_CODE_STATUS_VH',
+    element: 'Status'
+  },
+  additionalBinding: [{
+    localElement: 'StatusText',
+    element: 'StatusText',
+    usage: #RESULT
+  }]
+}]
+Status;
+```
+
+**장점:**
+- 런타임 수정 가능
+- 완전한 다국어 지원
+- 사용자 관리 가능
+- 확장 가능
+
+**단점:**
+- 추가 테이블 필요
+- DB 조회 오버헤드
+- 입력 검증 로직 필요
+
+#### 방법 3: Domain + DDIC Search Help
+
+**복합 Value Help (여러 필드 검색):**
+```abap
+" Search Help: ZSH_CUSTOMER
+SEARCH HELP ZSH_CUSTOMER
+  FOR TABLE KNA1
+  PARAMETER:
+    KUNNR EXPORT DEFAULT,
+    NAME1,
+    ORT01,
+    LAND1.
+```
+
+**데이터 엘리먼트에 연결:**
+```
+데이터 엘리먼트: ZE_CUSTOMER_ID
+  Domain: ZD_CODE
+  Search Help: ZSH_CUSTOMER
+```
+
+### 실전 예제
+
+#### 예제 1: 기본 코드 관리 시스템
+
+**1. 도메인 생성**
+```abap
+" 파일: zd_code_group.doma.xml
+@EndUserText.label: '코드 그룹'
+@AbapCatalog.sqlDataType.dataType: 'CHAR'
+@AbapCatalog.sqlDataType.length: 20
+define domain ZD_CODE_GROUP {
+  @EndUserText.label: '코드 그룹'
+}
+
+" 파일: zd_code_value.doma.xml
+@EndUserText.label: '코드 값'
+@AbapCatalog.sqlDataType.dataType: 'CHAR'
+@AbapCatalog.sqlDataType.length: 20
+define domain ZD_CODE_VALUE {
+  @EndUserText.label: '코드 값'
+}
+```
+
+**2. 데이터 엘리먼트 생성**
+```abap
+" 파일: ze_code_group.dtel.xml
+@EndUserText.label: '코드 그룹'
+@EndUserText.quickInfo: '공통 코드를 그룹화하는 식별자'
+define type ZE_CODE_GROUP {
+  domain: ZD_CODE_GROUP;
+  
+  @EndUserText.label: '코드그룹'
+  @EndUserText.heading: '그룹'
+  field_label: {
+    short: '코드그룹',
+    medium: '코드 그룹',
+    long: '공통 코드 그룹'
+  };
+}
+
+" 파일: ze_code_value.dtel.xml
+@EndUserText.label: '코드 값'
+@EndUserText.quickInfo: '공통 코드의 고유 식별 값'
+define type ZE_CODE_VALUE {
+  domain: ZD_CODE_VALUE;
+  
+  @EndUserText.label: '코드값'
+  @EndUserText.heading: '값'
+  field_label: {
+    short: '코드값',
+    medium: '코드 값',
+    long: '공통 코드 값'
+  };
+}
+```
+
+**3. 테이블에서 사용**
+```abap
+@EndUserText.label: '공통 코드'
+@AbapCatalog.tableCategory: #TRANSPARENT
+define table ZEA_CODE {
+  key client : abap.clnt not null;
+  key code_id : sysuuid_x16 not null;
+  
+  @EndUserText.label: '코드 그룹'
+  code_group : ze_code_group not null;
+  
+  @EndUserText.label: '코드 값'
+  code_value : ze_code_value not null;
+  
+  @EndUserText.label: '코드명(한글)'
+  code_name_ko : ze_code_name_ko not null;
+  
+  ...
+}
+```
+
+#### 예제 2: 플래그 필드 표준화
+
+**도메인 (고정값 포함):**
+```abap
+도메인: ZD_ACTIVE_FLAG
+  Data Type: CHAR(1)
+  Length: 1
+  
+고정값:
+  'Y' = '활성'
+  'N' = '비활성'
+  
+초기값: 'Y'
+```
+
+**데이터 엘리먼트:**
+```abap
+데이터 엘리먼트: ZE_ACTIVE_FLAG
+  Domain: ZD_ACTIVE_FLAG
+  
+  필드 레이블:
+    Short: 활성
+    Medium: 활성 여부
+    Long: 활성화 상태
+    Heading: 상태
+```
+
+**CDS View에서 사용:**
+```cds
+define view entity ZI_EACODE as select from zea_code {
+  key code_id as CodeID,
+  
+  @EndUserText.label: '활성 여부'
+  is_active as IsActive,
+  
+  " Boolean 표시용 계산 필드
+  @Semantics.boolean: true
+  case is_active
+    when 'Y' then cast('X' as abap.char(1))
+    else cast(' ' as abap.char(1))
+  end as IsActiveBoolean,
+  
+  " 텍스트 표시용 계산 필드
+  case is_active
+    when 'Y' then '활성'
+    when 'N' then '비활성'
+    else ''
+  end as IsActiveText
+}
+```
+
+#### 예제 3: 금액 필드 (통화 연계)
+
+**도메인:**
+```abap
+도메인: ZD_AMOUNT
+  Data Type: CURR
+  Length: 15
+  Decimal: 2
+  Currency/Unit Key:
+    Reference Table: TCURC
+    Reference Field: WAERS
+```
+
+**데이터 엘리먼트:**
+```abap
+ZE_BOOKING_FEE -> ZD_AMOUNT
+ZE_TOTAL_PRICE -> ZD_AMOUNT
+ZE_DISCOUNT_AMOUNT -> ZD_AMOUNT
+```
+
+**테이블 정의:**
+```abap
+define table ZTRAVEL {
+  ...
+  
+  @Semantics.amount.currencyCode: 'currency_code'
+  booking_fee : ze_booking_fee;
+  
+  @Semantics.amount.currencyCode: 'currency_code'
+  total_price : ze_total_price;
+  
+  @Semantics.currencyCode: true
+  currency_code : /dmo/currency_code;
+}
+```
+
+**CDS View:**
+```cds
+define view entity ZI_TRAVEL as select from ztravel {
+  key travel_id as TravelID,
+  
+  @Semantics.amount.currencyCode: 'CurrencyCode'
+  booking_fee as BookingFee,
+  
+  @Semantics.amount.currencyCode: 'CurrencyCode'
+  total_price as TotalPrice,
+  
+  @Semantics.currencyCode: true
+  currency_code as CurrencyCode
+}
+```
+
+### 모범 사례 (Best Practices)
+
+#### 1. 재사용 우선 원칙
+
+```
+✅ DO:
+- 공통 도메인 라이브러리 구축
+- 유사한 필드는 같은 도메인 사용
+- 엔티티별 데이터 엘리먼트 생성
+
+❌ DON'T:
+- 필드마다 새 도메인 생성
+- 도메인을 직접 테이블에 참조
+- 데이터 엘리먼트 없이 도메인만 사용
+```
+
+#### 2. 명명 규칙 일관성
+
+```
+✅ 일관된 패턴:
+ZD_CODE_GROUP      (도메인)
+ZE_CODE_GROUP      (데이터 엘리먼트)
+CODE_GROUP         (테이블 필드)
+CodeGroup          (CDS 필드)
+
+❌ 비일관적:
+ZDOMAIN_CODEGROUP
+ZCODEGRP
+code_grp
+CdGrp
+```
+
+#### 3. 고정값 vs Customizing 테이블
+
+**고정값 사용 시나리오:**
+- 시스템 상수 (변경 없음)
+- 5개 이하의 값
+- 성능 중요
+- 다국어 불필요
+
+**예시:**
+```abap
+ZD_GENDER: 'M'/'F'/'O'
+ZD_PRIORITY: 'H'/'M'/'L'
+ZD_BOOLEAN: 'X'/' '
+```
+
+**Customizing 테이블 사용 시나리오:**
+- 사용자 관리 필요
+- 10개 이상의 값
+- 다국어 필수
+- 동적 추가/삭제
+
+**예시:**
+```abap
+Country Codes -> ZCUSTOMIZING_COUNTRY
+Product Categories -> ZCUSTOMIZING_CATEGORY
+Status Codes -> ZEA_CODE (CODE_GROUP='STATUS')
+```
+
+#### 4. 문서화
+
+```abap
+데이터 엘리먼트: ZE_CODE_GROUP
+  
+  @EndUserText.label: '코드 그룹'
+  @EndUserText.quickInfo: '공통 코드를 그룹화하는 식별자 (예: COUNTRY, CURRENCY)'
+  
+  설명 문서:
+  "이 필드는 공통 코드를 논리적으로 그룹화합니다.
+   예시 값:
+   - COUNTRY: 국가 코드
+   - CURRENCY: 통화 코드
+   - STATUS: 상태 코드
+   
+   사용 규칙:
+   - 영문 대문자만 허용
+   - 최대 20자
+   - 공백 불가"
+```
+
+#### 5. 금액/수량 필드 표준화
+
+```abap
+" ✅ 올바른 방법: Semantics 사용
+@Semantics.amount.currencyCode: 'CurrencyCode'
+amount : ze_amount;
+
+@Semantics.currencyCode: true
+currency_code : /dmo/currency_code;
+
+" ✅ 올바른 방법: 수량 단위
+@Semantics.quantity.unitOfMeasure: 'Unit'
+quantity : ze_quantity;
+
+@Semantics.unitOfMeasure: true
+unit : /dmo/unit_of_measure;
+
+" ❌ 잘못된 방법: 연계 없이 사용
+amount : ze_amount;  " Currency 필드 누락!
+```
+
+### 마이그레이션 전략
+
+#### 기존 시스템 정리
+
+**1단계: 현황 분석**
+```sql
+-- 도메인 사용 빈도 분석
+SELECT domname, COUNT(*) as usage_count
+FROM dd04l
+WHERE domname LIKE 'Z%'
+GROUP BY domname
+ORDER BY usage_count DESC;
+
+-- 중복 도메인 찾기 (같은 특성)
+SELECT d1.domname, d2.domname, d1.datatype, d1.leng
+FROM dd01l as d1
+INNER JOIN dd01l as d2
+  ON d1.datatype = d2.datatype
+  AND d1.leng = d2.leng
+  AND d1.domname < d2.domname
+WHERE d1.domname LIKE 'Z%'
+  AND d2.domname LIKE 'Z%';
+```
+
+**2단계: 표준 도메인 생성**
+```abap
+" 공통 라이브러리 도메인
+ZD_CODE -> CHAR(20)
+ZD_TEXT_SHORT -> CHAR(40)
+ZD_TEXT_MEDIUM -> CHAR(100)
+ZD_UUID -> CHAR(16)
+...
+```
+
+**3단계: 점진적 마이그레이션**
+```
+신규 개발:
+  → 표준 도메인 사용 (필수)
+  
+기존 코드 수정:
+  → 가능하면 표준 도메인으로 변경
+  
+레거시 코드:
+  → 그대로 유지 (호환성)
+```
+
+### 품질 체크리스트
+
+#### 도메인 생성 시
+```
+□ 명명 규칙 준수 (ZD_*)
+□ 적절한 데이터 타입 선택
+□ 길이 최적화 (너무 크지 않게)
+□ 고정값 필요 여부 검토
+□ 재사용 가능성 평가
+□ 유사 도메인 존재 여부 확인
+□ 금액/수량은 참조 테이블 설정
+```
+
+#### 데이터 엘리먼트 생성 시
+```
+□ 명명 규칙 준수 (ZE_*)
+□ 올바른 도메인 참조
+□ 4가지 레이블 모두 작성 (Short/Medium/Long/Heading)
+□ Quick Info 작성
+□ Search Help 필요 시 연결
+□ 문서화 작성 (사용 예시 포함)
+□ 한글 레이블 작성
+```
+
+#### 테이블 필드 정의 시
+```
+□ 데이터 엘리먼트 사용 (도메인 직접 참조 금지)
+□ NOT NULL 제약 조건 검토
+□ 기본값 설정 검토
+□ 인덱스 필요 여부 검토
+□ 금액 필드는 통화 필드와 쌍으로
+□ 수량 필드는 단위 필드와 쌍으로
+```
+
+### 도구 및 자동화
+
+#### ABAP Development Tools (ADT) 팁
+
+**1. 도메인 빠른 생성**
+```
+1. Package Explorer에서 우클릭
+2. New > Other ABAP Repository Object
+3. Dictionary > Domain
+4. 템플릿 선택 (Character, Numeric, etc.)
+```
+
+**2. 데이터 엘리먼트 템플릿**
+```abap
+@EndUserText.label: '[레이블]'
+@EndUserText.quickInfo: '[상세 설명]'
+define type ZE_[NAME] {
+  domain: ZD_[DOMAIN];
+}
+```
+
+**3. 일괄 생성 스크립트**
+```abap
+CLASS zcl_domain_generator DEFINITION PUBLIC.
+  PUBLIC SECTION.
+    METHODS generate_standard_domains.
+ENDCLASS.
+
+CLASS zcl_domain_generator IMPLEMENTATION.
+  METHOD generate_standard_domains.
+    DATA lt_domains TYPE TABLE OF ...
+    
+    " 표준 도메인 정의
+    lt_domains = VALUE #(
+      ( name = 'ZD_CODE'        type = 'CHAR' length = 20 )
+      ( name = 'ZD_TEXT_SHORT'  type = 'CHAR' length = 40 )
+      ( name = 'ZD_TEXT_MEDIUM' type = 'CHAR' length = 100 )
+      ( name = 'ZD_UUID'        type = 'CHAR' length = 16 )
+    ).
+    
+    " 도메인 생성 로직
+    LOOP AT lt_domains INTO DATA(ls_domain).
+      " XMI API 또는 RFC를 통한 생성
+    ENDLOOP.
+  ENDMETHOD.
+ENDCLASS.
+```
+
+---
+
+## 실전 체크리스트
+
+### 개발 전 점검사항
+
+#### 1. 요구사항 명확화
+```
+□ 비즈니스 목적이 명확한가?
+□ 핵심 엔티티가 정의되었는가?
+□ CRUD 범위가 결정되었는가?
+□ 검증 규칙이 문서화되었는가?
+□ 권한 정책이 정의되었는가?
+```
+
+#### 2. 데이터 모델 설계
+```
+□ 테이블 명명 규칙 준수?
+□ 키 전략 결정 (UUID vs 자연키)?
+□ 감사 필드 포함?
+□ 연관 관계 정의?
+□ 인덱스 설계 완료?
+```
+
+#### 3. Behavior Definition
+```
+□ Managed vs Unmanaged 선택?
+□ Draft 필요 여부?
+□ Early vs Late Numbering?
+□ ETag/Lock 전략?
+□ Authorization 수준?
+```
+
+#### 4. UI 설계
+```
+□ List Report 필드 선정?
+□ Object Page 구조 설계?
+□ Facet 구성?
+□ Value Help 정의?
+□ Actions 배치 계획?
+```
+
+### 개발 중 점검사항
+
+#### 1. CDS View
+```
+□ Interface View 생성?
+□ Consumption View 생성?
+□ Associations 정의?
+□ UI Annotations 추가?
+□ @Search 활성화?
+```
+
+#### 2. Behavior Implementation
+```
+□ Validations 구현?
+□ Determinations 구현?
+□ Actions 구현?
+□ Features 구현?
+□ Side Effects 정의?
+```
+
+#### 3. 서비스
+```
+□ Service Definition 생성?
+□ Service Binding 생성?
+□ Preview 확인?
+□ Metadata 확인?
+```
+
+### 테스트 체크리스트
+
+#### 1. Unit Test
+```
+□ CREATE 테스트?
+□ UPDATE 테스트?
+□ DELETE 테스트?
+□ Validation 테스트?
+□ Action 테스트?
+```
+
+#### 2. Integration Test
+```
+□ Draft 저장/활성화?
+□ ETag 충돌 처리?
+□ Lock 경합 처리?
+□ Side Effects 동작?
+□ 권한 체크?
+```
+
+#### 3. Performance Test
+```
+□ 대용량 데이터 테스트?
+□ SQL 쿼리 최적화?
+□ 응답 시간 측정?
+□ 메모리 사용량 확인?
+```
+
+---
+
+## 참고 자료
+
+### 공식 문서
+- [SAP RAP 공식 가이드](https://help.sap.com/docs/abap-cloud/abap-rap)
+- [Behavior Definition 문법](https://help.sap.com/docs/abap-cloud/abap-rap/behavior-definition)
+- [Draft Handling](https://help.sap.com/docs/abap-cloud/abap-rap/draft-handling)
+- [Side Effects](https://help.sap.com/docs/abap-cloud/abap-rap/side-effects)
+
+### GitHub 리포지토리
+- [ABAP Cheat Sheets](https://github.com/SAP-samples/abap-cheat-sheets)
+- [RAP Workshops](https://github.com/SAP-samples/abap-platform-rap-workshops)
+- [Fiori Feature Showcase](https://github.com/SAP-samples/abap-platform-fiori-feature-showcase)
+
+### 학습 자료
+- [openSAP RAP 코스](https://open.sap.com/courses/cp13)
+- [RAP100 Workshop](learning_resources/abap-platform-rap100/)
+- [RAP110 Workshop](learning_resources/abap-platform-rap110/)
+
+### 회사 내부 자료
+- MCP 서버: `sap-rap-analyzer`
+- Skills 정의: `.claude/skills/gs-rap-*/`
+- 요구사항 템플릿: `.kiro/specs/sap-rap-pattern-analyzer/`
+
+---
+
+## 용어 사전
+
+### RAP 핵심 용어
+
+| 용어 | 영문 | 설명 |
+|------|------|------|
+| 행위 정의 | Behavior Definition | 비즈니스 로직을 선언적으로 정의하는 파일 (BDEF) |
+| 행위 구현 | Behavior Implementation | 실제 로직을 구현하는 ABAP 클래스 |
+| 관리형 | Managed | RAP이 CRUD를 자동 처리 |
+| 비관리형 | Unmanaged | 개발자가 CRUD를 직접 구현 |
+| 임시저장 | Draft | 활성화 전 임시 저장 기능 |
+| 이택 | ETag | 낙관적 잠금 메커니즘 (변경 감지) |
+| 연관 | Association | 엔티티 간 관계 정의 |
+| 구성 | Composition | 부모-자식 종속 관계 |
+
+### Behavior 용어
+
+| 용어 | 영문 | 설명 |
+|------|------|------|
+| 유효성 검증 | Validation | 데이터 저장 전 검증 로직 |
+| 결정 | Determination | 자동 값 설정 로직 |
+| 액션 | Action | 사용자 정의 비즈니스 작업 |
+| 기능 제어 | Feature Control | 동적 필드/작업 활성화 제어 |
+| 부작용 | Side Effects | UI 자동 갱신 트리거 |
+
+### UI 용어
+
+| 용어 | 영문 | 설명 |
+|------|------|------|
+| 목록 리포트 | List Report | 데이터 목록 화면 |
+| 객체 페이지 | Object Page | 상세/편집 화면 |
+| 패싯 | Facet | 화면 섹션 그룹 |
+| 라인 아이템 | Line Item | 목록의 각 행 |
+| 필드 그룹 | Field Group | 필드 묶음 |
+| 값 도움 | Value Help | F4 검색 도움말 |
+
+---
+
+**문서 버전**: 2.0  
 **최종 업데이트**: 2025-01-09  
 **작성자**: Claude (Anthropic)  
-**대상 독자**: SAP ABAP/RAP 개발자
+**대상 독자**: SAP ABAP/RAP 개발자  
+**관련 문서**: [Guide/README.ko.md](../README.ko.md)

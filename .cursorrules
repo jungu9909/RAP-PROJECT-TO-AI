@@ -25,28 +25,212 @@
 SAP RAP 프로젝트는 다음 3계층 아키텍처를 따릅니다:
 
 ```
-Database Table(s) (Z_A_*, Z_D_*)
+Database Table(s) (ZA_*, ZD_*)
     ↓
-Interface View (Z_I_*) - 재사용 가능한 데이터 모델
+Interface View (ZI_*) - 재사용 가능한 데이터 모델
     - Associations (표준, 텍스트, Value Help)
+    - Value Help View (ZI_*_VH)
+    - Table Function (ZI_*_TF)
     ↓
-Root View (Z_R_*) - 트랜잭셔널 동작 레이어 (Base Layer)
+Root View (ZR_*) - 트랜잭셔널 동작 레이어 (Base Layer)
     - Compositions (부모-자식)
     ↓
-Consumption View (Z_C_*) - UI 프로젝션 및 API
+Consumption View (ZC_*) - UI 프로젝션 및 API
     - UI 전용 필드, redirected to 연관
+    - Service Definition (ZC_*와 동일)
+    ↓
+Service Binding (ZUI_*_O4 or ZUI_*_O2)
+    - OData V4 UI / OData V2 UI
 ```
 
 ## 명명 규칙 (Z_ Prefix 기반)
 
-- **테이블**: `Z_A_[ENTITY]` (Active), `Z_D_[ENTITY]` (Draft)
-- **Interface View**: `Z_I_[ENTITY]` (예: `Z_I_TRAVEL`)
-- **Root View**: `Z_R_[ENTITY]` (예: `Z_R_TRAVEL`)
-- **Consumption View**: `Z_C_[ENTITY]` (예: `Z_C_TRAVEL`)
+### 데이터베이스 오브젝트
+
+#### 테이블 (Database Table)
+- **Active 테이블**: `ZA_[ENTITY]` (예: `ZA_TRAVEL`, `ZA_CODE`)
+- **Draft 테이블**: `ZD_[ENTITY]` (예: `ZD_TRAVEL`, `ZD_CODE`)
+- **History 테이블**: `ZA_[ENTITY]_H` (예: `ZA_TRAVEL_H`, `ZA_CODE_H`)
+- **Customizing 테이블**: `ZC_[ENTITY]` (예: `ZC_CONFIG`)
+- **필드명**: `snake_case` 소문자 + 언더스코어 (예: `travel_id`, `code_group`)
+
+#### 도메인 (Domain)
+- **일반 도메인**: `ZD_[PURPOSE]` (예: `ZD_CODE_GROUP`, `ZD_CODE_VALUE`)
+- **금액 도메인**: `ZD_AMOUNT` (CURR 타입, 참조: TCURC-WAERS)
+- **수량 도메인**: `ZD_QUANTITY` (QUAN 타입, 참조: T006-MSEHI)
+- **플래그 도메인**: `ZD_FLAG` (CHAR(1), 고정값: 'X'/' ')
+- **텍스트 도메인**: 
+  - `ZD_TEXT_SHORT` (CHAR 40)
+  - `ZD_TEXT_MEDIUM` (CHAR 100)
+  - `ZD_TEXT_LONG` (CHAR 255)
+- **식별자 도메인**: `ZD_UUID` (CHAR 16), `ZD_CODE` (CHAR 20)
+
+#### 데이터 엘리먼트 (Data Element)
+- **엔티티별 필드**: `ZE_[ENTITY]_[FIELD]` (예: `ZE_CODE_GROUP`, `ZE_CODE_VALUE`)
+- **공통 필드**: `ZE_[COMMON]` (예: `ZE_DESCRIPTION`, `ZE_SORT_ORDER`)
+- **ID 필드**: `ZE_[TYPE]_ID` (예: `ZE_CODE_ID`, `ZE_TRAVEL_ID`)
+- **이름 필드**: `ZE_[TYPE]_NAME` (예: `ZE_CODE_NAME_KO`, `ZE_CUSTOMER_NAME`)
+- **플래그 필드**: `ZE_[TYPE]_FLAG` (예: `ZE_ACTIVE_FLAG`, `ZE_SYSTEM_FLAG`)
+
+**레이블 규칙:**
+- Short (10자): 축약형 (예: "코드그룹")
+- Medium (20자): 표준형 (예: "코드 그룹")
+- Long (40자): 상세형 (예: "공통 코드 그룹")
+- Heading (10자): 컬럼 헤더용 (예: "그룹")
+
+### CDS View 오브젝트
+
+#### Interface View (재사용 데이터 모델)
+- **패턴**: `ZI_[ENTITY]` (예: `ZI_TRAVEL`, `ZI_CODE`)
+- **Value Help View**: `ZI_[ENTITY]_VH` (예: `ZI_CODE_VH`, `ZI_CUSTOMER_VH`)
+- **Table Function**: `ZI_[ENTITY]_TF` (예: `ZI_USAGE_STATS_TF`)
+- **필드명**: `CamelCase` 대문자 시작 (예: `TravelID`, `CodeGroup`)
+
+#### Root View (비즈니스 로직 레이어)
+- **패턴**: `ZR_[ENTITY]` (예: `ZR_TRAVEL`, `ZR_CODE`)
+- **Transactional View**: Compositions 정의
+- **필드명**: `CamelCase` 대문자 시작
+
+#### Consumption View (UI/API 레이어)
+- **패턴**: `ZC_[ENTITY]` (예: `ZC_TRAVEL`, `ZC_CODE`)
+- **Projection**: `as projection on ZR_[ENTITY]`
+- **필드명**: `CamelCase` 대문자 시작
+
+### Behavior 오브젝트
+
+#### Behavior Definition (BDEF)
+- **Root View용**: 파일명은 Root View와 동일 `ZR_[ENTITY]` (예: `ZR_TRAVEL`)
+- **Consumption용**: 파일명은 Consumption View와 동일 `ZC_[ENTITY]` (예: `ZC_TRAVEL`)
+
+#### Behavior Pool (구현 클래스)
+- **Root용**: `ZBP_R_[ENTITY]` (예: `ZBP_R_TRAVEL`)
+- **Consumption용**: `ZBP_C_[ENTITY]` (예: `ZBP_C_TRAVEL`)
+- **Local Class**: `lhc_[entity]` (소문자, 예: `lhc_travel`)
+- **Saver Class**: `lsc_[entity]` (소문자, 예: `lsc_travel`)
+
+#### 메서드 명명
+- **Validation**: `validate[Purpose]` (예: `validateCodeGroup`, `validateRequired`)
+- **Determination**: `set[Purpose]` (예: `setDefaultValues`, `calculateTotal`)
+- **Action**: `[verb][Object]` (예: `setActive`, `copyCode`, `approve`)
+- **Helper Method**: `[verb]_[object]` (예: `get_next_number`, `check_duplicate`)
+
+### Service 오브젝트
+
+#### Service Definition
+- **패턴**: Consumption View와 동일 `ZC_[ENTITY]` (예: `ZC_TRAVEL`, `ZC_CODE`)
+- **여러 Consumption View 노출 시**: `ZC_[MAIN_ENTITY]` (예: `ZC_TRAVEL` - Travel과 Booking 모두 노출)
+
+#### Service Binding
+- **OData V4 UI**: `ZUI_[ENTITY]_O4` (예: `ZUI_TRAVEL_O4`)
+- **OData V2 UI**: `ZUI_[ENTITY]_O2` (예: `ZUI_CODE_O2`)
+- **Web API**: `ZAPI_[ENTITY]_O4` (예: `ZAPI_CODE_O4`)
+
+### UI 오브젝트
+
+#### Metadata Extension
+- **패턴**: `ZC_[ENTITY]` (Consumption View와 동일)
+- **확장자**: `.ddlx` (예: `ZC_TRAVEL.ddlx`)
+
+### ABAP 클래스
+
+#### 일반 클래스
+- **패턴**: `ZCL_[PURPOSE]` (예: `ZCL_CODE_HANDLER`, `ZCL_EMAIL_SENDER`)
 - **Behavior Pool**: `ZBP_Z_R_[ENTITY]` (예: `ZBP_Z_R_TRAVEL`)
-- **Metadata Extension**: `Z_C_[ENTITY]`
-- **Service Definition**: `Z_SD_[ENTITY]`
-- **Service Binding**: `Z_SB_[ENTITY]`
+- **AMDP 클래스**: `ZCL_[ENTITY]_AMDP` (예: `ZCL_USAGE_AMDP`)
+- **HTTP Service**: `ZCL_[ENTITY]_HTTP` (예: `ZCL_CODE_HTTP`)
+- **Job Catalog**: `ZCL_[ENTITY]_JOB` (예: `ZCL_CLEANUP_JOB`)
+
+#### 인터페이스
+- **패턴**: `ZIF_[PURPOSE]` (예: `ZIF_CODE_VALIDATOR`, `ZIF_EMAIL_SENDER`)
+
+#### Exception 클래스
+- **패턴**: `ZCX_[PURPOSE]` (예: `ZCX_CODE_ERROR`, `ZCX_VALIDATION_ERROR`)
+
+### Message 클래스
+- **패턴**: `ZCM_[ENTITY]` (예: `ZCM_CODE`, `ZCM_TRAVEL`)
+- **Message ID**: `Z[ENTITY]` (예: `ZCODE`, `ZTRAVEL`)
+
+### Abstract Entity (Parameter)
+- **패턴**: `ZD_[ACTION]_PARAMS` (예: `ZD_DISCOUNT_PARAMS`, `ZD_BULK_UPDATE_PARAMS`)
+- **용도**: Action/Function 파라미터 정의
+
+### Search Help
+- **패턴**: `ZSH_[ENTITY]` (예: `ZSH_CUSTOMER`, `ZSH_CODE`)
+
+### 명명 규칙 체크리스트
+
+#### ✅ DO (권장)
+```
+테이블: ZA_CODE (Active), ZD_CODE (Draft), ZA_CODE_H (History)
+도메인: ZD_CODE_GROUP (기술적)
+데이터 엘리먼트: ZE_CODE_GROUP (비즈니스)
+Interface View: ZI_CODE
+Value Help: ZI_CODE_VH
+Root View: ZR_CODE
+Consumption View: ZC_CODE
+Behavior Pool: ZBP_R_CODE
+Service Definition: ZC_CODE (Consumption View와 동일)
+Service Binding: ZUI_CODE_O4
+```
+
+#### ❌ DON'T (비권장)
+```
+❌ Z_A_CODE (언더스코어 위치 잘못)
+❌ Z_CODE_DOMAIN (도메인에 _DOMAIN 불필요)
+❌ Z_DE_CODE (데이터 엘리먼트는 ZE_)
+❌ Z_CODE (View 타입 구분 없음)
+❌ ZBP_CODE (R_ 누락)
+❌ Z_SD_CODE (Service Definition은 ZC_와 동일)
+❌ Z_UI_CODE_O4 (Service Binding은 ZUI_)
+```
+
+### 필드명 규칙
+
+#### 테이블/ABAP (snake_case)
+```abap
+travel_id
+code_group
+code_value
+is_active
+created_by
+created_at
+```
+
+#### CDS View (CamelCase)
+```cds
+TravelID
+CodeGroup
+CodeValue
+IsActive
+CreatedBy
+CreatedAt
+```
+
+### 특수 필드 명명
+
+#### 감사 필드 (Audit Trail)
+```
+created_by      -> CreatedBy      (@Semantics.user.createdBy)
+created_at      -> CreatedAt      (@Semantics.systemDateTime.createdAt)
+last_changed_by -> LastChangedBy  (@Semantics.user.lastChangedBy)
+last_changed_at -> LastChangedAt  (@Semantics.systemDateTime.lastChangedAt)
+local_last_changed_at -> LocalLastChangedAt (ETag)
+```
+
+#### 금액/수량 필드
+```
+booking_fee     -> BookingFee     (@Semantics.amount.currencyCode: 'CurrencyCode')
+currency_code   -> CurrencyCode   (@Semantics.currencyCode: true)
+quantity        -> Quantity       (@Semantics.quantity.unitOfMeasure: 'Unit')
+unit            -> Unit           (@Semantics.unitOfMeasure: true)
+```
+
+#### Boolean/플래그 필드
+```
+is_active       -> IsActive       (Y/N 또는 X/' ')
+is_system       -> IsSystem
+has_children    -> HasChildren
+```
 
 ## 핵심 원칙
 

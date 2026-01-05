@@ -65,9 +65,10 @@
 - draft/etag/lock 활성화, 전역 authorization
 
 [명명]
-- 표: Z_COMMON_CODE
-- 뷰: ZI_/ZC_ 규칙
-- 구현 클래스: ZBP_I_/ZBP_C_
+- 표: ZA_CODE (Active), ZD_CODE (Draft)
+- 뷰: ZI_CODE (Interface), ZR_CODE (Root), ZC_CODE (Consumption)
+- 구현 클래스: ZBP_R_CODE (Behavior Pool)
+- 서비스: ZC_CODE (Service Definition), ZUI_CODE_O4 (Service Binding)
 
 [산출물 형식]
 - 결과 보고/가이드는 markdown
@@ -108,7 +109,7 @@
 ```
 {
   "table_design": {
-    "table_name": "Z_COMMON_CODE",
+    "table_name": "ZA_CODE",
     "fields": [
       {"field_name": "UUID", "data_type": "abap.guid", "is_key": true},
       {"field_name": "CodeGroupId", "data_type": "abap.char(20)", "is_key": true},
@@ -236,15 +237,15 @@ Skill(gs-rap-history-pattern)
 
 | 스킬 | 생성 파일 |
 |------|----------|
-| gs-rap-history-pattern | ztable_h (History 테이블), Saver 클래스 |
-| gs-rap-table-function | ZI_*_TF (Table Function CDS), zcl_* (AMDP 클래스) |
-| gs-rap-app-job | zcl_*_jobcatalog (Job 클래스), ztable (로그 테이블) |
-| gs-rap-draft-pattern | ztable_d (Draft 테이블), BDEF with draft |
+| gs-rap-history-pattern | ZA_[ENTITY]_H (History 테이블), Saver 클래스 |
+| gs-rap-table-function | ZI_[ENTITY]_TF (Table Function CDS), ZCL_[ENTITY]_AMDP (클래스) |
+| gs-rap-app-job | ZCL_[ENTITY]_JOB (Job 클래스), 로그 테이블 |
+| gs-rap-draft-pattern | ZD_[ENTITY] (Draft 테이블), BDEF with draft |
 | gs-rap-instance-features | get_instance_features 메서드 |
 | gs-rap-advanced-validation | beforesave validation 메서드 |
 | gs-rap-unmanaged | READ, LOCK 메서드 구현 |
 | gs-rap-deep-action | Abstract Entity (Parent-Child), Deep Action Handler |
-| gs-rap-http-service | if_http_service_extension 구현 클래스 |
+| gs-rap-http-service | ZCL_[ENTITY]_HTTP (if_http_service_extension 구현 클래스) |
 
 ---
 
