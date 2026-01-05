@@ -1,0 +1,15 @@
+.env
+dist
+node_modules
+package-lock.json
+.DS_STORE
+serverlog.txt
+debug.log
+chroma.sqlite3
+temp
+src/generated/**
+errorlog.txt
+coverage
+data/
+chroma_db
+docs

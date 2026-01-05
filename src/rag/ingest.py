@@ -6,6 +6,7 @@ import chromadb
 from chromadb.config import Settings
 from sentence_transformers import SentenceTransformer
 import sys
+import pypdf
 
 # Configuration
 CHROMA_DB_PATH = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(__file__))), "chroma_db")
@@ -25,10 +26,11 @@ PROCESS_DIRS = [
     r"c:\neo\sap_rap\projects\gs_rap\MM-수입제비용 배부",
     r"c:\neo\sap_rap\projects\gs_rap\SD-재고 수불부(타계정출고 상세)",
     r"c:\neo\sap_rap\projects\gs_rap\SD-판매계획대비 실적 및 매출이익계획 실적 리포트",
+    r"c:\neo\sap_rap\docs",
 ]
 MAIN_SKILL_FILE = r"c:\neo\sap_rap\references\SAP_RAP_SKILLS.markdown"
 
-VALID_EXTENSIONS = {'.md', '.abap', '.cds', '.txt'}
+VALID_EXTENSIONS = {'.md', '.abap', '.cds', '.txt', '.pdf'}
 
 def get_chroma_client():
     return chromadb.PersistentClient(path=CHROMA_DB_PATH)
@@ -153,6 +155,27 @@ def process_file(filepath: str) -> List[Dict]:
                             "type": "doc"
                         }
                     })
+        elif ext == '.pdf':
+            reader = pypdf.PdfReader(filepath)
+            full_text = ""
+            for i, page in enumerate(reader.pages):
+                page_text = page.extract_text()
+                if page_text:
+                    full_text += f"\n\n--- Page {i+1} ---\n\n{page_text}"
+            
+            # Chunk the extracted text
+            text_chunks = chunk_text(full_text)
+            for i, chunk in enumerate(text_chunks):
+                chunks_data.append({
+                    "content": chunk,
+                    "metadata": {
+                        "source": filename,
+                        "path": filepath,
+                        "chunk_index": i,
+                        "type": "doc" # Treating PDF as doc
+                    }
+                })
+
         elif ext in {'.abap', '.cds', '.txt'}:
              # Code files - chunk by size
             text_chunks = chunk_text(content)
