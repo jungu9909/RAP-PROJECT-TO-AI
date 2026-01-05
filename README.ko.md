@@ -38,11 +38,17 @@
 RAG 시스템은 **ChromaDB**를 벡터 저장소로, **Sentence-Transformers**(`all-MiniLM-L6-v2`)를 임베딩 모델로 사용합니다.
 
 ### 지식 저장소 업데이트
+주의! 재인덱싱하면 기존 파일을들을 모두 다시 등록합니다. 폴더 및 파일들을 인덱싱된 했다면 삭제하고 추가된것만 수행합니다.
+
 지정된 디렉토리의 파일을 인덱싱하려면 다음 명령을 실행하세요:
+```bash
+python -c "import sys; sys.path.append('c:/neo/sap_rap/src'); from rag import ingest; ingest.main()"
+```
+추가 적으로, 다음과 같이 실행할 수도 있습니다:
 ```bash
 python -m src.rag.ingest
 ```
-이 스크립트는 `src/rag/ingest.py`에 정의된 경로에서 `.md`, `.abap`, `.cds`, `.txt` 파일을 찾아 처리합니다.
+이 스크립트는 `src/rag/ingest.py`에 정의된 경로에서 `.md`, `.abap`, `.cds`, `.txt`, `.pdf` 파일을 찾아 처리합니다.
 
 ## 🤖 MCP 서버 사용법
 

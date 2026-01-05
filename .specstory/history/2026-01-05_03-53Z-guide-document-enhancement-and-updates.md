@@ -1849,3 +1849,79 @@ python -c "import sys; sys.path.append('c:/neo/sap_rap/src'); from rag import in
 
 ---
 
+_**User (2026-01-05 06:55Z)**_
+
+Initializing RAG ingestion
+Resetting collection 'sap_rap_knowledge'...
+Collection deleted.
+Processing main skill file: c:\neo\sap_rap\references\SAP_RAP_SKILLS.markdown
+Scanning directory: c:\neo\sap_rap\learning_resources\abap-cheat-sheets
+Scanning directory: c:\neo\sap_rap\learning_resources\abap-platform-fiori-feature-showcase
+Scanning directory: c:\neo\sap_rap\learning_resources\abap-platform-rap-opensap
+Scanning directory: c:\neo\sap_rap\learning_resources\abap-platform-rap-workshops
+Scanning directory: c:\neo\sap_rap\learning_resources\abap-platform-rap100
+Scanning directory: c:\neo\sap_rap\learning_resources\abap-platform-rap110
+Scanning directory: c:\neo\sap_rap\learning_resources\fiori-elements-opensap
+Scanning directory: c:\neo\sap_rap\references\internal_standards
+Scanning directory: c:\neo\sap_rap\projects\gs_rap\MM-수입제비용 배부
+Scanning directory: c:\neo\sap_rap\projects\gs_rap\SD-재고 수불부(타계정출고 상세)
+Scanning directory: c:\neo\sap_rap\projects\gs_rap\SD-판매계획대비 실적 및 매출이익계획 실적 리포트
+Scanning directory: c:\neo\sap_rap\docs
+
+---
+
+_**Agent (model copilot/auto)**_
+
+**Confirming ingestion start after DB deletion**
+
+Since the database was removed earlier, ingestion needs to be restarted using the default ingestion command. Note that the previous run was interrupted, so rerunning ingestion now will ensure proper setup. Let me know if you need guidance on the exact command or next steps.지금 로그는 RAG 인덱싱을 새로 시작한 상태(컬렉션 삭제 후 전체 경로 스캔)입니다. 완료 메시지가 안 보이는데, 중간에 중단 없이 끝났다면 “Ingestion complete”가 나왔을 겁니다.
+
+- 완료 여부 확인: 터미널에 `Ingestion complete`가 없으면 중단된 것이니 다시 실행하세요.
+- 재실행 명령(전체 기본 경로):  
+  ```powershell
+  python -c "import sys; sys.path.append('c:/neo/sap_rap/src'); from rag import ingest; ingest.main()"
+  ```
+- DB는 이미 폴더 삭제로 초기화된 상태이니, 각자 필요하면 위 명령으로 자기 로컬에서 새로 구축하면 됩니다.
+
+---
+
+_**User (2026-01-05 07:10Z)**_
+
+이미 인덱싱한 디렉토리 및 파일을 제외하려면 어떻게 해야하나요?
+
+---
+
+_**Agent (model copilot/auto)**_
+
+**Outlining answer steps for file ingestion filtering**
+
+I'll explain removing or adjusting ingest.PROCESS_DIRS and modifying VALID_EXTENSIONS to skip PDFs and unwanted files, plus applying os.walk filters to ignore specific files or directories concisely.다시 인덱싱할 때 특정 경로/파일을 제외하려면 `ingest.py`의 설정을 조정하면 됩니다.
+
+빠른 방법
+- `PROCESS_DIRS`에서 제외할 디렉터리를 빼고 실행:
+  ```python
+  ingest.PROCESS_DIRS = [
+    r"c:\neo\sap_rap\projects\gs_rap",  # 포함할 것만 남기기
+  ]
+  ingest.main()
+  ```
+- 특정 확장자만 포함/제외: `VALID_EXTENSIONS`를 수정 (`.md`, `.abap` 등만 남기거나 빼기).
+
+세밀 제어 방법
+- 파일명/경로 필터 추가:
+  ```python
+  EXCLUDE_PATTERNS = ["~$", ".git", "node_modules", "old_version"]
+  ...
+  for root, dirs, files in os.walk(d):
+      dirs[:] = [dr for dr in dirs if not any(pat in dr for pat in EXCLUDE_PATTERNS)]
+      for file in files:
+          if any(pat in file for pat in EXCLUDE_PATTERNS):
+              continue
+          ...
+  ```
+- 이미 인덱싱한 디렉터리를 건너뛰려면 `PROCESS_DIRS`에서 제거하고 나머지만 인덱싱.
+
+요약: `PROCESS_DIRS`에서 포함할 경로만 남기고 실행하면 제외 효과가 가장 간단합니다. 필요하면 `VALID_EXTENSIONS`와 경로/파일 패턴 필터를 함께 쓰세요.
+
+---
+
