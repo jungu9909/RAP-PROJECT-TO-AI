@@ -83,7 +83,7 @@ python test_server.py
 ```json
 {
   "mcpServers": {
-    "sap-rap-analyzer": {
+    "gsrmcp": {
       "command": "python",
       "args": ["-m", "src.server"],
       "cwd": "C:/neo/sap_rap",

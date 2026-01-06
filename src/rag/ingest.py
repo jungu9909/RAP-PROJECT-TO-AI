@@ -23,6 +23,7 @@ PROCESS_DIRS = [
     r"c:\neo\sap_rap\learning_resources\abap-platform-rap110",
     r"c:\neo\sap_rap\learning_resources\fiori-elements-opensap",
     r"c:\neo\sap_rap\references\internal_standards",
+    r"c:\neo\sap_rap\.claude\skills",
     r"c:\neo\sap_rap\projects\gs_rap\MM-수입제비용 배부",
     r"c:\neo\sap_rap\projects\gs_rap\SD-재고 수불부(타계정출고 상세)",
     r"c:\neo\sap_rap\projects\gs_rap\SD-판매계획대비 실적 및 매출이익계획 실적 리포트",

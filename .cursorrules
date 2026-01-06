@@ -25,7 +25,7 @@
 SAP RAP 프로젝트는 다음 3계층 아키텍처를 따릅니다:
 
 ```
-Database Table(s) (ZA_*, ZD_*)
+Database Table(s) (Z_*, Z_*_D)
     ↓
 Interface View (ZI_*) - 재사용 가능한 데이터 모델
     - Associations (표준, 텍스트, Value Help)
@@ -48,9 +48,9 @@ Service Binding (ZUI_*_O4 or ZUI_*_O2)
 ### 데이터베이스 오브젝트
 
 #### 테이블 (Database Table)
-- **Active 테이블**: `ZA_[ENTITY]` (예: `ZA_TRAVEL`, `ZA_CODE`)
-- **Draft 테이블**: `ZD_[ENTITY]` (예: `ZD_TRAVEL`, `ZD_CODE`)
-- **History 테이블**: `ZA_[ENTITY]_H` (예: `ZA_TRAVEL_H`, `ZA_CODE_H`)
+- **Active 테이블**: `Z_[ENTITY]` (예: `Z_TRAVEL`, `Z_CODE`)
+- **Draft 테이블**: `Z_[ENTITY]_D` (예: `Z_TRAVEL_D`, `Z_CODE_D`)
+- **History 테이블**: `Z_[ENTITY]_H` (예: `Z_TRAVEL_H`, `Z_CODE_H`)
 - **Customizing 테이블**: `ZC_[ENTITY]` (예: `ZC_CONFIG`)
 - **필드명**: `snake_case` 소문자 + 언더스코어 (예: `travel_id`, `code_group`)
 
