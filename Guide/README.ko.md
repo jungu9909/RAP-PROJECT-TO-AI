@@ -2,6 +2,71 @@
 
 이 문서는 **MCP 서버(sap-rap-analyzer)**와 **GS RAP Skills**를 활용한 표준 SAP RAP 개발 가이드입니다. 회사의 프로덕션 패턴을 분석하여 생성된 9개의 전용 스킬을 통해 일관된 코드 품질을 유지하고, 빠르게 개발할 수 있습니다.
 
+---
+
+## 🚀 빠른 시작 (5분)
+
+### 1️⃣ MCP 서버 시작
+
+```powershell
+cd C:\neo\sap_rap
+python -m src.server
+```
+
+### 2️⃣ 다른 프로젝트에서 MCP 등록
+
+**VS Code** (`.vscode/settings.json`):
+```json
+{
+  "mcpServers": {
+    "sap-rap-analyzer": {
+      "command": "python",
+      "args": ["-m", "src.server"],
+      "cwd": "C:/neo/sap_rap"
+    }
+  }
+}
+```
+
+**GitHub Copilot Chat** (`.copilot/mcp-servers.json`):
+```json
+{
+  "servers": {
+    "sap-rap-analyzer": {
+      "type": "stdio",
+      "command": "python",
+      "args": ["-m", "src.server"],
+      "env": {
+        "PYTHONPATH": "C:/neo/sap_rap"
+      }
+    }
+  }
+}
+```
+
+**Eclipse/ADT**:
+[ADT 연동 가이드](./adt-integration/README.ko.md) 참고
+
+### 3️⃣ 다른 프로젝트에서 사용
+
+```
+@sap-rap-analyzer 고객 주문 관리 시스템을 위한 RAP 엔터티를 생성해주세요.
+```
+
+---
+
+## 📌 이 프로젝트의 역할
+
+| 항목 | 설명 |
+|------|------|
+| **용도** | MCP 서버 + RAG 지식베이스 |
+| **위치** | `C:\neo\sap_rap` |
+| **역할** | AI 지원 SAP RAP 개발 엔진 |
+| **사용처** | 다른 프로젝트에서 MCP로 등록 후 사용 |
+| **관리 항목** | MCP 도구, RAG 인덱싱, 스킬 정의 |
+
+---
+
 ## 개요
 
 ### MCP 서버
