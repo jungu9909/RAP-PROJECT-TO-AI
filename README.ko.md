@@ -47,7 +47,7 @@ RAG 시스템은 **ChromaDB**를 벡터 저장소로, **Sentence-Transformers**(
 
 지정된 디렉토리의 파일을 인덱싱하려면 다음 명령을 실행하세요:
 ```bash
-python -c "import sys; sys.path.append('c:/neo/sap_rap/src'); from rag import ingest; ingest.main()"
+python -c "import sys; sys.path.append('D:/workspace/saprap/sap_rap_mcp/src'); from rag import ingest; ingest.main()"
 ```
 추가 적으로, 다음과 같이 실행할 수도 있습니다:
 ```bash
@@ -86,9 +86,9 @@ python test_server.py
     "gsrmcp": {
       "command": "python",
       "args": ["-m", "src.server"],
-      "cwd": "C:/neo/sap_rap",
+      "cwd": "D:/workspace/saprap/sap_rap_mcp",
       "env": {
-        "PYTHONPATH": "C:/neo/sap_rap"
+        "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
       },
       "autoApprove": [
         "analyze_official_guide",

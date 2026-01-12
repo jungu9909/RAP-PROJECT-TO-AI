@@ -61,9 +61,9 @@ Use the following configuration in your `mcp.json` settings:
     "sap-rap-analyzer": {
       "command": "python",
       "args": ["-m", "src.server"],
-      "cwd": "C:/neo/sap_rap",
+      "cwd": "D:/workspace/saprap/sap_rap_mcp",
       "env": {
-        "PYTHONPATH": "C:/neo/sap_rap"
+        "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
       }
     }
   }

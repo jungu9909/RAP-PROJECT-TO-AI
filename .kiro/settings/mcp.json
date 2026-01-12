@@ -3,9 +3,9 @@
     "sap-rap-analyzer": {
       "command": "py",
       "args": ["-3", "-m", "src.server"],
-      "cwd": "C:/neo/sap_rap_mcp",
+      "cwd": "D:/workspace/saprap/sap_rap_mcp",
       "env": {
-        "PYTHONPATH": "C:/neo/sap_rap_mcp",
+        "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp",
         "PYTHONUNBUFFERED": "1"
       },
       "disabled": false,

@@ -15,21 +15,21 @@ EMBEDDING_MODEL = "all-MiniLM-L6-v2"
 
 # Paths
 PROCESS_DIRS = [
-    r"c:\neo\sap_rap\learning_resources\abap-cheat-sheets",
-    r"c:\neo\sap_rap\learning_resources\abap-platform-fiori-feature-showcase",
-    r"c:\neo\sap_rap\learning_resources\abap-platform-rap-opensap",
-    r"c:\neo\sap_rap\learning_resources\abap-platform-rap-workshops",
-    r"c:\neo\sap_rap\learning_resources\abap-platform-rap100",
-    r"c:\neo\sap_rap\learning_resources\abap-platform-rap110",
-    r"c:\neo\sap_rap\learning_resources\fiori-elements-opensap",
-    r"c:\neo\sap_rap\references\internal_standards",
-    r"c:\neo\sap_rap\.claude\skills",
-    r"c:\neo\sap_rap\projects\gs_rap\MM-수입제비용 배부",
-    r"c:\neo\sap_rap\projects\gs_rap\SD-재고 수불부(타계정출고 상세)",
-    r"c:\neo\sap_rap\projects\gs_rap\SD-판매계획대비 실적 및 매출이익계획 실적 리포트",
-    r"c:\neo\sap_rap\docs",
+    r"D:\workspace\saprap\sap_rap_mcp\learning_resources\abap-cheat-sheets",
+    r"D:\workspace\saprap\sap_rap_mcp\learning_resources\abap-platform-fiori-feature-showcase",
+    r"D:\workspace\saprap\sap_rap_mcp\learning_resources\abap-platform-rap-opensap",
+    r"D:\workspace\saprap\sap_rap_mcp\learning_resources\abap-platform-rap-workshops",
+    r"D:\workspace\saprap\sap_rap_mcp\learning_resources\abap-platform-rap100",
+    r"D:\workspace\saprap\sap_rap_mcp\learning_resources\abap-platform-rap110",
+    r"D:\workspace\saprap\sap_rap_mcp\learning_resources\fiori-elements-opensap",
+    r"D:\workspace\saprap\sap_rap_mcp\references\internal_standards",
+    r"D:\workspace\saprap\sap_rap_mcp\.claude\skills",
+    r"D:\workspace\saprap\sap_rap_mcp\projects\gs_rap\MM-수입제비용 배부",
+    r"D:\workspace\saprap\sap_rap_mcp\projects\gs_rap\SD-재고 수불부(타계정출고 상세)",
+    r"D:\workspace\saprap\sap_rap_mcp\projects\gs_rap\SD-판매계획대비 실적 및 매출이익계획 실적 리포트",
+    r"D:\workspace\saprap\sap_rap_mcp\docs",
 ]
-MAIN_SKILL_FILE = r"c:\neo\sap_rap\references\SAP_RAP_SKILLS.markdown"
+MAIN_SKILL_FILE = r"D:\workspace\saprap\sap_rap_mcp\references\SAP_RAP_SKILLS.markdown"
 
 VALID_EXTENSIONS = {'.md', '.abap', '.cds', '.txt', '.pdf'}
 

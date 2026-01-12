@@ -1,0 +1,63 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "Log Copilot Q&A (PowerShell)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\scripts\\log_to_specstory.ps1",
+        "-Question",
+        "${input:copilotQuestion}",
+        "-Answer",
+        "${input:copilotAnswer}",
+        "-Context",
+        "${input:copilotContext}"
+      ],
+      "presentation": { "echo": true, "reveal": "always" },
+      "problemMatcher": []
+    }
+    ,
+    {
+      "label": "Log Copilot Q&A (Daily)",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-File",
+        "${workspaceFolder}\\scripts\\log_daily_specstory.ps1",
+        "-Question",
+        "${input:copilotQuestion}",
+        "-Answer",
+        "${input:copilotAnswer}",
+        "-Context",
+        "${input:copilotContext}"
+      ],
+      "presentation": { "echo": true, "reveal": "always" },
+      "problemMatcher": []
+    }
+  ],
+  "inputs": [
+    {
+      "id": "copilotQuestion",
+      "type": "promptString",
+      "description": "Copilot 질문을 입력하세요"
+    },
+    {
+      "id": "copilotAnswer",
+      "type": "promptString",
+      "description": "Copilot 응답(또는 붙여넣기)"
+    },
+    {
+      "id": "copilotContext",
+      "type": "promptString",
+      "description": "컨텍스트(파일/링크/한줄 요약)"
+    }
+  ]
+}

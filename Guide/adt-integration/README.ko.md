@@ -125,7 +125,7 @@ GitHub Copilot이 MCP 프로토콜을 지원하는 경우, 서버를 직접 등�
       "command": "python",
       "args": ["-m", "src.server"],
       "env": {
-        "PYTHONPATH": "C:/neo/sap_rap"
+        "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
       }
     }
   }
@@ -186,7 +186,7 @@ HTTP 서버를 원격 서버처럼 등록:
       "sap-rap-analyzer": {
         "command": "python",
         "args": ["-m", "src.server"],
-        "cwd": "C:/neo/sap_rap"
+        "cwd": "D:/workspace/saprap/sap_rap_mcp"
       }
     }
   }
@@ -199,9 +199,9 @@ HTTP 서버를 원격 서버처럼 등록:
       "sap-rap-analyzer": {
         "command": "python",
         "args": ["-m", "src.server"],
-        "cwd": "C:/neo/sap_rap",
+        "cwd": "D:/workspace/saprap/sap_rap_mcp",
         "env": {
-          "PYTHONPATH": "C:/neo/sap_rap"
+          "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
         }
       }
     }
@@ -217,7 +217,7 @@ HTTP 서버를 원격 서버처럼 등록:
         "command": "python",
         "args": ["-m", "src.server"],
         "env": {
-          "PYTHONPATH": "C:/neo/sap_rap"
+          "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
         }
       }
     }
@@ -288,7 +288,7 @@ curl -X POST http://localhost:8000/api/generate/full-program \
 where python
 
 # 프로젝트 경로 확인
-cd C:/neo/sap_rap
+cd D:/workspace/saprap/sap_rap_mcp
 python -m src.server
 
 # 정상 실행되는지 확인
@@ -372,9 +372,9 @@ ADT와 VS Code를 함께 사용하는 하이브리드 워크플로우:
         "sap-rap-analyzer": {
           "command": "python",
           "args": ["-m", "src.server"],
-          "cwd": "C:/neo/sap_rap",
+          "cwd": "D:/workspace/saprap/sap_rap_mcp",
           "env": {
-            "PYTHONPATH": "C:/neo/sap_rap"
+            "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
           }
         }
       }

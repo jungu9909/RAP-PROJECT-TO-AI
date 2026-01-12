@@ -11,7 +11,7 @@ param(
     [switch]$Reload
 )
 
-$ProjectDir = "C:\neo\sap_rap"
+$ProjectDir = "D:\workspace\saprap\sap_rap_mcp"
 $ErrorActionPreference = "Stop"
 
 Write-Host "================================================" -ForegroundColor Cyan

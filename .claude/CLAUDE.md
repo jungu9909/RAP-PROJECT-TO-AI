@@ -123,7 +123,7 @@ Skill(sap-korean-labels)
 ## 디렉토리 구조
 
 ```
-C:\neo\sap_rap\
+D:\workspace\saprap\sap_rap_mcp\
 ├── .claude/
 │   ├── CLAUDE.md              # 이 파일
 │   ├── settings.local.json    # 로컬 설정

@@ -6,7 +6,7 @@ REM Example: start_http_server.bat 8080
 
 setlocal
 
-set PROJECT_DIR=C:\neo\sap_rap
+set PROJECT_DIR=D:\workspace\saprap\sap_rap_mcp
 set DEFAULT_PORT=8000
 
 REM Get port from argument or use default

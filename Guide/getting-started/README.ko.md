@@ -438,9 +438,9 @@ curl -X POST http://localhost:8000/api/knowledge/query `
     "sap-rap-analyzer": {
       "command": "python",
       "args": ["-m", "src.server"],
-      "cwd": "C:/neo/sap_rap",
+      "cwd": "D:/workspace/saprap/sap_rap_mcp",
       "env": {
-        "PYTHONPATH": "C:/neo/sap_rap"
+        "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
       },
       "autoApprove": [
         "ask_sap_rap_expert",

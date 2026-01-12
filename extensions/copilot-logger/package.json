@@ -1,0 +1,53 @@
+{
+  "name": "copilot-logger",
+  "displayName": "Copilot Logger",
+  "description": "Simple local VS Code extension to log chat input into .specstory/YYYY-MM/YYYY-MM-DD.md on Enter",
+  "version": "0.0.1",
+  "engines": { "vscode": "^1.70.0" },
+  "categories": [ "Other" ],
+  "activationEvents": [ "onCommand:copilotLogger.startSession", "onCommand:copilotLogger.openToday", "onCommand:copilotLogger.saveSelection", "onCommand:copilotLogger.saveClipboard" ],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      {
+        "command": "copilotLogger.startSession",
+        "title": "Copilot Logger: Start Session (Enter to submit, Esc to stop)"
+      },
+      {
+        "command": "copilotLogger.openToday",
+        "title": "Copilot Logger: Open Today's Log"
+      },
+      {
+        "command": "copilotLogger.saveSelection",
+        "title": "Copilot Logger: Save Selection to SpecStory"
+      },
+      {
+        "command": "copilotLogger.saveClipboard",
+        "title": "Copilot Logger: Save Clipboard to SpecStory"
+      }
+    ]
+    ,
+    "keybindings": [
+      {
+        "command": "copilotLogger.saveSelection",
+        "key": "ctrl+alt+s",
+        "when": "editorTextFocus"
+      },
+      {
+        "command": "copilotLogger.saveClipboard",
+        "key": "ctrl+alt+c",
+        "when": "editorTextFocus"
+      }
+    ]
+  },
+  "scripts": {
+    "vscode:prepublish": "npm run compile",
+    "compile": "tsc -p ./",
+    "watch": "tsc -watch -p ./"
+  },
+  "devDependencies": {
+    "typescript": "^4.9.5",
+    "@types/node": "^18.11.9",
+    "@types/vscode": "^1.70.0"
+  }
+}

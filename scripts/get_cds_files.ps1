@@ -1,6 +1,6 @@
 # CDS View 관련 파일 목록 및 내용 추출 스크립트
 
-$sourcePath = "C:\neo\sap_rap\ZEACCOUNTING\src\zea_core\zea_cmm"
+$sourcePath = "D:\workspace\saprap\sap_rap_mcp\ZEACCOUNTING\src\zea_core\zea_cmm"
 $outputPath = ".\cds_analysis"
 
 # 출력 디렉토리 생성

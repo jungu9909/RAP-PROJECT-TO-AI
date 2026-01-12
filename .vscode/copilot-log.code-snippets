@@ -1,0 +1,17 @@
+{
+  "Copilot Log Entry": {
+    "prefix": "copilot-log",
+    "body": [
+      "### ${CURRENT_YEAR}-${CURRENT_MONTH}-${CURRENT_DATE} ${CURRENT_HOUR}:${CURRENT_MINUTE}",
+      "**질문:** ${1:질문 텍스트}",
+      "**컨텍스트:** ${2:파일 경로 또는 간단한 설명}",
+      "**답변:**",
+      "",
+      "${3:응답 내용을 붙여넣으세요}",
+      "",
+      "---",
+      ""
+    ],
+    "description": "Insert a Copilot Q&A entry template for .specstory/history.md"
+  }
+}

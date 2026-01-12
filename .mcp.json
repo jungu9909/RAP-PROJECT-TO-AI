@@ -3,7 +3,7 @@
     "sap-rap-analyzer": {
       "command": "python",
       "args": ["-m", "src.server"],
-      "cwd": "C:\\neo\\sap_rap_mcp",
+      "cwd": "D:\\workspace\\saprapsap_rap_mcp",
       "env": {}
     }
   }

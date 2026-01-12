@@ -17,7 +17,7 @@ echo   SAP RAP MCP Server (stdio mode)
 echo =====================================================
 echo.
 
-cd /d C:\neo\sap_rap
+cd /d D:\workspace\saprap\sap_rap_mcp
 
 echo Starting MCP server...
 echo Location: %CD%

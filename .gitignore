@@ -14,3 +14,9 @@ data/
 chroma_db
 docs
 .specstory
+venv/
+__pycache__/
+*.pyc
+.env
+EOF
+

@@ -65,9 +65,9 @@ Add the following to your MCP settings (e.g., `.kiro/settings/mcp.json`):
     "sap-rap-analyzer": {
       "command": "python",
       "args": ["-m", "src.server"],
-      "cwd": "C:/neo/sap_rap",
+      "cwd": "D:/workspace/saprap/sap_rap_mcp",
       "env": {
-        "PYTHONPATH": "C:/neo/sap_rap"
+        "PYTHONPATH": "D:/workspace/saprap/sap_rap_mcp"
       },
       "autoApprove": [
         "analyze_official_guide",
